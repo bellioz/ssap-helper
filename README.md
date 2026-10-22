@@ -9,11 +9,28 @@
 
 ## Установка
 
-1. Поставить менеджер userscript'ов: [Tampermonkey](https://www.tampermonkey.net/)
-   или [Violentmonkey](https://violentmonkey.github.io/).
-2. Открыть нужный `.user.js` в этом репозитории и нажать **Raw** — менеджер
-   предложит установку.
-3. Обновление — тем же способом (Raw) либо через «Проверить обновления» в менеджере.
+Нужен менеджер userscript'ов: [Tampermonkey](https://www.tampermonkey.net/) или
+[Violentmonkey](https://violentmonkey.github.io/). Дальше — кнопка нужного скрипта:
+менеджер сам откроет страницу установки.
+
+| Скрипт | Версия | Страницы | Установка |
+| --- | --- | --- | --- |
+| **RealOEM Market Group**<br>`realoem-market-group.user.js` | 5.3 | `partxref` | [![Установить в Tampermonkey](https://img.shields.io/badge/Установить-Tampermonkey-4caf50?style=flat-square&logo=tampermonkey&logoColor=white)](https://raw.githubusercontent.com/bellioz/realoem/main/realoem-market-group.user.js) |
+| **RealOEM Delink Option Codes**<br>`realoem-delink-options.user.js` | 1.0 | `showparts` | [![Установить в Tampermonkey](https://img.shields.io/badge/Установить-Tampermonkey-4caf50?style=flat-square&logo=tampermonkey&logoColor=white)](https://raw.githubusercontent.com/bellioz/realoem/main/realoem-delink-options.user.js) |
+
+Обе кнопки можно нажать подряд — скрипты работают на разных страницах и не
+конфликтуют.
+
+<details>
+<summary>Установка вручную / обновление</summary>
+
+1. Открыть `.user.js` в репозитории и нажать **Raw** — менеджер предложит установку.
+2. Обновление — тем же способом либо через «Проверить обновления» в менеджере
+   (скрипты помечены `@version`, так что Tampermonkey увидит новую версию).
+3. Если кнопка открывает текст вместо установки — менеджер userscript'ов не
+   перехватил ссылку: создайте новый скрипт вручную и вставьте содержимое файла.
+
+</details>
 
 ## realoem-market-group.user.js
 
