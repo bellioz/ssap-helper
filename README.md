@@ -15,8 +15,8 @@
 
 | Скрипт | Версия | Страницы | Установка |
 | --- | --- | --- | --- |
-| **RealOEM Market Group**<br>`realoem-market-group.user.js` | 5.3 | `partxref` | [![Установить в Tampermonkey](https://img.shields.io/badge/Установить-Tampermonkey-4caf50?style=flat-square&logo=tampermonkey&logoColor=white)](https://raw.githubusercontent.com/bellioz/realoem/main/realoem-market-group.user.js) |
-| **RealOEM Delink Option Codes**<br>`realoem-delink-options.user.js` | 1.0 | `showparts` | [![Установить в Tampermonkey](https://img.shields.io/badge/Установить-Tampermonkey-4caf50?style=flat-square&logo=tampermonkey&logoColor=white)](https://raw.githubusercontent.com/bellioz/realoem/main/realoem-delink-options.user.js) |
+| **RealOEM Market Group**<br>`realoem-market-group.user.js` | 5.3 | `partxref` | [![Установить в Tampermonkey](https://img.shields.io/badge/Установить-Tampermonkey-4caf50?style=flat-square&logo=tampermonkey&logoColor=white)](https://github.com/bellioz/realoem/raw/main/realoem-market-group.user.js) |
+| **RealOEM Delink Option Codes**<br>`realoem-delink-options.user.js` | 1.0 | `showparts` | [![Установить в Tampermonkey](https://img.shields.io/badge/Установить-Tampermonkey-4caf50?style=flat-square&logo=tampermonkey&logoColor=white)](https://github.com/bellioz/realoem/raw/main/realoem-delink-options.user.js) |
 
 Обе кнопки можно нажать подряд — скрипты работают на разных страницах и не
 конфликтуют.
@@ -29,6 +29,10 @@
    (скрипты помечены `@version`, так что Tampermonkey увидит новую версию).
 3. Если кнопка открывает текст вместо установки — менеджер userscript'ов не
    перехватил ссылку: создайте новый скрипт вручную и вставьте содержимое файла.
+
+> Репозиторий приватный, поэтому кнопки и raw-ссылки открываются только под
+> вашей учётной записью GitHub — в браузере, где вы залогинены. Чтобы установка
+> работала у кого угодно, репозиторий нужно сделать публичным.
 
 </details>
 
