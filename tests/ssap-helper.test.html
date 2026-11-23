@@ -32,13 +32,16 @@
   <table id="partsList">
     <tbody>
       <tr class="r0"><th>No.</th><th>Description</th><th>Supp.</th><th>Qty</th><th>Part Number</th></tr>
+
       <tr class="r1">
         <td><b><i>&nbsp; i</i></b></td>
         <td><b>For vehicles with</b><br>Steering wheel heater</td>
         <td><a class="opt-code" href="/bmw/enUS/options?code=S248A&amp;series=E92N">S248A</a>=Yes</td>
         <td colspan="8"></td>
       </tr>
+
       <tr class="r0 pos01"><td>01</td><td>Switch unit steering column</td><td>1</td><td>61319169752</td></tr>
+
       <tr class="r1 pos02">
         <td><b>For vehicles with</b><br>Rain sensor<br><b>and</b><br>Adaptive Headlights</td>
         <td><a class="opt-code" href="/bmw/enUS/options?code=S521A">S521A</a>=Yes<br><br>
@@ -46,6 +49,23 @@
         <td colspan="8"></td>
       </tr>
       <tr class="r0 pos02"><td>02</td><td>Switch unit steering column</td><td>1</td><td>61319169753</td></tr>
+
+      <tr class="r1 pos04">
+        <td><b>For vehicles with</b><br>Rain sensor<br><b>or</b><br>Active cruise control</td>
+        <td><a class="opt-code" href="/bmw/enUS/options?code=S521A">S521A</a>=Yes<br><br>
+            <a class="opt-code" href="/bmw/enUS/options?code=S541A">S541A</a>=Yes</td>
+        <td colspan="8"></td>
+      </tr>
+      <tr class="r0 pos04"><td>04</td><td>Switch unit steering column</td><td>1</td><td>61319169754</td></tr>
+
+      <tr class="r1 pos05">
+        <td><b>For vehicles with</b><br>Rain sensor<br><b>and</b><br>Active cruise control<br><b>or</b><br>Cruise control with brake function</td>
+        <td><a class="opt-code" href="/bmw/enUS/options?code=S521A">S521A</a>=Yes<br><br>
+            <a class="opt-code" href="/bmw/enUS/options?code=S541A">S541A</a>=Yes<br><br>
+            <a class="opt-code" href="/bmw/enUS/options?code=S544A">S544A</a>=Yes</td>
+        <td colspan="8"></td>
+      </tr>
+      <tr class="r0 pos05"><td>05</td><td>Switch unit steering column</td><td>1</td><td>61319169755</td></tr>
     </tbody>
   </table>
 </div>
@@ -76,42 +96,62 @@
   SSAP.showparts();
   SSAP.marketGroup();
 
+  var api = SSAP.options;
+  var A = { code: 'S248A', name: 'A' };
+  var B = { code: 'S521A', name: 'B' };
+  var C = { code: 'S541A', name: 'C' };
+  var D = { code: 'S544A', name: 'D' };
+  var S = { code: 'S248A', name: 'Steering wheel heater' };
+
   setTimeout(function () {
+    // --- форматирование ---
     eq('buildText: одна опция',
-      REALOEM_OPTIONS.buildText([{ code: 'S524A', name: 'Adaptive Headlights' }]),
+      api.buildText({ groups: [[{ code: 'S524A', name: 'Adaptive Headlights' }]] }),
       'For vehicles with "Adaptive Headlights (S524)" option!');
 
-    eq('buildText: две опции',
-      REALOEM_OPTIONS.buildText([
-        { code: 'S248A', name: 'Steering wheel heater' },
-        { code: 'S524A', name: 'Adaptive Headlights' }
-      ]),
+    eq('buildText: две опции через and',
+      api.buildText({ groups: [[S, { code: 'S524A', name: 'Adaptive Headlights' }]] }),
       'For vehicles with "Steering wheel heater (S248)" and "Adaptive Headlights (S524)" options!');
 
-    eq('buildText: три опции',
-      REALOEM_OPTIONS.buildText([
-        { code: 'S248A', name: 'A' },
-        { code: 'S524A', name: 'B' },
-        { code: 'S5AKA', name: 'C' }
-      ]),
-      'For vehicles with "A (S248)", "B (S524)" and "C (S5AK)" options!');
+    eq('buildText: три опции — запятые',
+      api.buildText({ groups: [[A, B, C]] }),
+      'For vehicles with "A (S248)", "B (S521)" and "C (S541)" options!');
 
-    eq('buildText: четыре опции',
-      REALOEM_OPTIONS.buildText([
-        { code: 'S248A', name: 'A' },
-        { code: 'S521A', name: 'B' },
-        { code: 'S541A', name: 'C' },
-        { code: 'S544A', name: 'D' }
-      ]),
+    eq('buildText: четыре опции — запятые',
+      api.buildText({ groups: [[A, B, C, D]] }),
       'For vehicles with "A (S248)", "B (S521)", "C (S541)" and "D (S544)" options!');
+
+    eq('buildText: альтернативы через or',
+      api.buildText({ groups: [[B], [C]] }),
+      'For vehicles with "B (S521)" or "C (S541)" options!');
+
+    eq('buildText: and внутри or — скобки',
+      api.buildText({ groups: [[A, B], [C]] }),
+      'For vehicles with ("A (S248)" and "B (S521)") or "C (S541)" options!');
+
+    eq('buildText: общая опция и or',
+      api.buildText({ groups: [[B], [C]], globals: [[S]] }),
+      'For vehicles with "Steering wheel heater (S248)" and ("B (S521)" or "C (S541)") options!');
+
+    eq('buildText: общая опция, and и or',
+      api.buildText({ groups: [[A, B], [C]], globals: [[S]] }),
+      'For vehicles with "Steering wheel heater (S248)" and (("A (S248)" and "B (S521)") or "C (S541)") options!');
+
+    eq('buildText: общая опция + плоский список',
+      api.buildText({ groups: [[B, C]], globals: [[S]] }),
+      'For vehicles with "Steering wheel heater (S248)", "B (S521)" and "C (S541)" options!');
+
+    // --- API ---
+    ok('SSAP.options доступен', !!api && typeof api.debug === 'function');
+    ok('REALOEM_OPTIONS — устаревший алиас', window.REALOEM_OPTIONS === api);
 
     // --- showparts ---
     eq('showparts: ссылок на коды не осталось',
       document.querySelectorAll('#partsList a[href*="options?code="]').length, 0);
     eq('showparts: коды стали span',
-      document.querySelectorAll('#partsList span.opt-code').length, 3);
-    eq('showparts: кнопок', document.querySelectorAll('.roec-btn').length, 2);
-    eq('showparts: зелёных Yes', document.querySelectorAll('.roec-state-yes').length, 2);
+      document.querySelectorAll('#partsList span.opt-code').length, 8);
+    eq('showparts: кнопок', document.querySelectorAll('.roec-btn').length, 4);
+    eq('showparts: зелёных Yes', document.querySelectorAll('.roec-state-yes').length, 7);
     eq('showparts: красных No', document.querySelectorAll('.roec-state-no').length, 1);
 
     var btns = document.querySelectorAll('.roec-btn');
@@ -122,6 +162,10 @@
       'For vehicles with "Steering wheel heater (S248)" option!');
     eq('showparts: общая + опции детали', copied[1],
       'For vehicles with "Steering wheel heater (S248)" and "Rain sensor (S521)" options!');
+    eq('showparts: альтернативы or', copied[2],
+      'For vehicles with "Steering wheel heater (S248)" and ("Rain sensor (S521)" or "Active cruise control (S541)") options!');
+    eq('showparts: and внутри or', copied[3],
+      'For vehicles with "Steering wheel heater (S248)" and (("Rain sensor (S521)" and "Active cruise control (S541)") or "Cruise control with brake function (S544)") options!');
 
     // --- partxref ---
     var groupsEls = document.querySelectorAll('#market .rgw .gh');
@@ -142,7 +186,7 @@
     // --- динамическая подгрузка нового блока опций ---
     var buttonsBefore = document.querySelectorAll('.roec-btn').length;
     var tr = document.createElement('tr');
-    tr.className = 'r0 pos03';
+    tr.className = 'r0 pos06';
     tr.innerHTML = '<td><b>For vehicles with</b><br>Sunroof</td>' +
       '<td><a class="opt-code" href="/bmw/enUS/options?code=S403A">S403A</a>=Yes</td>';
     document.getElementById('partsList').tBodies[0].appendChild(tr);
@@ -157,6 +201,10 @@
       if (last.length) last[last.length - 1].click();
       eq('динамический блок: общая + новая опция', copied[0],
         'For vehicles with "Steering wheel heater (S248)" and "Sunroof (S403)" options!');
+
+      // copy table показывает «copied!» только после успешного копирования
+      var copyLabel = copyBtn ? copyBtn.textContent : '';
+      eq('copy table: фидбек после успеха', copyLabel, 'copied!');
 
       finish();
     }, 900);

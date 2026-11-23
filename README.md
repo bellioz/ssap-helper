@@ -15,7 +15,7 @@
 
 | Скрипт | Версия | Страницы | Установка |
 | --- | --- | --- | --- |
-| **SSAP Helper**<br>`ssap-helper.user.js` | 6.0.1 | `showparts`, `partxref` | [![Установить в Tampermonkey](https://img.shields.io/badge/Установить-Tampermonkey-4caf50?style=flat-square&logo=tampermonkey&logoColor=white)](https://github.com/bellioz/realoem/raw/main/ssap-helper.user.js) |
+| **SSAP Helper**<br>`ssap-helper.user.js` | 6.1.0 | `showparts`, `partxref` | [![Установить в Tampermonkey](https://img.shields.io/badge/Установить-Tampermonkey-4caf50?style=flat-square&logo=tampermonkey&logoColor=white)](https://github.com/bellioz/realoem/raw/main/ssap-helper.user.js) |
 
 <details>
 <summary>Установка вручную / обновление</summary>
@@ -82,6 +82,9 @@ For vehicles with "Adaptive Headlights (S524)" and "LED light elements (S5AK)" o
 
 - одна опция — `option!`, несколько — `options!`;
 - две опции — `"A" and "B"`, три и больше — `"A", "B" and "C"`;
+- связки `and`/`or` из блока сохраняются: альтернативы выводятся через `or`,
+  группы внутри альтернативы — через `and` и берутся в скобки:
+  `"A" and ("B" or "C")`, `("A" and "B") or "C"`;
 - код выводится без завершающей `A` (`S524A → S524`);
 - если на чертеже есть общая опция (блок без привязки к позиции, стоящий до
   первой детали), она ставится первой — она относится ко всем номерам;
@@ -116,10 +119,11 @@ delinkCodes: true       // отключать ссылки на коды опц�
 В консоли браузера на `showparts`:
 
 ```js
-REALOEM_OPTIONS.debug()
+SSAP.options.debug()
 ```
 
-покажет найденные блоки, коды, названия и итоговую строку.
+покажет найденные блоки, коды, названия, группы `and`/`or` и итоговую строку.
+Старое имя `REALOEM_OPTIONS` оставлено как алиас того же объекта.
 
 Объект `SSAP` содержит модули (`SSAP.marketGroup`, `SSAP.showparts`) — их можно
 вызвать вручную, например на сохранённой странице.
@@ -131,13 +135,15 @@ REALOEM_OPTIONS.debug()
 тесты прогонятся автоматически, результат — списком `[OK]/[FAIL]` на странице
 (и в `document.title` как `PASS …` / `FAIL …`).
 
-Покрыто: формат строки для 1–4 опций, общая опция чертежа, «делинк» кодов,
-подсветка Yes/No, сборка таблиц partxref, `copy table` в TSV.
+Покрыто: формат строки для 1–4 опций, связки `and`/`or` и скобки, общая опция
+чертежа, «делинк» кодов, подсветка Yes/No, сборка таблиц partxref, `copy table`
+в TSV и фидбек после копирования, появление кнопки у динамически добавленного
+блока.
 
 ## Состав
 
 ```
-ssap-helper.user.js             единый скрипт: partxref + showparts (v6.0.1)
+ssap-helper.user.js             единый скрипт: partxref + showparts (v6.1.0)
 tests/ssap-helper.test.html     страница-тесты на фикстурах
 ```
 

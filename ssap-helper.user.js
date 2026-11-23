@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         SSAP Helper
 // @namespace    http://realoem.com/
-// @version      6.0.1
+// @version      6.1.0
 // @run-at       document-idle
 // @description  RealOEM: группировка partxref по рынкам, отключение ссылок на коды опций и копирование опций «For vehicles with» (только Yes)
 // @author       You
@@ -17,11 +17,13 @@
  *                 копирование таблицы, кнопка «show original»;
  *   - showparts — коды опций без ссылок (случайный клик не уводит со страницы);
  *   - showparts — копирование опций «For vehicles with» (только Yes), общая опция
- *                 чертежа идёт первой, Yes/No подсвечиваются зелёным/красным.
+ *                 чертежа идёт первой, связки and/or сохраняются, Yes/No
+ *                 подсвечиваются зелёным/красным.
  *
  * Отладка:
  *   SSAP                       — объект с модулями (marketGroup, showparts);
- *   REALOEM_OPTIONS.debug()    — разбор блоков опций на showparts.
+ *   SSAP.options.debug()       — разбор блоков опций на showparts
+ *                                (REALOEM_OPTIONS — устаревший алиас).
  */
 
 (function () {
@@ -30,7 +32,7 @@
   var IS_PARTSXREF = /\/partxref/i.test(location.pathname);
   var IS_SHOWPARTS = /\/showparts/i.test(location.pathname);
 
-  var VERSION = '6.0.1';
+  var VERSION = '6.1.0';
 
   /* ══════════════════════════════════════════════════════════════════════
    * Общее для модулей: стили и буфер обмена
@@ -333,10 +335,15 @@
             const table = div.querySelector('.rgw table');
             if (!table) return;
             const text = extractTableData(table);
-            copyToClipboard(text).catch(function () { /* не роняем обработчик клика */ });
             const orig = t.textContent;
-            t.textContent = 'copied!';
-            setTimeout(() => { t.textContent = orig; }, 1500);
+            const restore = () => setTimeout(() => { t.textContent = orig; }, 1500);
+            copyToClipboard(text).then(() => {
+                t.textContent = 'copied!';
+                restore();
+            }, () => {
+                t.textContent = 'copy failed';
+                restore();
+            });
             return;
         }
 
@@ -514,24 +521,79 @@
       return code;
     }
 
-    function buildText(items) {
-      var parts = items.map(function (it) {
-        var c = displayCode(it.code);
-        return it.name ? '"' + it.name + ' (' + c + ')"' : '"' + c + '"';
-      });
+    /* ── модель выражения ────────────────────────────────────────────────
+     * expr = { groups: [[item, …], …], globals: [[item, …], …] }
+     * Внутри группы опции связаны «and», между группами — «or».
+     * globals — общие опции чертежа, они добавляются через «and».
+     */
 
-      var list;
-      if (parts.length <= 1) {
-        list = parts.join('');
-      } else if (parts.length === 2) {
-        list = parts[0] + CFG.joiner + parts[1];
-      } else {
-        // три и больше: «A», «B» и «C»
-        list = parts.slice(0, -1).join(CFG.sep) + CFG.joiner + parts[parts.length - 1];
+    function countItems(groups) {
+      return groups.reduce(function (n, g) { return n + g.length; }, 0);
+    }
+
+    function flattenGroups(groups) {
+      return groups.reduce(function (all, g) { return all.concat(g); }, []);
+    }
+
+    function hasItems(expr) {
+      if (!expr) return false;
+      return countItems(expr.groups || []) + countItems(expr.globals || []) > 0;
+    }
+
+    function quoteItem(it) {
+      var c = displayCode(it.code);
+      return it.name ? '"' + it.name + ' (' + c + ')"' : '"' + c + '"';
+    }
+
+    // Список через «and»: одна опция, «A and B», для трёх+ — «A, B and C»
+    function formatAnd(items) {
+      var parts = items.map(quoteItem);
+      if (parts.length <= 1) return parts.join('');
+      if (parts.length === 2) return parts[0] + CFG.joiner + parts[1];
+      return parts.slice(0, -1).join(CFG.sep) + CFG.joiner + parts[parts.length - 1];
+    }
+
+    // Альтернативы через «or»; группу из нескольких опций берём в скобки
+    function formatOr(groups) {
+      if (groups.length === 1) return formatAnd(groups[0]);
+      return groups.map(function (g) {
+        var s = formatAnd(g);
+        return g.length > 1 ? '(' + s + ')' : s;
+      }).join(' or ');
+    }
+
+    function formatExpression(groups) {
+      return groups.length > 1 ? formatOr(groups) : formatAnd(groups[0] || []);
+    }
+
+    function formatBlock(groups, globals) {
+      var ownFlat = flattenGroups(groups);
+      var globalFlat = flattenGroups(globals);
+
+      // только «and» — единый список, чтобы работал формат с запятыми
+      if (groups.length <= 1 && globals.length <= 1) {
+        return formatAnd(globalFlat.concat(ownFlat));
       }
 
-      var tail = items.length === 1 ? ' option!' : ' options!';
-      return 'For vehicles with ' + list + tail;
+      var globalText = globalFlat.length ? formatExpression(globals) : '';
+      var ownText = ownFlat.length ? formatExpression(groups) : '';
+
+      if (globalText && ownText) {
+        if (globals.length > 1) globalText = '(' + globalText + ')';
+        if (groups.length > 1) ownText = '(' + ownText + ')';
+        return globalText + ' and ' + ownText;
+      }
+      return globalText || ownText;
+    }
+
+    function buildText(expr) {
+      var groups = (expr && expr.groups) || [];
+      var globals = (expr && expr.globals) || [];
+      var total = countItems(groups) + countItems(globals);
+      if (!total) return '';
+
+      var tail = total === 1 ? ' option!' : ' options!';
+      return 'For vehicles with ' + formatBlock(groups, globals) + tail;
     }
 
     /* ═════════════════════════════ поиск блоков ═════════════════════════════ */
@@ -673,9 +735,63 @@
       return '';
     }
 
+    // Строки названий → токены в порядке появления: {name} | {conn}
+    function parseNameTokens(lines) {
+      var tokens = [];
+      lines.forEach(function (line) {
+        var s = norm(line).replace(HEADER_PREFIX, '').trim();
+        if (!s) return;
+
+        if (CONNECTOR.test(s)) {
+          tokens.push({ conn: s.toLowerCase() });
+          return;
+        }
+
+        var parts = s.split(/\s+(and|or|und|oder)\s+/i);
+        parts.forEach(function (part, idx) {
+          if (idx % 2 === 1) {
+            tokens.push({ conn: part.toLowerCase() });
+            return;
+          }
+          var name = cleanNameLine(part);
+          if (name) tokens.push({ name: name });
+        });
+      });
+      return tokens;
+    }
+
+    // Токены → { names, connectors }, где connectors[i] — связка между
+    // names[i] и names[i + 1] («and» по умолчанию)
+    function tokensToNames(tokens) {
+      var names = [];
+      var connectors = [];
+      var pending = null;
+
+      tokens.forEach(function (t) {
+        if (t.conn) {
+          if (names.length) pending = t.conn;
+          return;
+        }
+        if (names.length) connectors.push(pending || 'and');
+        names.push(t.name);
+        pending = null;
+      });
+
+      return { names: names, connectors: connectors };
+    }
+
+    function chooseNames(primary, wide, count) {
+      if (primary.names.length === count) return primary;
+      if (wide.names.length === count) return wide;
+      if (wide.names.length > primary.names.length) return wide;
+      if (totalChars(wide.names) > totalChars(primary.names)) return wide;
+      return primary;
+    }
+
     function parseCodesAndNames(block) {
       var codes = [];
       var names = [];
+      var connectors = [];
       var anchors = block.anchors;
       var hdrOffset = headerEndOffset(block.headerNode);
 
@@ -691,26 +807,21 @@
 
       if (codes.length) {
         // названия — от конца заголовка до первого кода
-        var primary = rangeLines(block.headerNode, hdrOffset, anchors[0], 0)
-          .map(cleanNameLine)
-          .filter(Boolean);
+        var primary = tokensToNames(parseNameTokens(
+          rangeLines(block.headerNode, hdrOffset, anchors[0], 0)
+        ));
 
         // запасной вариант — до конца ячейки последнего кода (покрывает
         // названия, стоящие между кодами)
         var last = anchors[anchors.length - 1];
         var endEl = last.parentElement || last;
-        var wide = rangeLines(block.headerNode, hdrOffset, endEl, endEl.childNodes.length)
-          .map(cleanNameLine)
-          .filter(Boolean);
+        var wide = tokensToNames(parseNameTokens(
+          rangeLines(block.headerNode, hdrOffset, endEl, endEl.childNodes.length)
+        ));
 
-        names = primary;
-        if (primary.length !== codes.length) {
-          if (wide.length === codes.length ||
-              wide.length > primary.length ||
-              totalChars(wide) > totalChars(primary)) {
-            names = wide;
-          }
-        }
+        var chosen = chooseNames(primary, wide, codes.length);
+        names = chosen.names;
+        connectors = chosen.connectors;
       }
 
       // Запасной вариант: коды в тексте, без ссылок
@@ -730,67 +841,83 @@
           seen[code] = 1;
           codes.push({ code: code, state: m[2].toLowerCase() });
         }
-        names = lines.map(cleanNameLine).filter(Boolean);
+
+        var fallback = tokensToNames(parseNameTokens(lines));
+        names = fallback.names;
+        connectors = fallback.connectors;
       }
 
-      // Если названий меньше, чем кодов, пробуем разделить строки по «and»/«or»
-      if (names.length && names.length < codes.length) {
-        var split = [];
-        names.forEach(function (n) {
-          n.split(/\s+(?:and|or|und|oder)\s+/i).forEach(function (part) {
-            var s = norm(part);
-            if (s) split.push(s);
-          });
-        });
-        if (split.length === codes.length) names = split;
+      if (names.length > codes.length) {
+        names = names.slice(0, codes.length);
+        connectors = connectors.slice(0, Math.max(0, codes.length - 1));
       }
 
-      if (names.length > codes.length) names = names.slice(0, codes.length);
-      return { codes: codes, names: names };
+      return { codes: codes, names: names, connectors: connectors };
     }
 
-    function parseYesItemsRaw(block) {
+    function parseYesGroupsRaw(block) {
       var parsed = parseCodesAndNames(block);
       var codes = parsed.codes;
-      var names = parsed.names;
       if (!codes.length) return [];
 
-      var items = [];
+      var groups = [];
+      var current = null;
+
       codes.forEach(function (c, i) {
         if (c.state !== 'yes') return;
-        items.push({ code: c.code, name: names[i] || '' });
+        var conn = i > 0 ? (parsed.connectors[i - 1] || 'and') : 'and';
+        if (!current || conn === 'or') {
+          current = [];
+          groups.push(current);
+        }
+        current.push({ code: c.code, name: parsed.names[i] || '' });
       });
-      return items;
+
+      return groups;
     }
 
-    function uniqueByCode(items) {
+    function uniqueGroups(groups) {
       var seen = {};
-      return items.filter(function (it) {
-        if (seen[it.code]) return false;
-        seen[it.code] = true;
-        return true;
-      });
+      return groups.map(function (g) {
+        return g.filter(function (it) {
+          if (seen[it.code]) return false;
+          seen[it.code] = true;
+          return true;
+        });
+      }).filter(function (g) { return g.length; });
     }
 
     var globalCache = null;
 
     // Общие опции чертежа (блок без posNN в начале таблицы)
-    function globalYesItems() {
+    function globalGroups() {
       if (globalCache) return globalCache;
       var all = [];
       eachBlock().forEach(function (b) {
-        if (b.isGlobal) all = all.concat(parseYesItemsRaw(b));
+        if (b.isGlobal) all = all.concat(parseYesGroupsRaw(b));
       });
-      globalCache = uniqueByCode(all);
+      globalCache = uniqueGroups(all);
       return globalCache;
     }
 
-    function parseYesItems(block) {
-      var own = parseYesItemsRaw(block);
+    function parseYesGroups(block) {
+      var own = parseYesGroupsRaw(block);
       // общие опции подставляем только если у самой детали есть опции с Yes
-      if (block.isGlobal || !own.length) return own;
-      var globals = globalYesItems();
-      return globals.length ? uniqueByCode(globals.concat(own)) : own;
+      if (block.isGlobal || !own.length) return { groups: own, globals: [] };
+
+      var globals = globalGroups();
+      if (!globals.length) return { groups: own, globals: [] };
+
+      var seen = {};
+      globals.forEach(function (g) {
+        g.forEach(function (it) { seen[it.code] = true; });
+      });
+
+      var filtered = own.map(function (g) {
+        return g.filter(function (it) { return !seen[it.code]; });
+      }).filter(function (g) { return g.length; });
+
+      return { groups: filtered, globals: globals };
     }
 
     /* ══════════════════════════ подсветка Yes / No ══════════════════════════ */
@@ -915,9 +1042,9 @@
       btn.addEventListener('click', function (ev) {
         ev.preventDefault();
         ev.stopPropagation();
-        var items = parseYesItems(block);
-        if (!items.length) { flash(btn, 'err', true); return; }
-        copyToClipboard(buildText(items)).then(function () {
+        var expr = parseYesGroups(block);
+        if (!hasItems(expr)) { flash(btn, 'err', true); return; }
+        copyToClipboard(buildText(expr)).then(function () {
           flash(btn, 'ok');
         }, function () {
           flash(btn, 'err', true);
@@ -957,7 +1084,7 @@
       var added = 0;
       eachBlock().forEach(function (block) {
         highlightBlockStates(block);
-        if (!parseYesItems(block).length) return;
+        if (!hasItems(parseYesGroups(block))) return;
         if (insertCopyButton(block)) added++;
       });
 
@@ -1036,32 +1163,38 @@
 
       if (added === 0 && collectHeaderTextNodes().length) {
         try {
-          console.warn('[realoem-options-copy] Блоки «For vehicles with» найдены, но опции с Yes не распознаны.',
-            window.REALOEM_OPTIONS && window.REALOEM_OPTIONS.debug());
+          console.warn('[ssap-helper] Блоки «For vehicles with» найдены, но опции с Yes не распознаны.',
+            window.SSAP && window.SSAP.options && window.SSAP.options.debug());
         } catch (e) { /* ignore */ }
       }
     }
 
-    // Для отладки из консоли: REALOEM_OPTIONS.debug()
-    window.REALOEM_OPTIONS = {
+    // Отладочное API: SSAP.options.debug()
+    var api = {
       rebuild: rebuild,
       blocks: eachBlock,
-      parseYesItems: parseYesItems,
+      parseYesGroups: parseYesGroups,
       buildText: buildText,
       debug: function () {
         return eachBlock().map(function (b) {
           var parsed = parseCodesAndNames(b);
-          var items = parseYesItems(b);
+          var expr = parseYesGroups(b);
           return {
             isGlobal: b.isGlobal,
             codes: parsed.codes,
             names: parsed.names,
-            items: items,
-            text: items.length ? buildText(items) : ''
+            groups: expr.groups,
+            globals: expr.globals,
+            text: hasItems(expr) ? buildText(expr) : ''
           };
         });
       }
     };
+
+    if (window.SSAP) window.SSAP.options = api;
+
+    // Устаревшее имя, оставлено для совместимости
+    window.REALOEM_OPTIONS = api;
 
     // Настройки можно менять из консоли: SSAP.config.joiner = ' и '
     if (window.SSAP) window.SSAP.config = CFG;
