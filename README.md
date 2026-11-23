@@ -1,45 +1,40 @@
-# RealOEM userscripts
+# SSAP Helper
 
-Два пользовательских скрипта для [realoem.com](https://www.realoem.com) — каталога
-оригинальных запчастей BMW. Убирают неудобства при работе с таблицами каталога:
-страницы `showparts` (опции автомобиля) и `partxref` (применимость детали).
+Один пользовательский скрипт для [realoem.com](https://www.realoem.com) — каталога
+оригинальных запчастей BMW. Собрал в себе три прежних скрипта и работает на двух
+типах страниц каталога: `showparts` (состав узла, опции автомобиля) и `partxref`
+(применимость детали).
 
-Скрипты не обращаются к сети, ничего не отправляют и не собирают — вся работа
+Скрипт не обращается к сети, ничего не отправляет и не собирает — вся работа
 идёт в браузере, поверх уже загруженной страницы.
 
 ## Установка
 
 Нужен менеджер userscript'ов: [Tampermonkey](https://www.tampermonkey.net/) или
-[Violentmonkey](https://violentmonkey.github.io/). Дальше — кнопка нужного скрипта:
-менеджер сам откроет страницу установки.
+[Violentmonkey](https://violentmonkey.github.io/).
 
 | Скрипт | Версия | Страницы | Установка |
 | --- | --- | --- | --- |
-| **RealOEM Market Group**<br>`realoem-market-group.user.js` | 5.3 | `partxref` | [![Установить в Tampermonkey](https://img.shields.io/badge/Установить-Tampermonkey-4caf50?style=flat-square&logo=tampermonkey&logoColor=white)](https://github.com/bellioz/realoem/raw/main/realoem-market-group.user.js) |
-| **RealOEM Delink Option Codes**<br>`realoem-delink-options.user.js` | 1.0 | `showparts` | [![Установить в Tampermonkey](https://img.shields.io/badge/Установить-Tampermonkey-4caf50?style=flat-square&logo=tampermonkey&logoColor=white)](https://github.com/bellioz/realoem/raw/main/realoem-delink-options.user.js) |
-
-Обе кнопки можно нажать подряд — скрипты работают на разных страницах и не
-конфликтуют.
+| **SSAP Helper**<br>`ssap-helper.user.js` | 6.0.1 | `showparts`, `partxref` | [![Установить в Tampermonkey](https://img.shields.io/badge/Установить-Tampermonkey-4caf50?style=flat-square&logo=tampermonkey&logoColor=white)](https://github.com/bellioz/realoem/raw/main/ssap-helper.user.js) |
 
 <details>
 <summary>Установка вручную / обновление</summary>
 
 1. Открыть `.user.js` в репозитории и нажать **Raw** — менеджер предложит установку.
 2. Обновление — тем же способом либо через «Проверить обновления» в менеджере
-   (скрипты помечены `@version`, так что Tampermonkey увидит новую версию).
+   (скрипт помечен `@version`, так что Tampermonkey увидит новую версию).
 3. Если кнопка открывает текст вместо установки — менеджер userscript'ов не
    перехватил ссылку: создайте новый скрипт вручную и вставьте содержимое файла.
 
-> Репозиторий приватный, поэтому кнопки и raw-ссылки открываются только под
+> Репозиторий приватный, поэтому кнопка и raw-ссылка открываются только под
 > вашей учётной записью GitHub — в браузере, где вы залогинены. Чтобы установка
 > работала у кого угодно, репозиторий нужно сделать публичным.
 
 </details>
 
-## realoem-market-group.user.js
+## Что делает
 
-**RealOEM Market Group** · v5.3 · страница `https://www.realoem.com/bmw/*/partxref*`
-· требуется `GM_addStyle`.
+### `partxref` — группировка по рынкам
 
 На странице применимости детали все записи идут одним плоским списком, и
 приходится глазами выискивать, какие версии — американские, а какие — для
@@ -65,28 +60,89 @@
 при подгрузке таблицы после открытия страницы, и не срабатывает в детальном
 просмотре, где у списка другая структура.
 
-## realoem-delink-options.user.js
+### `showparts` — коды опций без ссылок
 
-**RealOEM Delink Option Codes** · v1.0 · страница
-`https://www.realoem.com/bmw/*/showparts*`.
+Коды опций (`S202A`, `S206A`, …) на странице комплектации оформлены ссылками:
+случайный клик уводит со страницы, а при копировании текста ссылки превращаются
+в мусор.
 
-На странице комплектации коды опций (`S202A`, `S206A`, …) оформлены ссылками,
-и случайный клик уводит со страницы — при копировании текста ссылки ещё и
-превращаются в мусор.
-
-Скрипт заменяет ссылки вида `a.opt-code` и `a[href*="/options?code="]` обычным
+Скрипт заменяет ссылки (`a.opt-code`, `a[href*="/options?code="]`) обычным
 текстом, сохраняя сам код. Хвосты `=No` / `=Yes` лежат в соседнем текстовом узле
-и не затрагиваются. Через `MutationObserver` то же самое применяется к таблице,
-если она дорисовывается после загрузки.
+и не затрагиваются. Замена идёт через `MutationObserver`, поэтому работает и с
+таблицей, которая дорисовывается после загрузки.
+
+### `showparts` — копирование опций «For vehicles with»
+
+У каждого блока «For vehicles with» появляется кнопка-иконка копирования. Она
+собирает **только опции со значением `Yes`** в строку вида:
+
+```
+For vehicles with "Adaptive Headlights (S524)" and "LED light elements (S5AK)" options!
+```
+
+- одна опция — `option!`, несколько — `options!`;
+- две опции — `"A" and "B"`, три и больше — `"A", "B" and "C"`;
+- код выводится без завершающей `A` (`S524A → S524`);
+- если на чертеже есть общая опция (блок без привязки к позиции, стоящий до
+  первой детали), она ставится первой — она относится ко всем номерам;
+- `Yes` подсвечивается зелёным, `No` — красным;
+- после копирования иконка на 1,6 с меняется на зелёную галочку.
+
+## Настройки
+
+В начале скрипта, в объекте `CFG` (модуль `showparts`):
+
+```js
+stripTrailingA: true,   // S524A -> S524 (false — оставить код как на сайте)
+joiner: ' and ',        // соединитель перед последней опцией
+sep: ', ',              // разделитель, когда опций три и больше
+buttonTitle: '…',       // подсказка на кнопке
+highlightStates: true,  // подсветка Yes/No
+delinkCodes: true       // отключать ссылки на коды опций
+```
+
+Значения можно менять и из консоли — объект настроек доступен как
+`SSAP.config` (`SSAP.config.joiner = ' и '`).
+
+Цвета подсветки — в `STYLE_CSS` (функция `injectStyles`):
+
+```js
+'.roec-state-yes{color:#0f7b2f}',
+'.roec-state-no{color:#c62828}',
+```
+
+## Отладка
+
+В консоли браузера на `showparts`:
+
+```js
+REALOEM_OPTIONS.debug()
+```
+
+покажет найденные блоки, коды, названия и итоговую строку.
+
+Объект `SSAP` содержит модули (`SSAP.marketGroup`, `SSAP.showparts`) — их можно
+вызвать вручную, например на сохранённой странице.
+
+## Тесты
+
+`tests/ssap-helper.test.html` — страница с фикстурами обеих разметок. Откройте её
+в браузере: скрипт загрузится как обычный `<script src="../ssap-helper.user.js">`,
+тесты прогонятся автоматически, результат — списком `[OK]/[FAIL]` на странице
+(и в `document.title` как `PASS …` / `FAIL …`).
+
+Покрыто: формат строки для 1–4 опций, общая опция чертежа, «делинк» кодов,
+подсветка Yes/No, сборка таблиц partxref, `copy table` в TSV.
 
 ## Состав
 
 ```
-realoem-market-group.user.js     группировка записей partxref по рынкам (v5.3)
-realoem-delink-options.user.js   отключение ссылок на коды опций (v1.0)
+ssap-helper.user.js             единый скрипт: partxref + showparts (v6.0.1)
+tests/ssap-helper.test.html     страница-тесты на фикстурах
 ```
 
 ## Ограничения
 
-Оба скрипта завязаны на текущую разметку realoem.com (`div.partSearchResults`,
-`a.opt-code` и т. п.). Если сайт поменяет HTML, селекторы придётся обновить.
+Оба модуля завязаны на текущую разметку realoem.com (`div.partSearchResults`,
+`a.opt-code`, `table#partsList` и т. п.). Если сайт поменяет HTML, селекторы
+придётся обновить.
