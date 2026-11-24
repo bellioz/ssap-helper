@@ -15,7 +15,7 @@
 
 | Скрипт | Версия | Страницы | Установка |
 | --- | --- | --- | --- |
-| **SSAP Helper**<br>`ssap-helper.user.js` | 6.1.0 | `showparts`, `partxref` | [![Установить в Tampermonkey](https://img.shields.io/badge/Установить-Tampermonkey-4caf50?style=flat-square&logo=tampermonkey&logoColor=white)](https://github.com/bellioz/realoem/raw/main/ssap-helper.user.js) |
+| **SSAP Helper**<br>`ssap-helper.user.js` | 6.1.1 | `showparts`, `partxref` | [![Установить в Tampermonkey](https://img.shields.io/badge/Установить-Tampermonkey-4caf50?style=flat-square&logo=tampermonkey&logoColor=white)](https://github.com/bellioz/realoem/raw/main/ssap-helper.user.js) |
 
 <details>
 <summary>Установка вручную / обновление</summary>
@@ -143,7 +143,7 @@ SSAP.options.debug()
 ## Состав
 
 ```
-ssap-helper.user.js             единый скрипт: partxref + showparts (v6.1.0)
+ssap-helper.user.js             единый скрипт: partxref + showparts (v6.1.1)
 tests/ssap-helper.test.html     страница-тесты на фикстурах
 ```
 

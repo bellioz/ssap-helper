@@ -66,6 +66,15 @@
         <td colspan="8"></td>
       </tr>
       <tr class="r0 pos05"><td>05</td><td>Switch unit steering column</td><td>1</td><td>61319169755</td></tr>
+
+      <!-- название с «and» внутри («front and rear») не должно разваливаться -->
+      <tr class="r1 pos07">
+        <td><b>For vehicles with</b><br>Seat heating, front and rear<br><b>and</b><br>Automatic air conditioning</td>
+        <td><a class="opt-code" href="/bmw/enUS/options?code=S4HAA">S4HAA</a>=No<br><br>
+            <a class="opt-code" href="/bmw/enUS/options?code=S534A">S534A</a>=Yes</td>
+        <td colspan="8"></td>
+      </tr>
+      <tr class="r0 pos07"><td>07</td><td>Air conditioning control</td><td>1</td><td>64119362049</td></tr>
     </tbody>
   </table>
 </div>
@@ -149,10 +158,10 @@
     eq('showparts: ссылок на коды не осталось',
       document.querySelectorAll('#partsList a[href*="options?code="]').length, 0);
     eq('showparts: коды стали span',
-      document.querySelectorAll('#partsList span.opt-code').length, 8);
-    eq('showparts: кнопок', document.querySelectorAll('.roec-btn').length, 4);
-    eq('showparts: зелёных Yes', document.querySelectorAll('.roec-state-yes').length, 7);
-    eq('showparts: красных No', document.querySelectorAll('.roec-state-no').length, 1);
+      document.querySelectorAll('#partsList span.opt-code').length, 10);
+    eq('showparts: кнопок', document.querySelectorAll('.roec-btn').length, 5);
+    eq('showparts: зелёных Yes', document.querySelectorAll('.roec-state-yes').length, 8);
+    eq('showparts: красных No', document.querySelectorAll('.roec-state-no').length, 2);
 
     var btns = document.querySelectorAll('.roec-btn');
     copied.length = 0;
@@ -166,6 +175,8 @@
       'For vehicles with "Steering wheel heater (S248)" and ("Rain sensor (S521)" or "Active cruise control (S541)") options!');
     eq('showparts: and внутри or', copied[3],
       'For vehicles with "Steering wheel heater (S248)" and (("Rain sensor (S521)" and "Active cruise control (S541)") or "Cruise control with brake function (S544)") options!');
+    eq('showparts: «and» внутри названия не режет имя', copied[4],
+      'For vehicles with "Steering wheel heater (S248)" and "Automatic air conditioning (S534)" options!');
 
     // --- partxref ---
     var groupsEls = document.querySelectorAll('#market .rgw .gh');

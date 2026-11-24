@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         SSAP Helper
 // @namespace    http://realoem.com/
-// @version      6.1.0
+// @version      6.1.1
 // @run-at       document-idle
 // @description  RealOEM: группировка partxref по рынкам, отключение ссылок на коды опций и копирование опций «For vehicles with» (только Yes)
 // @author       You
@@ -32,7 +32,7 @@
   var IS_PARTSXREF = /\/partxref/i.test(location.pathname);
   var IS_SHOWPARTS = /\/showparts/i.test(location.pathname);
 
-  var VERSION = '6.1.0';
+  var VERSION = '6.1.1';
 
   /* ══════════════════════════════════════════════════════════════════════
    * Общее для модулей: стили и буфер обмена
@@ -735,8 +735,11 @@
       return '';
     }
 
-    // Строки названий → токены в порядке появления: {name} | {conn}
-    function parseNameTokens(lines) {
+    // Строки названий → токены в порядке появления: {name} | {conn}.
+    // splitInline: резать ли строку по «and»/«or» внутри неё. Нужно только
+    // когда названия и коды идут в строку подряд; иначе «Seat heating, front
+    // and rear» развалилось бы на два названия.
+    function parseNameTokens(lines, splitInline) {
       var tokens = [];
       lines.forEach(function (line) {
         var s = norm(line).replace(HEADER_PREFIX, '').trim();
@@ -744,6 +747,12 @@
 
         if (CONNECTOR.test(s)) {
           tokens.push({ conn: s.toLowerCase() });
+          return;
+        }
+
+        if (!splitInline) {
+          var whole = cleanNameLine(s);
+          if (whole) tokens.push({ name: whole });
           return;
         }
 
@@ -780,6 +789,18 @@
       return { names: names, connectors: connectors };
     }
 
+    // Названия из строк: сначала без разреза строк, при несовпадении
+    // количества — с разрезом по «and»/«or»
+    function readNames(lines, count) {
+      var plain = tokensToNames(parseNameTokens(lines, false));
+      if (plain.names.length === count) return plain;
+
+      var split = tokensToNames(parseNameTokens(lines, true));
+      if (split.names.length === count) return split;
+
+      return split.names.length > plain.names.length ? split : plain;
+    }
+
     function chooseNames(primary, wide, count) {
       if (primary.names.length === count) return primary;
       if (wide.names.length === count) return wide;
@@ -807,17 +828,19 @@
 
       if (codes.length) {
         // названия — от конца заголовка до первого кода
-        var primary = tokensToNames(parseNameTokens(
-          rangeLines(block.headerNode, hdrOffset, anchors[0], 0)
-        ));
+        var primary = readNames(
+          rangeLines(block.headerNode, hdrOffset, anchors[0], 0),
+          codes.length
+        );
 
         // запасной вариант — до конца ячейки последнего кода (покрывает
         // названия, стоящие между кодами)
         var last = anchors[anchors.length - 1];
         var endEl = last.parentElement || last;
-        var wide = tokensToNames(parseNameTokens(
-          rangeLines(block.headerNode, hdrOffset, endEl, endEl.childNodes.length)
-        ));
+        var wide = readNames(
+          rangeLines(block.headerNode, hdrOffset, endEl, endEl.childNodes.length),
+          codes.length
+        );
 
         var chosen = chooseNames(primary, wide, codes.length);
         names = chosen.names;
@@ -842,7 +865,7 @@
           codes.push({ code: code, state: m[2].toLowerCase() });
         }
 
-        var fallback = tokensToNames(parseNameTokens(lines));
+        var fallback = readNames(lines, codes.length);
         names = fallback.names;
         connectors = fallback.connectors;
       }
