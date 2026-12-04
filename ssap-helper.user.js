@@ -1,8 +1,8 @@
 // ==UserScript==
 // @name         SSAP Helper
 // @namespace    http://realoem.com/
-// @version      6.1.2
-// @run-at       document-idle
+// @version      6.1.3
+// @run-at       document-end
 // @description  RealOEM: группировка partxref по рынкам, отключение ссылок на коды опций и копирование опций «For vehicles with» (только Yes)
 // @author       You
 // @match        *://*.realoem.com/bmw/*
@@ -32,7 +32,7 @@
   var IS_PARTSXREF = /\/partxref/i.test(location.pathname);
   var IS_SHOWPARTS = /\/showparts/i.test(location.pathname);
 
-  var VERSION = '6.1.2';
+  var VERSION = '6.1.3';
 
   /* ══════════════════════════════════════════════════════════════════════
    * Общее для модулей: стили и буфер обмена
@@ -385,7 +385,7 @@
         const obs = new MutationObserver(() => {
             if (tryGroup()) obs.disconnect();
         });
-        obs.observe(document.body, { childList: true, subtree: true });
+        obs.observe(document.body || document.documentElement, { childList: true, subtree: true });
     }
   }
 
@@ -1180,7 +1180,7 @@
         }
         if (needRebuild) scheduleRebuild();
       });
-      observer.observe(document.body, { childList: true, subtree: true });
+      observer.observe(document.body || document.documentElement, { childList: true, subtree: true });
     }
 
     function init() {

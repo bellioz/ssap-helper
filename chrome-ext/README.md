@@ -89,7 +89,7 @@ powershell -ExecutionPolicy Bypass -File pack.ps1 -Crx   # zip + crx
 
 Клик по иконке открывает `popup.html`: мастер-переключатель «Включено»,
 «Блокировка рекламы и мусора» и четыре отдельные функции каталога —
-«Группировка по рынку США», «Коды опций без ссылок», «Копирование
+«Группировка по рынку», «Коды опций без ссылок», «Копирование
 For vehicles with» и «Подсветка Yes / No». Настройки лежат в
 `chrome.storage.sync` и переживают перезапуск браузера.
 
@@ -242,7 +242,7 @@ CSS и `ads.js` остаются косметикой: они убирают у�
 | --- | --- |
 | `@name SSAP Helper` | то же имя |
 | `@match *://*.realoem.com/bmw/*` | то же в `content_scripts.matches` |
-| `@run-at document-idle` | `"run_at": "document_idle"` |
+| `@run-at document-end` | `"run_at": "document_end"` |
 | `@noframes` | `"all_frames": false` |
 | `GM_addStyle` | фолбэк на `<style>` (уже есть в коде) |
 | `GM_setClipboard` | `navigator.clipboard` → `execCommand` (уже есть в коде) |

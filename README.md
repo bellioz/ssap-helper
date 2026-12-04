@@ -15,7 +15,7 @@
 
 | Скрипт | Версия | Страницы | Установка |
 | --- | --- | --- | --- |
-| **SSAP Helper**<br>`ssap-helper.user.js` | 6.1.2 | `showparts`, `partxref` | [![Установить в Tampermonkey](https://img.shields.io/badge/Установить-Tampermonkey-4caf50?style=flat-square&logo=tampermonkey&logoColor=white)](https://github.com/bellioz/ssap-helper/raw/main/ssap-helper.user.js) |
+| **SSAP Helper**<br>`ssap-helper.user.js` | 6.1.3 | `showparts`, `partxref` | [![Установить в Tampermonkey](https://img.shields.io/badge/Установить-Tampermonkey-4caf50?style=flat-square&logo=tampermonkey&logoColor=white)](https://github.com/bellioz/ssap-helper/raw/main/ssap-helper.user.js) |
 
 <details>
 <summary>Установка вручную / обновление</summary>
@@ -48,7 +48,7 @@
 
 Иконка — машинка из SSAP-Tools. Меню по клику на иконку: мастер-переключатель,
 «Блокировка рекламы и мусора» и отдельные функции каталога (группировка по
-рынку США, коды опций без ссылок, копирование «For vehicles with», подсветка
+рынку, коды опций без ссылок, копирование «For vehicles with», подсветка
 Yes/No). Реклама дополнительно блокируется на сетевом уровне
 (`rules/ads.json`, `declarativeNetRequest`), а кнопка «Скопировать отчёт о
 рекламе» помогает сообщить о пропущенном блоке. Подробности —
@@ -177,7 +177,7 @@ Actions (`.github/workflows/tests.yml`) при push и pull request.
 ## Состав
 
 ```
-ssap-helper.user.js             единый скрипт: partxref + showparts (v6.1.2)
+ssap-helper.user.js             единый скрипт: partxref + showparts (v6.1.3)
 tests/ssap-helper.test.html     страница-тесты на фикстурах
 chrome-ext/                     расширение Chrome (SSAP Helper)
 ```
