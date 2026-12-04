@@ -1,4 +1,4 @@
-/* Popup settings for RealOEM Enhancer. */
+/* Popup settings for SSAP Helper. */
 
 (function () {
   'use strict';
@@ -65,6 +65,59 @@
         } else if (CATALOG.indexOf(key) !== -1) {
           hint.textContent = 'Страница каталога перезагрузится';
         }
+      });
+    });
+  });
+
+  /* ───────────────────────── ad report ───────────────────────── */
+
+  var reportBtn = document.getElementById('report');
+
+  function fallbackCopy(text) {
+    var area = document.createElement('textarea');
+    area.value = text;
+    area.setAttribute('readonly', '');
+    area.style.cssText = 'position:fixed;top:-1000px;left:-1000px';
+    document.body.appendChild(area);
+    area.select();
+    var ok = false;
+    try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
+    area.remove();
+    return ok;
+  }
+
+  function copyText(text, done) {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(
+        function () { done(true); },
+        function () { done(fallbackCopy(text)); }
+      );
+    } else {
+      done(fallbackCopy(text));
+    }
+  }
+
+  reportBtn.addEventListener('click', function () {
+    reportBtn.disabled = true;
+    hint.textContent = 'Собираю отчёт…';
+
+    function finish(text) {
+      reportBtn.disabled = false;
+      hint.textContent = text;
+    }
+
+    chrome.tabs.query({ active: true, currentWindow: true }, function (tabs) {
+      var tab = tabs && tabs[0];
+      if (!tab) { finish('Нет активной вкладки'); return; }
+
+      chrome.tabs.sendMessage(tab.id, { type: 'roe:report' }, { frameId: 0 }, function (response) {
+        if (chrome.runtime.lastError || !response || !response.text) {
+          finish('Откройте страницу realoem.com');
+          return;
+        }
+        copyText(response.text, function (ok) {
+          finish(ok ? 'Отчёт скопирован в буфер обмена' : 'Не удалось скопировать отчёт');
+        });
       });
     });
   });

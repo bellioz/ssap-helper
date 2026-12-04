@@ -194,11 +194,44 @@ Check 'catalog on/partxref: table built' ($r.rgw -gt 0)
 $r = Invoke-CatalogCase 'partxref-xref-off' 'partxref' $xrefOff
 Check 'catalog off/partxref: no table' ($r.rgw -eq 0)
 
+# --- network rules (declarativeNetRequest) -----------------------------------
+$dnr = $manifest.declarative_net_request
+Check 'dnr: permission declared' (@($manifest.permissions) -contains 'declarativeNetRequest')
+Check 'dnr: rules declared' ($dnr -and @($dnr.rule_resources).Count -gt 0)
+if ($dnr -and @($dnr.rule_resources).Count -gt 0) {
+  $rulesRelative = @($dnr.rule_resources)[0].path
+  $rulesPath = Join-Path $root $rulesRelative
+
+  Check 'dnr: rules file exists' (Test-Path $rulesPath)
+  if (Test-Path $rulesPath) {
+    $rules = @([System.IO.File]::ReadAllText($rulesPath, $utf8) | ConvertFrom-Json)
+    Check 'dnr: rules parse as a list' ($rules.Count -gt 0)
+
+    $malformed = @($rules | Where-Object { $null -eq $_.id -or $null -eq $_.action -or $null -eq $_.condition })
+    Check 'dnr: every rule has id/action/condition' ($malformed.Count -eq 0)
+
+    $scoped = @($rules | Where-Object { -not $_.condition.initiatorDomains })
+    Check 'dnr: rules scoped to realoem' ($scoped.Count -eq 0)
+
+    $adthrive = @($rules | Where-Object {
+      (@($_.condition.requestDomains) -contains 'adthrive.com') -or
+      ($_.condition.regexFilter -match 'rapt-i-')
+    })
+    Check 'dnr: adthrive/raptive blocked' ($adthrive.Count -gt 0)
+  }
+}
+
+# --- popup ad report ----------------------------------------------------------
+$popupHtml = [System.IO.File]::ReadAllText((Join-Path $root 'popup.html'), $utf8)
+$popupJs = [System.IO.File]::ReadAllText((Join-Path $root 'popup.js'), $utf8)
+Check 'report: popup has a button' ($popupHtml -match 'id="report"')
+Check 'report: popup asks the gate' ($popupJs -match 'roe:report')
+
 # --- packaging ----------------------------------------------------------------
 & (Join-Path $root 'pack.ps1') | Out-Host
 
 $version = $manifest.version
-$zipPath = Join-Path $repo "dist\RealOEM-Enhancer-$version.zip"
+$zipPath = Join-Path $repo "dist\SSAP-Helper-$version.zip"
 Check 'pack: zip exists' (Test-Path $zipPath)
 if (Test-Path $zipPath) {
   Add-Type -AssemblyName System.IO.Compression.FileSystem
@@ -227,6 +260,11 @@ if (Test-Path $zipPath) {
   foreach ($property in @($manifest.icons.PSObject.Properties)) { $expected.Add($property.Value) }
   if ($manifest.action -and $manifest.action.default_icon) {
     foreach ($property in @($manifest.action.default_icon.PSObject.Properties)) { $expected.Add($property.Value) }
+  }
+  if ($manifest.declarative_net_request -and $manifest.declarative_net_request.rule_resources) {
+    foreach ($resource in @($manifest.declarative_net_request.rule_resources)) {
+      $expected.Add(($resource.path -replace '\\', '/'))
+    }
   }
   $expected = @($expected | Select-Object -Unique)
 

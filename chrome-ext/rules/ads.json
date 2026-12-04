@@ -1,0 +1,41 @@
+[
+  {
+    "id": 1,
+    "priority": 1,
+    "action": { "type": "block" },
+    "condition": {
+      "requestDomains": ["adthrive.com", "adthrive.net"],
+      "initiatorDomains": ["realoem.com"],
+      "resourceTypes": [
+        "script", "image", "stylesheet", "font",
+        "xmlhttprequest", "sub_frame", "media", "ping", "other"
+      ]
+    }
+  },
+  {
+    "id": 2,
+    "priority": 1,
+    "action": { "type": "block" },
+    "condition": {
+      "requestDomains": ["doubleclick.net", "googlesyndication.com", "googleadservices.com"],
+      "initiatorDomains": ["realoem.com"],
+      "resourceTypes": [
+        "script", "image", "stylesheet", "font",
+        "xmlhttprequest", "sub_frame", "media", "ping", "other"
+      ]
+    }
+  },
+  {
+    "id": 3,
+    "priority": 1,
+    "action": { "type": "block" },
+    "condition": {
+      "regexFilter": "^https?://[^/]*rapt-i-[^/]*\\.net/",
+      "initiatorDomains": ["realoem.com"],
+      "resourceTypes": [
+        "script", "image", "stylesheet", "font",
+        "xmlhttprequest", "sub_frame", "media", "ping", "other"
+      ]
+    }
+  }
+]

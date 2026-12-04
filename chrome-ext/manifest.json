@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
-  "name": "RealOEM Enhancer",
+  "name": "SSAP Helper",
   "version": "6.1.2",
-  "description": "RealOEM: группировка partxref по рынкам, коды опций без ссылок, копирование опций «For vehicles with».",
+  "description": "SSAP Helper: группировка partxref по рынкам, коды опций без ссылок, копирование опций «For vehicles with».",
   "minimum_chrome_version": "111",
   "icons": {
     "16": "icons/icon-16.png",
@@ -11,7 +11,7 @@
     "128": "icons/icon-128.png"
   },
   "action": {
-    "default_title": "RealOEM Enhancer",
+    "default_title": "SSAP Helper",
     "default_popup": "popup.html",
     "default_icon": {
       "16": "icons/icon-16.png",
@@ -20,7 +20,12 @@
       "128": "icons/icon-128.png"
     }
   },
-  "permissions": ["storage"],
+  "permissions": ["storage", "declarativeNetRequest", "clipboardWrite"],
+  "declarative_net_request": {
+    "rule_resources": [
+      { "id": "ads", "enabled": true, "path": "rules/ads.json" }
+    ]
+  },
   "content_scripts": [
     {
       "matches": ["*://*.realoem.com/*"],

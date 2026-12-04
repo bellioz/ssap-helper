@@ -2,8 +2,8 @@
 <#
   Packages the extension into a single distributable file.
 
-    dist/RealOEM-Enhancer-<version>.zip   unzip -> chrome://extensions -> Load unpacked
-    dist/RealOEM-Enhancer-<version>.crx   optional, with -Crx
+    dist/SSAP-Helper-<version>.zip   unzip -> chrome://extensions -> Load unpacked
+    dist/SSAP-Helper-<version>.crx   optional, with -Crx
 
   Chrome cannot run an MV3 extension from a single JS file: it always needs a
   folder with manifest.json and its assets. The ZIP is that folder packed into
@@ -13,7 +13,7 @@
   Runtime files are taken from manifest.json (content scripts, popup, icons),
   so a new file only has to be declared in the manifest once.
 
-  The signing key is kept in %LOCALAPPDATA%\RealOEMEnhancer\pack-key.pem so
+  The signing key is kept in %LOCALAPPDATA%\SSAPHelper\pack-key.pem so
   repeated CRX builds keep the same extension ID.
 
   Usage:  powershell -ExecutionPolicy Bypass -File pack.ps1 [-Crx]
@@ -83,6 +83,12 @@ if ($manifest.action -and $manifest.action.default_icon) {
   }
 }
 
+if ($manifest.declarative_net_request -and $manifest.declarative_net_request.rule_resources) {
+  foreach ($resource in @($manifest.declarative_net_request.rule_resources)) {
+    Add-RuntimeFile $resource.path
+  }
+}
+
 # --- staging ------------------------------------------------------------------
 $stage = Join-Path $env:TEMP "realoem-enhancer-pack-$version"
 Remove-Item $stage -Recurse -Force -ErrorAction SilentlyContinue
@@ -98,7 +104,7 @@ foreach ($relative in $files) {
 }
 
 # --- zip (forward slashes on every platform) ----------------------------------
-$zip = Join-Path $dist "RealOEM-Enhancer-$version.zip"
+$zip = Join-Path $dist "SSAP-Helper-$version.zip"
 if (Test-Path $zip) { Remove-Item $zip -Force }
 Add-Type -AssemblyName System.IO.Compression
 Add-Type -AssemblyName System.IO.Compression.FileSystem
@@ -135,7 +141,7 @@ if ($Crx) {
   }
   if (-not $chrome) { throw "Chrome/Edge not found; cannot build a CRX." }
 
-  $keyDir = Join-Path $env:LocalAppData 'RealOEMEnhancer'
+  $keyDir = Join-Path $env:LocalAppData 'SSAPHelper'
   New-Item -ItemType Directory -Force $keyDir | Out-Null
   $key = Join-Path $keyDir 'pack-key.pem'
 
@@ -151,7 +157,7 @@ if ($Crx) {
   $crxSource = "$stage.crx"
   if (-not (Test-Path $crxSource)) { throw "Chrome did not produce a CRX." }
 
-  $crxPath = Join-Path $dist "RealOEM-Enhancer-$version.crx"
+  $crxPath = Join-Path $dist "SSAP-Helper-$version.crx"
   if (Test-Path $crxPath) { Remove-Item $crxPath -Force }
   Copy-Item $crxSource $crxPath -Force
   Write-Host "crx: $crxPath"

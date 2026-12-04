@@ -121,6 +121,29 @@ body {
   color: var(--muted);
 }
 
+.report {
+  width: 100%;
+  margin-top: 8px;
+  padding: 7px 10px;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  background: #fff;
+  color: var(--ink);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.report:hover {
+  background: #f6f8fb;
+  border-color: #d5dbe4;
+}
+
+.report:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
 /* Switch */
 .switch {
   appearance: none;

@@ -2,12 +2,15 @@
 <html>
 <head>
 <meta charset="utf-8">
-<title>RealOEM Enhancer toggles test</title>
+<title>SSAP Helper toggles test</title>
 <style> body { font: 13px Arial, sans-serif; } .probe { margin: 4px 0; } </style>
 <script>
   window.__settings = { master: true, clean: true, xref: true, delink: true, copy: true, highlight: true };
   window.chrome = {
-    runtime: { getManifest: function () { return { version: 'test' }; } },
+    runtime: {
+      getManifest: function () { return { version: 'test' }; },
+      onMessage: { addListener: function (fn) { window.__roeMessage = fn; } }
+    },
     storage: {
       sync: {
         get: function (defaults, cb) {
@@ -86,6 +89,20 @@
     check('cloaked placeholder restored', !hidden(cloaked));
     check('mixed wrapper still visible', !hidden(mixed));
     check('mixed ad iframe restored', !hidden(mixedFrame));
+
+    var reportBox = document.createElement('div');
+    reportBox.id = 'report-box';
+    reportBox.style.cssText = 'width:300px;height:250px;background:rgb(250,250,250)';
+    document.body.appendChild(reportBox);
+
+    var report = null;
+    if (window.__roeMessage) {
+      window.__roeMessage({ type: 'roe:report' }, null, function (response) { report = response; });
+    }
+    check('report: gate responds', !!report && typeof report.text === 'string');
+    check('report: has url line', !!report && report.text.indexOf('url:') !== -1);
+    check('report: lists 300x250 box', !!report && report.text.indexOf('300x250') !== -1);
+    reportBox.remove();
 
     applySettings({ clean: true });
     await sleep(900);
