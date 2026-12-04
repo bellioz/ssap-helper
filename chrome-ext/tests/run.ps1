@@ -214,6 +214,15 @@ if (Test-Path $zipPath) {
   }
   if ($manifest.action -and $manifest.action.default_popup) {
     $expected.Add($manifest.action.default_popup)
+
+    # popup assets are referenced from HTML, not from the manifest
+    $popupHtml = [System.IO.File]::ReadAllText((Join-Path $root 'popup.html'), $utf8)
+    foreach ($match in [regex]::Matches($popupHtml, '(?:src|href)="([^"]+)"')) {
+      $reference = $match.Groups[1].Value
+      if ($reference -match '^(?:[a-z][a-z0-9+.-]*:|//|#)') { continue }
+      $reference = ($reference.Split('?')[0]).Split('#')[0]
+      $expected.Add($reference)
+    }
   }
   foreach ($property in @($manifest.icons.PSObject.Properties)) { $expected.Add($property.Value) }
   if ($manifest.action -and $manifest.action.default_icon) {

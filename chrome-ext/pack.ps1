@@ -56,6 +56,21 @@ foreach ($script in @($manifest.content_scripts)) {
 
 if ($manifest.action -and $manifest.action.default_popup) {
   Add-RuntimeFile $manifest.action.default_popup
+
+  # popup.html references its own css/js/icons; they are not in the manifest.
+  $popupRelative = $manifest.action.default_popup
+  $popupSource = Join-Path $root $popupRelative
+  if (Test-Path $popupSource) {
+    $popupHtml = [System.IO.File]::ReadAllText($popupSource, $utf8)
+    $popupDir = Split-Path -Parent $popupRelative
+    foreach ($match in [regex]::Matches($popupHtml, '(?:src|href)="([^"]+)"')) {
+      $reference = $match.Groups[1].Value
+      if ($reference -match '^(?:[a-z][a-z0-9+.-]*:|//|#)') { continue }
+      $reference = ($reference.Split('?')[0]).Split('#')[0]
+      $combined = if ($popupDir) { ($popupDir -replace '\\', '/') + '/' + $reference } else { $reference }
+      Add-RuntimeFile $combined
+    }
+  }
 }
 
 foreach ($property in @($manifest.icons.PSObject.Properties)) {
