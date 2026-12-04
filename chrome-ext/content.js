@@ -9,18 +9,6 @@
   };
   if (!on('data-roe-catalog')) return;
 
-// ==UserScript==
-// @name         SSAP Helper
-// @namespace    http://realoem.com/
-// @version      6.1.3
-// @run-at       document-end
-// @description  RealOEM: группировка partxref по рынкам, отключение ссылок на коды опций и копирование опций «For vehicles with» (только Yes)
-// @author       You
-// @match        *://*.realoem.com/bmw/*
-// @noframes
-// @grant        GM_addStyle
-// @grant        GM_setClipboard
-// ==/UserScript==
 
 /*
  * SSAP Helper — один скрипт для realoem.com вместо трёх:
@@ -55,15 +43,9 @@
   function addStyle(id, css) {
     if (styledIds[id] || document.getElementById(id)) return;
     styledIds[id] = true;
-    var el = null;
-    if (typeof GM_addStyle === 'function') {
-      try { el = GM_addStyle(css); } catch (e) { el = null; }
-    }
-    if (!el || el.nodeType !== 1) {
-      el = document.createElement('style');
-      el.textContent = css;
-      (document.head || document.documentElement).appendChild(el);
-    }
+    var el = document.createElement('style');
+    el.textContent = css;
+    (document.head || document.documentElement).appendChild(el);
     el.id = id;
   }
 
@@ -85,7 +67,7 @@
     }
   }
 
-  // GM_setClipboard → Clipboard API → execCommand.
+  // Clipboard API → execCommand.
   // Если браузер не ответил (нет разрешения/фокуса), через 1,5 с пробуем запасной способ.
   function copyToClipboard(text) {
     return new Promise(function (resolve, reject) {
@@ -102,10 +84,6 @@
         settled = true;
         if (legacyCopy(text)) resolve();
         else reject(new Error('clipboard'));
-      }
-
-      if (typeof GM_setClipboard === 'function') {
-        try { GM_setClipboard(text, 'text'); done(); return; } catch (e) { /* ниже */ }
       }
 
       if (navigator.clipboard && navigator.clipboard.writeText) {

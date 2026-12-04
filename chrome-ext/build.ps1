@@ -2,11 +2,13 @@
 <#
   Builds the extension payload:
 
-    1. ../ssap-helper.user.js  -> content.js   (UTF-8, no BOM; wrapped with a
-                                                catalog on/off gate)
-    2. @version                -> manifest.json
+    1. src/content.js          -> content.js   (UTF-8, no BOM; wrapped with
+                                                catalog on/off gates)
+    2. settings.json           -> settings.js  (single settings schema)
     3. filters/*.txt           -> filters.css  (uBlock cosmetic rules)
     4. filters.css + site.css  -> styles.js    (CSS text for the settings gate)
+
+  Version is taken from manifest.json by pack.ps1; build.ps1 does not touch it.
 
   Usage:  powershell -ExecutionPolicy Bypass -File build.ps1
 #>
@@ -15,15 +17,12 @@ $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $MyInvocation.MyCommand.Path
 $utf8 = New-Object System.Text.UTF8Encoding($false)
 
-# --- userscript -> content.js -------------------------------------------------
-$src = Join-Path (Split-Path -Parent $root) 'ssap-helper.user.js'
+# --- src/content.js -> content.js ---------------------------------------------
+$src = Join-Path $root 'src\content.js'
 $dst = Join-Path $root 'content.js'
-if (-not (Test-Path $src)) { throw "Userscript not found: $src" }
+if (-not (Test-Path $src)) { throw "Content source not found: $src" }
 
 $text = [System.IO.File]::ReadAllText($src, $utf8)
-$m = [regex]::Match($text, '(?m)^//\s*@version\s+(\S+)')
-if (-not $m.Success) { throw "No @version in $src" }
-$version = $m.Groups[1].Value
 
 # --- settings.json -> settings.js (single source for gate/popup/build) --------
 $settingsPath = Join-Path $root 'settings.json'
@@ -63,13 +62,7 @@ $gateOpen = "(function () {`n" +
 $gateClose = "`n})();`n"
 [System.IO.File]::WriteAllText($dst, $gateOpen + $text + $gateClose, $utf8)
 
-# --- @version -> manifest.json ------------------------------------------------
-$manifest = Join-Path $root 'manifest.json'
-$json = [System.IO.File]::ReadAllText($manifest, $utf8)
-$json = [regex]::Replace($json, '"version"\s*:\s*"[^"]*"', '"version": "' + $version + '"')
-[System.IO.File]::WriteAllText($manifest, $json, $utf8)
-
-Write-Host "content.js updated, version $version"
+Write-Host "content.js updated"
 
 # --- uBlock cosmetic filters -> filters.css -----------------------------------
 $filterDir  = Join-Path $root 'filters'

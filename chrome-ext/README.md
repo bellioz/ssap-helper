@@ -1,12 +1,13 @@
 # SSAP Helper — расширение для Chrome
 
-Тот же код, что и `../ssap-helper.user.js`, но упакованный как расширение
-Manifest V3: менеджер userscript'ов не нужен.
+Расширение Manifest V3 для realoem.com: улучшения каталога, блокировка рекламы
+и минималистичный режим.
 
 ```
 chrome-ext/
   manifest.json          манифест MV3
-  content.js             копия ssap-helper.user.js + гейт (генерируется)
+  src/content.js         исходник контент-скрипта (без гейта)
+  content.js             сгенерирован из src/content.js + гейт
   ads.js                 реклама: слоты, плейсхолдеры, поздние вставки
   gate.js                настройки -> CSS + атрибуты data-roe-*
   settings.json          схема настроек и список функций каталога (источник)
@@ -33,12 +34,12 @@ chrome-ext/
 powershell -ExecutionPolicy Bypass -File build.ps1
 ```
 
-Скрипт копирует `ssap-helper.user.js` в `content.js` (UTF-8 без BOM),
-оборачивает его проверкой `data-roe-catalog`, подставляет `@version` из шапки
-userscript'а в `manifest.json`, собирает `settings.js` из `settings.json`,
+Скрипт собирает `content.js` из `src/content.js` (UTF-8 без BOM), оборачивает
+его проверкой `data-roe-catalog`, собирает `settings.js` из `settings.json`,
 `filters.css` (только рекламные правила) и `styles.js` с текстом `filters.css`
 + `site.css` для `gate.js`. Править `content.js`, `settings.js`, `filters.css`
-и `styles.js` руками не нужно — они перезаписываются.
+и `styles.js` руками не нужно — они перезаписываются. Версия расширения
+задаётся в `manifest.json` и сборкой не меняется.
 
 ## Тесты
 
@@ -46,7 +47,7 @@ userscript'а в `manifest.json`, собирает `settings.js` из `settings.
 powershell -ExecutionPolicy Bypass -File tests\run.ps1
 ```
 
-Проверяется: тестовая страница userscript'а, переключатели (CSS и `ads.js`,
+Проверяется: тестовая страница контент-скрипта, переключатели (CSS и `ads.js`,
 восстановление скрытого), флаги каталога на `showparts`/`partxref`,
 согласованность `settings.json` ↔ `manifest.json` ↔ `popup.html` ↔
 `content.js` и состав ZIP. При ошибке скрипт возвращает ненулевой код.
@@ -105,8 +106,7 @@ For vehicles with» и «Подсветка Yes / No». Настройки ле�
 - `content.js` собирается с обёрткой, которая читает атрибуты в
   `window.__ROE_FEATURES` и пропускает весь скрипт, если каталог выключен.
   Дальше `initShowparts()` берёт оттуда флаги `delink` / `copy` /
-  `highlight`, а `initMarketGroup()` вызывается только при `xref`. В обычном
-  userscript'е `__ROE_FEATURES` нет, поэтому все функции включены как раньше;
+  `highlight`, а `initMarketGroup()` вызывается только при `xref`;
 - при смене любой функции каталога `gate.js` перезагружает вкладку: таблицы,
   заменённые ссылки и кнопки аккуратно не откатить.
 
@@ -236,30 +236,15 @@ CSS и `ads.js` остаются косметикой: они убирают у�
 `h2`, `div.faq`, `a.fp-sign-in`, `span.fp-sign-in-hint` и подобные убирают
 ещё и элементы самого сайта (заголовки, FAQ, вход) — так было в экспорте.
 
-## Отличия от userscript-версии
-
-| Userscript | Расширение |
-| --- | --- |
-| `@name SSAP Helper` | то же имя |
-| `@match *://*.realoem.com/bmw/*` | то же в `content_scripts.matches` |
-| `@run-at document-end` | `"run_at": "document_end"` |
-| `@noframes` | `"all_frames": false` |
-| `GM_addStyle` | фолбэк на `<style>` (уже есть в коде) |
-| `GM_setClipboard` | `navigator.clipboard` → `execCommand` (уже есть в коде) |
-| `@version` для автообновления | версия в `manifest.json`, обновление вручную / через Web Store |
-
-`ads.js` дополнительно объявлен с `"world": "MAIN"`: AdThrive маскирует
-классы/id рекламных слотов, и в изолированном мире их не видно.
-
-Код не менялся: все `GM_*` вызываются под `typeof`, поэтому в расширении
-просто срабатывают встроенные фолбэки.
+`ads.js` и `content.js` объявлены с `"world": "MAIN"`: AdThrive маскирует
+классы/id слотов, а `window.SSAP` должен быть доступен из консоли страницы.
 
 ## Почему `world: "MAIN"`
 
 Песочница изолированного мира скрыла бы `window.SSAP` от консоли страницы, и
 описанная в основном README отладка (`SSAP.options.debug()`,
 `SSAP.config.joiner = …`) перестала бы работать. `MAIN` запускает скрипт в
-контексте страницы — как userscript с `@grant none`. Сеть скрипт не трогает,
+контексте страницы — как обычный скрипт страницы. Сеть скрипт не трогает,
 так что изоляция ему не нужна. Требуется Chrome 111+.
 
 ## Ограничения
@@ -267,5 +252,5 @@ CSS и `ads.js` остаются косметикой: они убирают у�
 - CSS по-прежнему вставляется тегом `<style>` из кода. Если сайт когда-нибудь
   включит строгий `style-src` CSP, стили придётся вынести в
   `content_scripts.css`.
-- `tests/ssap-helper.test.html` продолжает работать как есть: он грузит
-  `../ssap-helper.user.js` напрямую, расширение для тестов не нужно.
+- `tests/content.test.html` грузит `../content.js` напрямую; расширение
+  для этого теста не требуется.

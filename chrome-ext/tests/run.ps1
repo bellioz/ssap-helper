@@ -3,7 +3,7 @@
   Regression tests for the extension.
 
   Covers:
-    - the userscript test page;
+    - the content-script test page;
     - settings gate + ad cleanup toggles (tests/toggles.test.html);
     - catalog feature flags on showparts/partxref;
     - settings schema is loaded by manifest/popup/gate;
@@ -72,8 +72,8 @@ function Get-Pre {
 function New-CatalogHtml {
   param([string]$Dir, [string]$Attrs)
 
-  $page = [System.IO.File]::ReadAllText((Join-Path $repo 'tests\ssap-helper.test.html'), $utf8)
-  $marker = '<script src="../ssap-helper.user.js"></script>'
+  $page = [System.IO.File]::ReadAllText((Join-Path $testsRoot 'content.test.html'), $utf8)
+  $marker = '<script src="../content.js"></script>'
   $idx = $page.IndexOf($marker)
   if ($idx -lt 0) { throw "test page marker not found" }
 
@@ -117,9 +117,9 @@ function Invoke-CatalogCase {
 # --- build --------------------------------------------------------------------
 & (Join-Path $root 'build.ps1') | Out-Host
 
-# --- userscript tests ---------------------------------------------------------
-$dom = Invoke-Dom ('file:///' + ((Join-Path $repo 'tests\ssap-helper.test.html') -replace '\\', '/')) 'userscript' 3000
-Check 'userscript: test page passes' ($dom -match '<title>PASS')
+# --- content script tests -----------------------------------------------------
+$dom = Invoke-Dom ('file:///' + ((Join-Path $testsRoot 'content.test.html') -replace '\\', '/')) 'content' 3000
+Check 'content: test page passes' ($dom -match '<title>PASS')
 
 # --- extension toggles --------------------------------------------------------
 $dom = Invoke-Dom ('file:///' + ((Join-Path $testsRoot 'toggles.test.html') -replace '\\', '/')) 'toggles' 7000
