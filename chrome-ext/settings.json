@@ -1,0 +1,12 @@
+{
+  "defaults": {
+    "master": true,
+    "clean": true,
+    "xref": true,
+    "delink": true,
+    "copy": true,
+    "highlight": true
+  },
+  "catalog": ["xref", "delink", "copy", "highlight"],
+  "cssKey": "clean"
+}

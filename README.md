@@ -15,7 +15,7 @@
 
 | Скрипт | Версия | Страницы | Установка |
 | --- | --- | --- | --- |
-| **SSAP Helper**<br>`ssap-helper.user.js` | 6.1.1 | `showparts`, `partxref` | [![Установить в Tampermonkey](https://img.shields.io/badge/Установить-Tampermonkey-4caf50?style=flat-square&logo=tampermonkey&logoColor=white)](https://github.com/bellioz/realoem/raw/main/ssap-helper.user.js) |
+| **SSAP Helper**<br>`ssap-helper.user.js` | 6.1.2 | `showparts`, `partxref` | [![Установить в Tampermonkey](https://img.shields.io/badge/Установить-Tampermonkey-4caf50?style=flat-square&logo=tampermonkey&logoColor=white)](https://github.com/bellioz/realoem/raw/main/ssap-helper.user.js) |
 
 <details>
 <summary>Установка вручную / обновление</summary>
@@ -31,6 +31,26 @@
 > работала у кого угодно, репозиторий нужно сделать публичным.
 
 </details>
+
+## Расширение для Chrome
+
+В `chrome-ext/` тот же код упакован как расширение Manifest V3 —
+**RealOEM Enhancer**. Менеджер userscript'ов и установка скрипта не нужны:
+
+1. `chrome://extensions/` → включить **Режим разработчика**;
+2. **Загрузить распакованное расширение** → выбрать папку `chrome-ext`;
+3. после правок в userscript'е выполнить `chrome-ext/build.ps1` — он обновит
+   `content.js` и версию в манифесте (⟳ на карточке расширения).
+
+Собрать один файл для установки: `chrome-ext/pack.ps1` (ZIP) или
+`chrome-ext/pack.ps1 -Crx` (дополнительно подписанный CRX) — результат в
+`dist/`.
+
+Иконка — машинка из SSAP-Tools. Меню по клику на иконку: мастер-переключатель,
+«Блокировка рекламы и мусора» и отдельные функции каталога (группировка по
+рынку США, коды опций без ссылок, копирование «For vehicles with», подсветка
+Yes/No). Всё это косметика, без сетевой блокировки. Подробности —
+в `chrome-ext/README.md`.
 
 ## Что делает
 
@@ -101,7 +121,8 @@ joiner: ' and ',        // соединитель перед последней 
 sep: ', ',              // разделитель, когда опций три и больше
 buttonTitle: '…',       // подсказка на кнопке
 highlightStates: true,  // подсветка Yes/No
-delinkCodes: true       // отключать ссылки на коды опций
+delinkCodes: true,      // отключать ссылки на коды опций
+copyButtons: true       // добавлять кнопки «For vehicles with»
 ```
 
 Значения можно менять и из консоли — объект настроек доступен как
@@ -140,11 +161,22 @@ SSAP.options.debug()
 в TSV и фидбек после копирования, появление кнопки у динамически добавленного
 блока.
 
+У расширения отдельный прогон:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File chrome-ext/tests/run.ps1
+```
+
+Он проверяет userscript-страницу, переключатели gate/ads, флаги каталога на
+`showparts`/`partxref`, согласованность `settings.json` с манифестом и popup и
+состав ZIP.
+
 ## Состав
 
 ```
-ssap-helper.user.js             единый скрипт: partxref + showparts (v6.1.1)
+ssap-helper.user.js             единый скрипт: partxref + showparts (v6.1.2)
 tests/ssap-helper.test.html     страница-тесты на фикстурах
+chrome-ext/                     расширение Chrome (RealOEM Enhancer)
 ```
 
 ## Ограничения

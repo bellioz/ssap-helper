@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>RealOEM Enhancer toggles test</title>
+<style> body { font: 13px Arial, sans-serif; } .probe { margin: 4px 0; } </style>
+<script>
+  window.__settings = { master: true, clean: true, xref: true, delink: true, copy: true, highlight: true };
+  window.chrome = {
+    runtime: { getManifest: function () { return { version: 'test' }; } },
+    storage: {
+      sync: {
+        get: function (defaults, cb) {
+          var out = {};
+          for (var k in defaults) out[k] = defaults[k];
+          for (var k2 in window.__settings) out[k2] = window.__settings[k2];
+          setTimeout(function () { cb(out); }, 0);
+        },
+        set: function (patch, cb) {
+          for (var k in patch) window.__settings[k] = patch[k];
+          if (cb) cb();
+        }
+      },
+      onChanged: { addListener: function (fn) { window.__onChanged = fn; } }
+    }
+  };
+</script>
+<script src="../settings.js"></script>
+<script src="../styles.js"></script>
+<script src="../gate.js"></script>
+<script src="../ads.js"></script>
+</head>
+<body>
+  <div id="slot" class="adthrive-ad probe" style="min-height:250px;background:#fafafa">ad slot</div>
+  <div id="site-banner" class="probe" style="height:40px;background:#fff8e6">support banner</div>
+  <div id="keep" class="probe" style="height:30px">catalog content</div>
+
+  <!-- AdThrive-style cloaked placeholder: random class, standard 300x250 -->
+  <div id="cloaked" class="harzsgqwhvabc probe" style="width:300px;height:250px;background:rgb(250,250,250)"></div>
+
+  <!-- wrapper with real content and an ad iframe: only the iframe may be hidden -->
+  <div id="mixed" class="probe"><p>Real text</p><iframe id="google_ads_iframe_fixture"></iframe></div>
+
+<script>
+(function () {
+  function sleep(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
+  function hidden(el) { return getComputedStyle(el).display === 'none' || el.getBoundingClientRect().height === 0; }
+  function applySettings(patch) {
+    for (var k in patch) window.__settings[k] = patch[k];
+    window.__onChanged([{ name: 'settings' }], 'sync');
+  }
+
+  async function run() {
+    await sleep(1000);
+    var results = [];
+    function check(name, cond) { results.push((cond ? 'PASS ' : 'FAIL ') + name); }
+
+    var root = document.documentElement;
+    var slot = document.getElementById('slot');
+    var banner = document.getElementById('site-banner');
+    var cloaked = document.getElementById('cloaked');
+    var mixed = document.getElementById('mixed');
+    var mixedFrame = document.getElementById('google_ads_iframe_fixture');
+
+    check('clean attr on', root.getAttribute('data-roe-css') === 'on');
+    check('catalog attr on', root.getAttribute('data-roe-catalog') === 'on');
+    check('xref attr on', root.getAttribute('data-roe-xref') === 'on');
+    check('delink attr on', root.getAttribute('data-roe-delink') === 'on');
+    check('copy attr on', root.getAttribute('data-roe-copy') === 'on');
+    check('highlight attr on', root.getAttribute('data-roe-highlight') === 'on');
+    check('filters style injected', !!document.getElementById('roe-style-filters'));
+    check('site style injected', !!document.getElementById('roe-style-site'));
+    check('ad slot hidden', hidden(slot));
+    check('banner hidden', hidden(banner));
+    check('cloaked placeholder hidden', hidden(cloaked));
+    check('mixed wrapper visible', !hidden(mixed));
+    check('mixed ad iframe hidden', hidden(mixedFrame));
+
+    applySettings({ clean: false });
+    await sleep(900);
+    check('clean attr off', root.getAttribute('data-roe-css') === 'off');
+    check('filters style removed', !document.getElementById('roe-style-filters'));
+    check('site style removed', !document.getElementById('roe-style-site'));
+    check('ad slot restored', !hidden(slot));
+    check('banner visible again', !hidden(banner));
+    check('cloaked placeholder restored', !hidden(cloaked));
+    check('mixed wrapper still visible', !hidden(mixed));
+    check('mixed ad iframe restored', !hidden(mixedFrame));
+
+    applySettings({ clean: true });
+    await sleep(900);
+    check('clean on again', !!document.getElementById('roe-style-filters'));
+    check('slot hidden again', hidden(slot));
+    check('banner hidden again', hidden(banner));
+    check('cloaked placeholder hidden again', hidden(cloaked));
+    check('mixed ad iframe hidden again', hidden(mixedFrame));
+
+    var failed = results.filter(function (r) { return r.indexOf('FAIL') === 0; }).length;
+    var pre = document.createElement('pre');
+    pre.id = 'out';
+    pre.textContent = results.join('\n') + '\nRESULT ' + (failed ? 'FAIL (' + failed + ')' : 'PASS');
+    document.body.appendChild(pre);
+  }
+
+  run();
+})();
+</script>
+</body>
+</html>

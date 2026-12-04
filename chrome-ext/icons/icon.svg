@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" width="32" height="32" role="img">
+  <!-- wheels -->
+  <rect x="6" y="23.5" width="5.5" height="3.8" rx="1" fill="#243040"/>
+  <rect x="20.5" y="23.5" width="5.5" height="3.8" rx="1" fill="#243040"/>
+  <!-- body -->
+  <rect x="3.5" y="13" width="25" height="10" rx="2.5" fill="#5A8EF0"/>
+  <!-- windshield -->
+  <path d="M 8 13 L 10 7.5 Q 10 6.5 11 6.5 H 21 Q 22 6.5 22 7.5 L 24 13 Z" fill="#C2D6ED" stroke="#8FB8E8" stroke-width="0.5"/>
+  <path d="M 10.2 7.8 L 21.8 7.8" stroke="white" stroke-opacity="0.45" stroke-width="0.7" stroke-linecap="round"/>
+  <!-- side mirrors -->
+  <rect x="2" y="13.8" width="2.8" height="2.2" rx="0.8" fill="#5A8EF0"/>
+  <rect x="27.2" y="13.8" width="2.8" height="2.2" rx="0.8" fill="#5A8EF0"/>
+  <!-- headlights -->
+  <circle cx="9" cy="18" r="2.3" fill="white"/>
+  <circle cx="23" cy="18" r="2.3" fill="white"/>
+  <circle cx="9" cy="18" r="1.1" fill="#EAF0F8"/>
+  <circle cx="23" cy="18" r="1.1" fill="#EAF0F8"/>
+  <!-- grille / bumper -->
+  <rect x="12" y="19.5" width="8" height="3" rx="0.9" fill="#C9CDD1"/>
+  <rect x="12" y="19.5" width="8" height="1.1" rx="0.55" fill="#E2E6E9"/>
+</svg>

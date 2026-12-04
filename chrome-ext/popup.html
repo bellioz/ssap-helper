@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <header class="head">
+    <img class="logo" src="icons/icon-48.png" alt="">
+    <div class="titles">
+      <h1>RealOEM Enhancer</h1>
+      <p>realoem.com <span id="ver"></span></p>
+    </div>
+  </header>
+
+  <label class="row master">
+    <span class="text">
+      <b>Включено</b>
+      <small>Все функции расширения</small>
+    </span>
+    <input class="switch" type="checkbox" id="master">
+  </label>
+
+  <div class="rows" id="rows">
+    <label class="row">
+      <span class="text">
+        <b>Блокировка рекламы и мусора</b>
+        <small>AdThrive, баннеры, промо, KOED, пустая колонка</small>
+      </span>
+      <input class="switch" type="checkbox" id="clean">
+    </label>
+
+    <p class="section">Улучшения каталога</p>
+
+    <label class="row">
+      <span class="text">
+        <b>Группировка по рынку США</b>
+        <small>США и остальные рынки</small>
+      </span>
+      <input class="switch" type="checkbox" id="xref">
+    </label>
+
+    <label class="row">
+      <span class="text">
+        <b>Коды опций без ссылок</b>
+        <small>S524A остаётся текстом</small>
+      </span>
+      <input class="switch" type="checkbox" id="delink">
+    </label>
+
+    <label class="row">
+      <span class="text">
+        <b>Копирование «For vehicles with»</b>
+        <small>Кнопка со строкой опций Yes</small>
+      </span>
+      <input class="switch" type="checkbox" id="copy">
+    </label>
+
+    <label class="row">
+      <span class="text">
+        <b>Подсветка Yes / No</b>
+        <small>Зелёный и красный в таблице</small>
+      </span>
+      <input class="switch" type="checkbox" id="highlight">
+    </label>
+  </div>
+
+  <p class="hint" id="hint"></p>
+
+  <script src="settings.js"></script>
+  <script src="popup.js"></script>
+</body>
+</html>

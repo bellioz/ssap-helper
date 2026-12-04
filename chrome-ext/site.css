@@ -1,0 +1,40 @@
+/*
+ * Minimal layout for realoem.com.
+ *
+ * Hand-maintained, unlike filters.css (which is generated from the uBlock
+ * export). Hides promo/account UI and leftovers of ad slots, removes the
+ * empty ad column and keeps the catalog content readable.
+ */
+
+/* Account, membership, donation and sign-in UI.
+   realoem randomizes class names on the "Go Ad Free" button to dodge
+   blockers, so match by href instead of by class. */
+#site-banner,
+.ro-acct-nav, .ro-acct-links, .ro-acct-cta,
+a[href*="/bmw/membership"], a[href*="/bmw/donate"],
+a[href*="/bmw/login"], a[href*="/bmw/register"],
+#roDonationModal, #roSupportSlidein,
+.fp-adfree-button, .fp-donate-button, .fp-sign-in, .fp-sign-in-hint,
+.fp-marketing-message-wrapper, .ecs-tuning-button, .ecs-tuning-link,
+a.ro-btn.ro-btn-adfree, a.ro-btn.ro-btn-donate,
+a.ro-acct-link.ro-acct-signin,
+aside.ro-appeal, .faq, .faq-item, section.faq, .splinks.vs2,
+h2, h3:nth-of-type(2), p.cat-desc {
+  display: none !important;
+}
+
+/* Ad privacy strip under the footer: part of the minimal cleanup. */
+.adthrive-comscore, .adthrive-ccpa-link, .adthrive-footer-message {
+  display: none !important;
+}
+
+/* Affiliate "Shop at KOED BMW" column, only when the page has it. */
+#partsList:has(td.ecs-tuning-cell) th:last-child,
+#partsList td.ecs-tuning-cell {
+  display: none !important;
+}
+
+/* One column, no 336px empty ad rail, readable width. */
+#main { width: auto !important; max-width: 960px !important; margin: 0 auto !important; }
+.tbl { display: block !important; width: auto !important; }
+.tbl > .blk { display: block !important; width: auto !important; }

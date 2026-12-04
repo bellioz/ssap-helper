@@ -1,0 +1,244 @@
+#Requires -Version 5.1
+<#
+  Regression tests for the extension.
+
+  Covers:
+    - the userscript test page;
+    - settings gate + ad cleanup toggles (tests/toggles.test.html);
+    - catalog feature flags on showparts/partxref;
+    - settings schema is loaded by manifest/popup/gate;
+    - pack.ps1 produces a zip with every runtime file.
+
+  Usage:  powershell -ExecutionPolicy Bypass -File tests\run.ps1 [-KeepTemp]
+#>
+param(
+  [switch]$KeepTemp
+)
+
+$ErrorActionPreference = 'Stop'
+
+$testsRoot = $PSScriptRoot
+$root      = Split-Path -Parent $testsRoot
+$repo      = Split-Path -Parent $root
+$utf8      = New-Object System.Text.UTF8Encoding($false)
+$temp      = Join-Path $env:TEMP 'realoem-enhancer-tests'
+
+Remove-Item $temp -Recurse -Force -ErrorAction SilentlyContinue
+New-Item -ItemType Directory -Force $temp | Out-Null
+
+$chrome = $null
+foreach ($candidate in @(
+  "$env:ProgramFiles\Google\Chrome\Application\chrome.exe",
+  "${env:ProgramFiles(x86)}\Google\Chrome\Application\chrome.exe",
+  "$env:LocalAppData\Google\Chrome\Application\chrome.exe",
+  "$env:ProgramFiles\Microsoft\Edge\Application\msedge.exe"
+)) {
+  if ($candidate -and (Test-Path $candidate)) { $chrome = $candidate; break }
+}
+if (-not $chrome) { throw "Chrome/Edge not found." }
+
+$script:fail = 0
+function Check {
+  param([string]$Name, [bool]$Condition, [string]$Detail = '')
+  if ($Condition) {
+    Write-Host "[OK]   $Name"
+  } else {
+    Write-Host "[FAIL] $Name $Detail"
+    $script:fail++
+  }
+}
+
+function Invoke-Dom {
+  param([string]$Url, [string]$Name, [int]$Budget = 6000)
+  $profile = Join-Path $temp "profile-$Name"
+  $out = Join-Path $temp "dom-$Name.txt"
+  $err = Join-Path $temp "err-$Name.txt"
+  $args = @(
+    '--headless=new', '--disable-gpu', '--no-first-run', '--allow-file-access-from-files',
+    "--user-data-dir=$profile", "--virtual-time-budget=$Budget", '--dump-dom', $Url
+  )
+  $p = Start-Process -FilePath $chrome -ArgumentList $args -NoNewWindow -Wait -PassThru -RedirectStandardOutput $out -RedirectStandardError $err
+  if ($p.ExitCode -ne 0) { throw "Chrome failed for $Name" }
+  return [System.IO.File]::ReadAllText($out, $utf8)
+}
+
+function Get-Pre {
+  param([string]$Dom, [string]$Id)
+  $m = [regex]::Match($Dom, '(?s)<pre id="' + $Id + '">(.*?)</pre>')
+  if (-not $m.Success) { return $null }
+  return [System.Net.WebUtility]::HtmlDecode($m.Groups[1].Value)
+}
+
+function New-CatalogHtml {
+  param([string]$Dir, [string]$Attrs)
+
+  $page = [System.IO.File]::ReadAllText((Join-Path $repo 'tests\ssap-helper.test.html'), $utf8)
+  $marker = '<script src="../ssap-helper.user.js"></script>'
+  $idx = $page.IndexOf($marker)
+  if ($idx -lt 0) { throw "test page marker not found" }
+
+  $head = $page.Substring(0, $idx)
+  $after = $page.Substring($idx + $marker.Length)
+  $s = $after.IndexOf('<script>')
+  $e = $after.IndexOf('</script>', $s)
+  $tail = $after.Substring($e + 9)
+
+  $contentUri = 'file:///' + ((Join-Path $root 'content.js') -replace '\\', '/')
+  $attrScript = if ($Attrs) { '<script>' + $Attrs + '</script>' } else { '' }
+  $probe = @'
+<script>
+setTimeout(function () {
+  function n(s) { return document.querySelectorAll(s).length; }
+  var out = { rgw: n('.rgw'), btns: n('.roec-btn'), links: n('a.opt-code'), spans: n('span.opt-code'), yes: n('.roec-state-yes'), ssap: typeof window.SSAP };
+  var pre = document.createElement('pre'); pre.id = 'res'; pre.textContent = JSON.stringify(out); document.body.appendChild(pre);
+}, 1500);
+</script>
+'@
+
+  $html = $head + $attrScript + '<script src="' + $contentUri + '"></script>' + $tail
+  $html = $html.Replace('</body>', $probe + '</body>')
+
+  New-Item -ItemType Directory -Force $Dir | Out-Null
+  $file = Join-Path $Dir 'index.html'
+  [System.IO.File]::WriteAllText($file, $html, $utf8)
+  return $file
+}
+
+function Invoke-CatalogCase {
+  param([string]$Name, [string]$Module, [string]$Attrs = '')
+  $dir = Join-Path $temp "catalog\$Name\$Module"
+  $file = New-CatalogHtml $dir $Attrs
+  $dom = Invoke-Dom ('file:///' + ($file -replace '\\', '/')) "cat-$Name-$Module" 4500
+  $pre = Get-Pre $dom 'res'
+  if (-not $pre) { throw "no catalog probe result for $Name" }
+  return $pre | ConvertFrom-Json
+}
+
+# --- build --------------------------------------------------------------------
+& (Join-Path $root 'build.ps1') | Out-Host
+
+# --- userscript tests ---------------------------------------------------------
+$dom = Invoke-Dom ('file:///' + ((Join-Path $repo 'tests\ssap-helper.test.html') -replace '\\', '/')) 'userscript' 3000
+Check 'userscript: test page passes' ($dom -match '<title>PASS')
+
+# --- extension toggles --------------------------------------------------------
+$dom = Invoke-Dom ('file:///' + ((Join-Path $testsRoot 'toggles.test.html') -replace '\\', '/')) 'toggles' 7000
+$pre = Get-Pre $dom 'out'
+Check 'toggles: RESULT PASS' ($pre -match 'RESULT PASS')
+if ($pre -and $pre -notmatch 'RESULT PASS') { Write-Host $pre }
+
+# --- settings schema ----------------------------------------------------------
+$settingsPath = Join-Path $root 'settings.json'
+$settingsJsPath = Join-Path $root 'settings.js'
+$manifest = [System.IO.File]::ReadAllText((Join-Path $root 'manifest.json'), $utf8) | ConvertFrom-Json
+
+$settings = $null
+if (Test-Path $settingsPath) {
+  $settings = [System.IO.File]::ReadAllText($settingsPath, $utf8) | ConvertFrom-Json
+}
+
+Check 'settings: settings.json exists' ($null -ne $settings)
+if ($settings) {
+  $keys = @($settings.defaults.PSObject.Properties.Name)
+
+  $gateEntry = @($manifest.content_scripts | Where-Object { @($_.js) -contains 'gate.js' })[0]
+  $jsOrder = @($gateEntry.js)
+  Check 'settings: manifest loads settings.js before gate.js' (
+    ($jsOrder -contains 'settings.js') -and
+    ($jsOrder.IndexOf('settings.js') -lt $jsOrder.IndexOf('gate.js'))
+  )
+
+  Check 'settings: settings.js exists' (Test-Path $settingsJsPath)
+  if (Test-Path $settingsJsPath) {
+    $js = [System.IO.File]::ReadAllText($settingsJsPath, $utf8)
+    $missing = @($keys | Where-Object { $js -notmatch ('"' + [regex]::Escape($_) + '"') })
+    Check 'settings: settings.js has every key' ($missing.Count -eq 0) ($missing -join ', ')
+    $missingCatalog = @($settings.catalog | Where-Object { $js -notmatch ('"' + [regex]::Escape($_) + '"') })
+    Check 'settings: settings.js has catalog keys' ($missingCatalog.Count -eq 0) ($missingCatalog -join ', ')
+  }
+
+  $popup = [System.IO.File]::ReadAllText((Join-Path $root 'popup.html'), $utf8)
+  $missingInputs = @($keys | Where-Object { $popup -notmatch ('id="' + [regex]::Escape($_) + '"') })
+  Check 'settings: popup has a switch per key' ($missingInputs.Count -eq 0) ($missingInputs -join ', ')
+
+  $content = [System.IO.File]::ReadAllText((Join-Path $root 'content.js'), $utf8)
+  $missingAttrs = @($settings.catalog | Where-Object { $content -notmatch ('data-roe-' + [regex]::Escape($_)) })
+  Check 'settings: content wrapper has catalog attrs' ($missingAttrs.Count -eq 0) ($missingAttrs -join ', ')
+}
+
+# --- catalog gating -----------------------------------------------------------
+$catalogKeys = if ($settings) { @($settings.catalog) } else { @() }
+$allOff = 'var r=document.documentElement;' + (($catalogKeys | ForEach-Object { 'r.setAttribute("data-roe-' + $_ + '","off");' }) -join '')
+$xrefOff = 'var r=document.documentElement;r.setAttribute("data-roe-xref","off");'
+$catalogOff = 'var r=document.documentElement;r.setAttribute("data-roe-catalog","off");'
+
+$r = Invoke-CatalogCase 'showparts-on' 'showparts'
+Check 'catalog on/showparts: buttons' ($r.btns -gt 0)
+Check 'catalog on/showparts: codes delinked' ($r.links -eq 0)
+Check 'catalog on/showparts: states highlighted' ($r.yes -gt 0)
+Check 'catalog on/showparts: SSAP object' ($r.ssap -eq 'object')
+
+$r = Invoke-CatalogCase 'showparts-off' 'showparts' $allOff
+Check 'catalog off/showparts: no buttons' ($r.btns -eq 0)
+Check 'catalog off/showparts: links intact' ($r.links -gt 0)
+Check 'catalog off/showparts: no highlighting' ($r.yes -eq 0)
+Check 'catalog off/showparts: SSAP object' ($r.ssap -eq 'object')
+
+$r = Invoke-CatalogCase 'showparts-disabled' 'showparts' $catalogOff
+Check 'catalog disabled/showparts: no buttons' ($r.btns -eq 0)
+Check 'catalog disabled/showparts: SSAP undefined' ($r.ssap -eq 'undefined')
+
+$r = Invoke-CatalogCase 'partxref-on' 'partxref'
+Check 'catalog on/partxref: table built' ($r.rgw -gt 0)
+
+$r = Invoke-CatalogCase 'partxref-xref-off' 'partxref' $xrefOff
+Check 'catalog off/partxref: no table' ($r.rgw -eq 0)
+
+# --- packaging ----------------------------------------------------------------
+& (Join-Path $root 'pack.ps1') | Out-Host
+
+$version = $manifest.version
+$zipPath = Join-Path $repo "dist\RealOEM-Enhancer-$version.zip"
+Check 'pack: zip exists' (Test-Path $zipPath)
+if (Test-Path $zipPath) {
+  Add-Type -AssemblyName System.IO.Compression.FileSystem
+  $archive = [System.IO.Compression.ZipFile]::OpenRead($zipPath)
+  $names = @($archive.Entries | ForEach-Object { $_.FullName })
+  $archive.Dispose()
+
+  $expected = New-Object 'System.Collections.Generic.List[string]'
+  $expected.Add('manifest.json')
+  foreach ($script in @($manifest.content_scripts)) {
+    foreach ($file in @($script.js)) { if ($file) { $expected.Add(($file -replace '\\', '/')) } }
+    foreach ($file in @($script.css)) { if ($file) { $expected.Add(($file -replace '\\', '/')) } }
+  }
+  if ($manifest.action -and $manifest.action.default_popup) {
+    $expected.Add($manifest.action.default_popup)
+  }
+  foreach ($property in @($manifest.icons.PSObject.Properties)) { $expected.Add($property.Value) }
+  if ($manifest.action -and $manifest.action.default_icon) {
+    foreach ($property in @($manifest.action.default_icon.PSObject.Properties)) { $expected.Add($property.Value) }
+  }
+  $expected = @($expected | Select-Object -Unique)
+
+  $missing = @($expected | Where-Object { $names -notcontains $_ })
+  Check 'pack: every manifest file inside' ($missing.Count -eq 0) ($missing -join ', ')
+
+  $unexpected = @($names | Where-Object { $expected -notcontains $_ })
+  Check 'pack: no unexpected files' ($unexpected.Count -eq 0) ($unexpected -join ', ')
+
+  Check 'pack: no sources or scripts' (
+    ($names -notcontains 'build.ps1') -and
+    ($names -notcontains 'pack.ps1') -and
+    ($names -notcontains 'README.md') -and
+    ($names -notcontains 'filters/realoem.txt')
+  )
+}
+
+if (-not $KeepTemp) { Remove-Item $temp -Recurse -Force -ErrorAction SilentlyContinue }
+
+if ($script:fail -gt 0) {
+  Write-Host "FAILED: $script:fail"
+  exit 1
+}
+Write-Host 'ALL TESTS PASS'

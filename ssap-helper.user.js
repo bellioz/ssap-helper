@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         SSAP Helper
 // @namespace    http://realoem.com/
-// @version      6.1.1
+// @version      6.1.2
 // @run-at       document-idle
 // @description  RealOEM: группировка partxref по рынкам, отключение ссылок на коды опций и копирование опций «For vehicles with» (только Yes)
 // @author       You
@@ -32,7 +32,7 @@
   var IS_PARTSXREF = /\/partxref/i.test(location.pathname);
   var IS_SHOWPARTS = /\/showparts/i.test(location.pathname);
 
-  var VERSION = '6.1.1';
+  var VERSION = '6.1.2';
 
   /* ══════════════════════════════════════════════════════════════════════
    * Общее для модулей: стили и буфер обмена
@@ -396,6 +396,7 @@
   function initShowparts() {
     /* ═════════════════════════════ настройки ═════════════════════════════ */
 
+    var FEATURES = window.__ROE_FEATURES || {};
     var CFG = {
       // Показывать код без завершающей «A»: S524A -> S524, S5AKA -> S5AK
       stripTrailingA: true,
@@ -406,9 +407,11 @@
       // Тексты кнопок
       buttonTitle: 'Скопировать опции с Yes для этого блока',
       // Подсвечивать состояния: Yes — зелёным, No — красным
-      highlightStates: true,
+      highlightStates: FEATURES.highlight !== false,
       // Отключать ссылки на коды опций (клик не уводит со страницы)
-      delinkCodes: true
+      delinkCodes: FEATURES.delink !== false,
+      // Добавлять кнопки копирования «For vehicles with»
+      copyButtons: FEATURES.copy !== false
     };
 
     /* ═════════════════════════════ вспомогательное ═════════════════════════════ */
@@ -1107,6 +1110,7 @@
       var added = 0;
       eachBlock().forEach(function (block) {
         highlightBlockStates(block);
+        if (!CFG.copyButtons) return;
         if (!hasItems(parseYesGroups(block))) return;
         if (insertCopyButton(block)) added++;
       });
@@ -1260,6 +1264,6 @@
     showparts: initShowparts
   };
 
-  if (IS_PARTSXREF) initMarketGroup();
+  if (IS_PARTSXREF && (!window.__ROE_FEATURES || window.__ROE_FEATURES.xref !== false)) initMarketGroup();
   if (IS_SHOWPARTS) initShowparts();
 })();

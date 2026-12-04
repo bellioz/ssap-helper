@@ -1,0 +1,20 @@
+! Hand-maintained rules, not part of the uBlock export.
+! Re-exporting filters/realoem.txt does not touch this file.
+!
+! realoem.com serves ads through AdThrive (Raptive). Its slots carry fixed
+! min-height / margins (header 90px, below-post 250px, footer 90px), so hiding
+! only the inner creative leaves a gap. Hiding the whole slot collapses it.
+! The generic AdThrive rules also come from uBlock's own default lists, which
+! is why uBlock removes these gaps and a bare custom export does not.
+
+! AdThrive slots: header, footer, incontent, mrec, sticky outstream
+realoem.com##.adthrive-ad
+realoem.com##.adthrive-ad-cls
+realoem.com##[id^="AdThrive_"]
+realoem.com##.adthrive-video-stickyoutstream
+
+! site ad rails (blank 300x600 blocks)
+realoem.com##div.gad-right
+realoem.com##div.gad-left
+realoem.com##div.gad-tall-right
+realoem.com##div.gad-tall-left
