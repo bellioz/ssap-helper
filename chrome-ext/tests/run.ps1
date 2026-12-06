@@ -228,8 +228,8 @@ Check 'report: popup has a button' ($popupHtml -match 'id="report"')
 Check 'report: popup asks the gate' ($popupJs -match 'roe:report')
 
 # --- release plumbing ---------------------------------------------------------
-Check 'release: update_url points to dist' (
-  $manifest.update_url -eq 'https://github.com/bellioz/ssap-helper-dist/releases/latest/download/updates.xml'
+Check 'release: update_url points to the repository' (
+  $manifest.update_url -eq 'https://github.com/bellioz/ssap-helper/releases/latest/download/updates.xml'
 )
 Check 'release: workflow exists' (Test-Path (Join-Path $repo '.github\workflows\release.yml'))
 

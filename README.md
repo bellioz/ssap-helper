@@ -94,17 +94,16 @@ For vehicles with "Adaptive Headlights (S524)" and "LED light elements (S5AK)" o
 
 ## Релизы
 
-Публичные артефакты: [bellioz/ssap-helper-dist](https://github.com/bellioz/ssap-helper-dist).
+Репозиторий публичный: [bellioz/ssap-helper](https://github.com/bellioz/ssap-helper).
 
-Тег `v<version>` в приватном репозитории запускает
-`.github/workflows/release.yml`: тесты → сборка ZIP/CRX тем же ключом →
-`updates.xml` → Release в публичном dist-репозитории. Нужны секреты
-`CRX_KEY_PEM` (ключ подписи) и `DIST_REPO_TOKEN` (fine-grained PAT с
-`contents: write` на `ssap-helper-dist`).
+Тег `v<version>` запускает `.github/workflows/release.yml`: тесты → сборка
+ZIP/CRX тем же ключом → `updates.xml` → GitHub Release в этом же репозитории.
+Нужен только секрет `CRX_KEY_PEM` (ключ подписи); релиз создаётся штатным
+`GITHUB_TOKEN`.
 
 `update_url` в манифесте указывает на
-`.../ssap-helper-dist/releases/latest/download/updates.xml`. Самообновление по
-нему работает в Chromium/Linux и в управляемом Chrome через enterprise-политику;
+`.../ssap-helper/releases/latest/download/updates.xml`. Самообновление по нему
+работает в Chromium/Linux и в управляемом Chrome через enterprise-политику;
 обычный Chrome на Windows/macOS обновляет расширения только из Web Store.
 
 ## Меню

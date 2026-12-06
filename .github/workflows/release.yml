@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   release:
@@ -68,7 +68,7 @@ jobs:
           VERSION: ${{ steps.version.outputs.version }}
           EXT_ID: ${{ steps.ext.outputs.id }}
         run: |
-          $codebase = "https://github.com/bellioz/ssap-helper-dist/releases/download/v$env:VERSION/SSAP-Helper-$env:VERSION.crx"
+          $codebase = "https://github.com/bellioz/ssap-helper/releases/download/v$env:VERSION/SSAP-Helper-$env:VERSION.crx"
           $xml = @"
           <?xml version='1.0' encoding='UTF-8'?>
           <gupdate xmlns='http://www.google.com/update2/response' protocol='2.0'>
@@ -80,17 +80,12 @@ jobs:
           $utf8 = New-Object System.Text.UTF8Encoding($false)
           [System.IO.File]::WriteAllText((Join-Path $PWD 'dist/updates.xml'), $xml, $utf8)
 
-      - name: Publish to dist repository
+      - name: Publish release
         shell: pwsh
         env:
-          GH_TOKEN: ${{ secrets.DIST_REPO_TOKEN }}
+          GH_TOKEN: ${{ github.token }}
           VERSION: ${{ steps.version.outputs.version }}
         run: |
-          if (-not $env:GH_TOKEN) {
-            throw "Missing DIST_REPO_TOKEN secret: needs contents:write on bellioz/ssap-helper-dist."
-          }
-
-          $repo = 'bellioz/ssap-helper-dist'
           $tag = "v$env:VERSION"
           $assets = @(
             "dist/SSAP-Helper-$env:VERSION.zip",
@@ -98,11 +93,11 @@ jobs:
             "dist/updates.xml"
           )
 
-          gh release view $tag --repo $repo *> $null
+          gh release view $tag *> $null
           if ($LASTEXITCODE -eq 0) {
-            gh release upload $tag @assets --clobber --repo $repo
+            gh release upload $tag @assets --clobber
           } else {
-            gh release create $tag @assets --repo $repo `
+            gh release create $tag @assets `
               --title "SSAP Helper $env:VERSION" `
-              --notes "Automated build from the private source repository."
+              --notes "Automated build: tests, ZIP/CRX, updates.xml."
           }
