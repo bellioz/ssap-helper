@@ -92,6 +92,21 @@ For vehicles with "Adaptive Headlights (S524)" and "LED light elements (S5AK)" o
 `dist/`. Для Web Store папку `chrome-ext` пакуют без `build.ps1`, `pack.ps1`,
 `src/`, `tests/` и README; `pack.ps1` делает это автоматически по манифесту.
 
+## Релизы
+
+Публичные артефакты: [bellioz/ssap-helper-dist](https://github.com/bellioz/ssap-helper-dist).
+
+Тег `v<version>` в приватном репозитории запускает
+`.github/workflows/release.yml`: тесты → сборка ZIP/CRX тем же ключом →
+`updates.xml` → Release в публичном dist-репозитории. Нужны секреты
+`CRX_KEY_PEM` (ключ подписи) и `DIST_REPO_TOKEN` (fine-grained PAT с
+`contents: write` на `ssap-helper-dist`).
+
+`update_url` в манифесте указывает на
+`.../ssap-helper-dist/releases/latest/download/updates.xml`. Самообновление по
+нему работает в Chromium/Linux и в управляемом Chrome через enterprise-политику;
+обычный Chrome на Windows/macOS обновляет расширения только из Web Store.
+
 ## Меню
 
 Клик по иконке открывает popup:

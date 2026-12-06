@@ -14,7 +14,8 @@
   so a new file only has to be declared in the manifest once.
 
   The signing key is kept in %LOCALAPPDATA%\SSAPHelper\pack-key.pem so
-  repeated CRX builds keep the same extension ID.
+  repeated CRX builds keep the same extension ID. Set SSAP_PACK_KEY to a key
+  path to use another key (CI release builds).
 
   Usage:  powershell -ExecutionPolicy Bypass -File pack.ps1 [-Crx]
 #>
@@ -141,13 +142,17 @@ if ($Crx) {
   }
   if (-not $chrome) { throw "Chrome/Edge not found; cannot build a CRX." }
 
-  $keyDir = Join-Path $env:LocalAppData 'SSAPHelper'
-  New-Item -ItemType Directory -Force $keyDir | Out-Null
-  $key = Join-Path $keyDir 'pack-key.pem'
+  $key = $env:SSAP_PACK_KEY
+  if (-not $key) {
+    $keyDir = Join-Path $env:LocalAppData 'SSAPHelper'
+    New-Item -ItemType Directory -Force $keyDir | Out-Null
+    $key = Join-Path $keyDir 'pack-key.pem'
+  }
 
   if (Test-Path $key) {
     & $chrome --pack-extension="$stage" --pack-extension-key="$key" --no-message-box | Out-Null
   } else {
+    if ($env:SSAP_PACK_KEY) { throw "Signing key not found: $key" }
     & $chrome --pack-extension="$stage" --no-message-box | Out-Null
     $generated = "$stage.pem"
     if (-not (Test-Path $generated)) { throw "Chrome did not produce a signing key." }

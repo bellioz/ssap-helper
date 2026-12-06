@@ -1,0 +1,108 @@
+name: release
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  release:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Read version
+        id: version
+        shell: pwsh
+        run: |
+          $manifest = Get-Content chrome-ext/manifest.json -Raw | ConvertFrom-Json
+          "version=$($manifest.version)" >> $env:GITHUB_OUTPUT
+
+      - name: Check tag matches manifest
+        if: startsWith(github.ref, 'refs/tags/')
+        shell: pwsh
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          if ("v${{ steps.version.outputs.version }}" -ne $env:TAG) {
+            throw "Tag $env:TAG does not match manifest version ${{ steps.version.outputs.version }}"
+          }
+
+      - name: Run tests
+        shell: pwsh
+        run: ./chrome-ext/tests/run.ps1
+
+      - name: Prepare signing key
+        shell: pwsh
+        env:
+          CRX_KEY_PEM: ${{ secrets.CRX_KEY_PEM }}
+        run: |
+          if (-not $env:CRX_KEY_PEM) {
+            throw "Missing CRX_KEY_PEM secret: add the PEM signing key."
+          }
+          $keyDir = Join-Path $env:RUNNER_TEMP 'crx-key'
+          New-Item -ItemType Directory -Force $keyDir | Out-Null
+          $keyPath = Join-Path $keyDir 'pack-key.pem'
+          [System.IO.File]::WriteAllText($keyPath, $env:CRX_KEY_PEM)
+          "SSAP_PACK_KEY=$keyPath" >> $env:GITHUB_ENV
+
+      - name: Pack zip and crx
+        shell: pwsh
+        run: ./chrome-ext/pack.ps1 -Crx
+
+      - name: Compute extension id
+        id: ext
+        shell: pwsh
+        run: |
+          $id = python ./chrome-ext/tools/extension-id.py "dist/SSAP-Helper-${{ steps.version.outputs.version }}.crx"
+          if ($LASTEXITCODE -ne 0) { throw "extension-id.py failed" }
+          "id=$id" >> $env:GITHUB_OUTPUT
+
+      - name: Generate updates.xml
+        shell: pwsh
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+          EXT_ID: ${{ steps.ext.outputs.id }}
+        run: |
+          $codebase = "https://github.com/bellioz/ssap-helper-dist/releases/download/v$env:VERSION/SSAP-Helper-$env:VERSION.crx"
+          $xml = @"
+          <?xml version='1.0' encoding='UTF-8'?>
+          <gupdate xmlns='http://www.google.com/update2/response' protocol='2.0'>
+            <app appid='$env:EXT_ID'>
+              <updatecheck codebase='$codebase' version='$env:VERSION' />
+            </app>
+          </gupdate>
+          "@
+          $utf8 = New-Object System.Text.UTF8Encoding($false)
+          [System.IO.File]::WriteAllText((Join-Path $PWD 'dist/updates.xml'), $xml, $utf8)
+
+      - name: Publish to dist repository
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ secrets.DIST_REPO_TOKEN }}
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          if (-not $env:GH_TOKEN) {
+            throw "Missing DIST_REPO_TOKEN secret: needs contents:write on bellioz/ssap-helper-dist."
+          }
+
+          $repo = 'bellioz/ssap-helper-dist'
+          $tag = "v$env:VERSION"
+          $assets = @(
+            "dist/SSAP-Helper-$env:VERSION.zip",
+            "dist/SSAP-Helper-$env:VERSION.crx",
+            "dist/updates.xml"
+          )
+
+          gh release view $tag --repo $repo *> $null
+          if ($LASTEXITCODE -eq 0) {
+            gh release upload $tag @assets --clobber --repo $repo
+          } else {
+            gh release create $tag @assets --repo $repo `
+              --title "SSAP Helper $env:VERSION" `
+              --notes "Automated build from the private source repository."
+          }

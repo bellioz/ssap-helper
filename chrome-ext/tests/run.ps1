@@ -227,6 +227,12 @@ $popupJs = [System.IO.File]::ReadAllText((Join-Path $root 'popup.js'), $utf8)
 Check 'report: popup has a button' ($popupHtml -match 'id="report"')
 Check 'report: popup asks the gate' ($popupJs -match 'roe:report')
 
+# --- release plumbing ---------------------------------------------------------
+Check 'release: update_url points to dist' (
+  $manifest.update_url -eq 'https://github.com/bellioz/ssap-helper-dist/releases/latest/download/updates.xml'
+)
+Check 'release: workflow exists' (Test-Path (Join-Path $repo '.github\workflows\release.yml'))
+
 # --- packaging ----------------------------------------------------------------
 & (Join-Path $root 'pack.ps1') | Out-Host
 
