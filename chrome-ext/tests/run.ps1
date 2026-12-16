@@ -183,9 +183,10 @@ if ($settings) {
     (@($manifest.optional_host_permissions) -contains '*://*/*') -and
     (@($manifest.permissions) -notcontains '*://*/*')
   )
-  Check 'croxy: background registers result.html content script' (
+  Check 'croxy: background registers guarded proxy content script' (
     ($backgroundJs -match "SCRIPT_ID\s*=\s*'decvin-proxy'") -and
-    ($backgroundJs -match "matches:\s*\['\*://\*/result\.html\*'\]") -and
+    ($backgroundJs -match "matches:\s*\['\*://\*/\*'\]") -and
+    ($backgroundJs -match "excludeMatches:\s*\['\*://\*\.dec\.vin/\*'\]") -and
     ($backgroundJs -match "js:\s*\['settings\.js',\s*'decvin\.js'\]") -and
     ($backgroundJs -match 'registerContentScripts') -and
     ($backgroundJs -match 'unregisterContentScripts') -and
@@ -197,6 +198,7 @@ if ($settings) {
     ($decvinSrc -match '__cpo=') -and
     ($decvinSrc -match 'proxiedBaseHost') -and
     ($decvinSrc -match 'hasDecvinIdentity') -and
+    ($decvinSrc -match 'if \(window\.SSAP_DECVIN\) return;') -and
     ($decvinSrc -match 'if \(!pageSupported\(\)\) return;')
   )
   if (Test-Path $settingsJsPath) {
@@ -226,6 +228,11 @@ if ($settings) {
   } else {
     ''
   }
+  $optionsCss = if (Test-Path (Join-Path $root 'options.css')) {
+    [System.IO.File]::ReadAllText((Join-Path $root 'options.css'), $utf8)
+  } else {
+    ''
+  }
 
   $tabKeys = @()
   $tabIds = @()
@@ -246,6 +253,22 @@ if ($settings) {
   Check 'settings: realoem and dec.vin tabs declared' (($tabIds -contains 'realoem') -and ($tabIds -contains 'decvin'))
   Check 'settings: report action lives in realoem tab' ($tabActions -contains 'report')
   Check 'settings: croxy action lives in decvin tab' ($tabActions -contains 'croxy')
+
+  $decvinTab = @($settings.tabs | Where-Object { $_.id -eq 'decvin' })[0]
+  $spoiler = if ($decvinTab) { $decvinTab.spoiler } else { $null }
+  $spoilerLinkCount = 0
+  $badSpoilerLinks = @()
+  if ($spoiler) {
+    foreach ($group in @($spoiler.groups)) {
+      foreach ($link in @($group.links)) {
+        $spoilerLinkCount++
+        if (-not $link.label -or ($link.url -notmatch '^https://')) { $badSpoilerLinks += "$($link.url)" }
+      }
+    }
+  }
+  Check 'settings: decvin tab has proxy spoiler with https links' (
+    ($null -ne $spoiler) -and ($spoilerLinkCount -ge 10) -and ($badSpoilerLinks.Count -eq 0)
+  ) ($badSpoilerLinks -join ', ')
   Check 'settings: options page has tabs containers' (($optionsHtml -match 'id="tabs"') -and ($optionsHtml -match 'id="panels"'))
   Check 'settings: options header shows only version' (
     ($optionsHtml -match '<span id="ver"></span>') -and
@@ -256,6 +279,16 @@ if ($settings) {
   Check 'settings: options page loads its css' ($optionsHtml -match 'href="options\.css"')
   Check 'settings: options.js waits for the settings' ($optionsJs -match '__ROE_SETTINGS')
   Check 'settings: options.js renders tabs from settings' ($optionsJs -match 'SETTINGS\.tabs')
+  Check 'settings: options.js renders proxy spoiler' (
+    ($optionsJs -match 'tab\.spoiler') -and
+    ($optionsJs -match 'makeSpoiler') -and
+    ($optionsJs -match "details") -and
+    ($optionsJs -match "target = '_blank'") -and
+    ($optionsJs -match 'noopener noreferrer')
+  )
+  Check 'settings: options.css styles proxy spoiler' (
+    ($optionsCss -match '\.spoiler') -and ($optionsCss -match '\.spoiler-links')
+  )
 
   $popup = [System.IO.File]::ReadAllText((Join-Path $root 'popup.html'), $utf8)
   $popupSwitches = ([regex]::Matches($popup, 'class="switch"')).Count

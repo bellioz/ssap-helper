@@ -140,6 +140,24 @@
     q('#tab-decvin').dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowLeft', bubbles: true }));
     check('arrow left returns to realoem tab', q('#tab-realoem').classList.contains('is-active') && q('#panel-realoem').hidden === false);
 
+    q('#tab-decvin').click();
+    var SPOILER = TABS.filter(function (t) { return t.id === 'decvin'; })[0].spoiler;
+    var spoiler = q('#panel-decvin .spoiler');
+    var spoilerLinks = qa('#panel-decvin .spoiler-links a');
+    var expectedLinks = SPOILER.groups.reduce(function (n, g) { return n + g.links.length; }, 0);
+    check('proxy spoiler inside decvin panel only', !!spoiler && !q('#panel-realoem .spoiler'));
+    check('proxy spoiler closed by default', !!spoiler && spoiler.open === false && spoiler.querySelector('summary').textContent === SPOILER.title);
+    check('proxy spoiler note rendered', !!spoiler && spoiler.querySelector('.spoiler-note').textContent === SPOILER.note);
+    check('proxy spoiler groups rendered', qa('#panel-decvin .spoiler-group').length === SPOILER.groups.length);
+    check('proxy spoiler links rendered', spoilerLinks.length === expectedLinks && expectedLinks >= 10 && spoilerLinks.every(function (a) {
+      return /^https:\/\//.test(a.href) && a.target === '_blank' && a.rel.indexOf('noopener') !== -1;
+    }));
+    check('proxy spoiler links include known proxies', spoilerLinks.some(function (a) { return a.textContent === 'croxy.org'; }) && spoilerLinks.some(function (a) { return a.textContent.indexOf('ProxFree') !== -1; }));
+    q('#panel-decvin .spoiler summary').click();
+    check('proxy spoiler opens on click', spoiler.open === true);
+    q('#panel-decvin .spoiler summary').click();
+    check('proxy spoiler closes on click', spoiler.open === false);
+
     q('#decvin_search').click();
     await sleep(30);
     check('decvin toggle persisted', window.__settings.decvin_search === false);

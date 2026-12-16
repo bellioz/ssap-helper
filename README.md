@@ -99,18 +99,20 @@ For vehicles with "Adaptive Headlights (S524)" and "LED light elements (S5AK)" o
 он убирает «BMW / MINI manufacturer service history» (`#mileagePromo`) и
 «EpicVIN VEHICLE HISTORY» (`#epicvinPromo`) и применяется на лету.
 
-Если dec.vin открыт через прокси **croxy.org** (CroxyProxy), страница
-приходит с чужого IP-адреса (`https://<ip>/result.html?...&__cpo=...`), и
-обычное правило `*.dec.vin` не срабатывает. На вкладке dec.vin есть кнопка
-**«Включить работу через web-proxy»**: она запрашивает необязательный доступ
-ко всем сайтам (IP серверов Croxy меняются, иначе Chrome не даёт), после чего
-service worker регистрирует динамический content script на `/result.html*`.
-`decvin.js` срабатывает только там, где страница опознана как dec.vin
+Если dec.vin открыт через веб-прокси (например, **croxy.org** / CroxyProxy),
+страница приходит с чужого адреса: у Croxy это
+`https://<ip>/result.html?...&__cpo=...`, у ProxFree — непрозрачный
+`/secure-link/...`. На вкладке dec.vin есть кнопка **«Включить работу через
+web-proxy»**: она запрашивает необязательный доступ ко всем сайтам, после чего
+service worker регистрирует динамический content script на все сайты, кроме
+`*.dec.vin` (там работает штатный скрипт). `decvin.js` сразу выходит на чужих
+страницах и срабатывает только там, где страница опознана как dec.vin
 (заголовок/бренд `DEC.VIN`, а для Croxy — ещё маркеры прокси и `<base href>`
-на dec.vin), так что поиск и скрытие промо-блоков работают на прокси так же,
-как на самом сайте. Повторное нажатие отзывает доступ. Это же покрывает
-зеркала CroxyProxy (`croxyproxy.com`, `blockaway.net`) и другие прокси,
-которые сохраняют путь `/result.html` и рабочую разметку dec.vin.
+на dec.vin), поэтому поиск и скрытие промо-блоков работают на прокси так же,
+как на самом сайте. Повторное нажатие отзывает доступ. Под кнопкой — спойлер
+**«Веб-прокси, с которыми работает расширение»** со ссылками на проверенные
+сервисы: зеркала CroxyProxy, BlockAway, Proxyium, ProxyPal, Reflect4-хосты,
+ProxFree и другие.
 
 ## Установка
 
@@ -157,8 +159,9 @@ ZIP/CRX тем же ключом → `updates.xml` → GitHub Release в это�
 - **Скрыть промо-блоки** — убирает BMW / MINI service history и EpicVIN на
   dec.vin;
 - **Включить работу через web-proxy** — поиск и скрытие промо-блоков на
-  dec.vin, открытом через CroxyProxy и его зеркала (запрашивает доступ ко всем
-  сайтам; действует и на другие прокси с рабочей страницей `/result.html`);
+  dec.vin, открытом через CroxyProxy и его зеркала, Reflect4-прокси, ProxFree
+  и другие (запрашивает доступ ко всем сайтам); под кнопкой — спойлер со
+  ссылками на проверенные прокси;
 - **Скопировать отчёт о рекламе**.
 
 В шапке страницы настроек есть переключатель **«Тёмная тема»** — он меняет
@@ -192,9 +195,9 @@ powershell -ExecutionPolicy Bypass -File chrome-ext/tests/run.ps1
 Проверяется тестовая страница контент-скрипта, переключатели (CSS и `ads.js`,
 восстановление скрытого), флаги каталога на `showparts`/`partxref`,
 согласованность `settings.json` ↔ `manifest.json` ↔ `popup.html` ↔
-`options.html` ↔ `content.js`, кнопка croxy.org (запрос и отзыв разрешения,
-отказ, внешнее изменение), регистрация `decvin-proxy` в `background.js`,
-проверка `pageSupported()` в `decvin.js`, правила `declarativeNetRequest` и
+`options.html` ↔ `content.js`, кнопка «Включить работу через web-proxy»
+(запрос и отзыв разрешения, отказ, внешнее изменение), спойлер прокси,
+регистрация `decvin-proxy` в `background.js`, проверка `pageSupported()` в `decvin.js`, правила `declarativeNetRequest` и
 состав ZIP. При ошибке скрипт возвращает ненулевой код.
 
 Те же тесты запускает GitHub Actions (`.github/workflows/tests.yml`) на
@@ -224,8 +227,8 @@ chrome-ext/
   manifest.json          манифест MV3
   ads.js                 сетевая/косметическая реклама
   gate.js                настройки, CSS и отчёт о рекламе
-  decvin.js              поиск по опциям и промо-блоки на dec.vin / croxy.org
-  background.js          service worker: регистрация скрипта для croxy.org
+  decvin.js              поиск по опциям и промо-блоки на dec.vin и через web-proxy
+  background.js          service worker: регистрация скрипта для web-proxy
   settings.json          схема настроек
   settings.js            сгенерированная копия для gate/popup/options
   styles.js              CSS-текст для gate.js

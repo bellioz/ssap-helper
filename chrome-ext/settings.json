@@ -85,9 +85,53 @@
           "id": "croxy",
           "label": "Включить работу через web-proxy",
           "labelOn": "Выключить работу через web-proxy",
-          "hint": "Для dec.vin, открытого через CroxyProxy (croxy.org, croxyproxy.com, blockaway.net) и другие веб-прокси, сохраняющие страницу результата. Croxy отдаёт страницу со своих IP-адресов, поэтому Chrome попросит доступ ко всем сайтам; расширение срабатывает только на страницах dec.vin."
+          "hint": "Для dec.vin, открытого через CroxyProxy (croxy.org, croxyproxy.com, blockaway.net), Reflect4-прокси, ProxFree и подобные. Chrome попросит доступ ко всем сайтам; расширение срабатывает только на страницах dec.vin."
         }
-      ]
+      ],
+      "spoiler": {
+        "title": "Веб-прокси, с которыми работает расширение",
+        "note": "Проверено 17.12.2026. Откройте любой из прокси, вставьте адрес https://dec.vin/result.html?vins=<VIN> и включите «Включить работу через web-proxy» выше. Белые метки движков CroxyProxy/Reflect4 периодически появляются и закрываются — если ссылка не открывается, попробуйте другую.",
+        "groups": [
+          {
+            "title": "CroxyProxy и зеркала",
+            "links": [
+              { "label": "croxyproxy.com", "url": "https://www.croxyproxy.com/" },
+              { "label": "croxyproxy.net", "url": "https://www.croxyproxy.net/" },
+              { "label": "croxyproxy.rocks", "url": "https://www.croxyproxy.rocks/" },
+              { "label": "croxy.network", "url": "https://www.croxy.network/" },
+              { "label": "croxy.org", "url": "https://www.croxy.org/" }
+            ]
+          },
+          {
+            "title": "Другие на движке CroxyProxy",
+            "links": [
+              { "label": "BlockAway — blockaway.net", "url": "https://www.blockaway.net/" },
+              { "label": "Proxyium — proxyium.com", "url": "https://proxyium.com/" },
+              { "label": "ProxyPal — proxypal.net", "url": "https://proxypal.net/" },
+              { "label": "DataTech — datatech.icu", "url": "https://www.datatech.icu/" },
+              { "label": "Hostless — hostless.club", "url": "https://www.hostless.club/" },
+              { "label": "DVProvider — dvprovider.icu", "url": "https://www.dvprovider.icu/" },
+              { "label": "TopSun — topsun.pw", "url": "https://www.topsun.pw/" },
+              { "label": "StackFront — stackfront.xyz", "url": "https://www.stackfront.xyz/" }
+            ]
+          },
+          {
+            "title": "Reflect4-прокси (движок CroxyProxy)",
+            "links": [
+              { "label": "Reaper Proxy — www-p.reaper.mx", "url": "https://www-p.reaper.mx/" },
+              { "label": "Formen — www-proxy.formen.cc", "url": "https://www-proxy.formen.cc/" },
+              { "label": "Hidester — www-proxy.hidester.one", "url": "https://www-proxy.hidester.one/" },
+              { "label": "ENERGYs — energys.ir", "url": "https://www.energys.ir/" }
+            ]
+          },
+          {
+            "title": "Другие веб-прокси",
+            "links": [
+              { "label": "ProxFree — proxfree.com", "url": "https://www.proxfree.com/" }
+            ]
+          }
+        ]
+      }
     }
   ]
 }

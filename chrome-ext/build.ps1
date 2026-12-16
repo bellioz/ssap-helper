@@ -80,6 +80,26 @@ foreach ($tab in @($settings.tabs)) {
       }
     }
   }
+  if ($tab.spoiler) {
+    if (-not $tab.spoiler.title) {
+      throw "settings.json: tab '$($tab.id)' spoiler requires title"
+    }
+    $spoilerLinks = 0
+    foreach ($group in @($tab.spoiler.groups)) {
+      foreach ($link in @($group.links)) {
+        if (-not $link.label -or -not $link.url) {
+          throw "settings.json: tab '$($tab.id)' spoiler link requires label and url"
+        }
+        if ($link.url -notmatch '^https://') {
+          throw "settings.json: tab '$($tab.id)' spoiler link must be https: $($link.url)"
+        }
+        $spoilerLinks++
+      }
+    }
+    if ($spoilerLinks -eq 0) {
+      throw "settings.json: tab '$($tab.id)' spoiler has no links"
+    }
+  }
 }
 foreach ($name in $defaultNames) {
   if ($name -eq 'master') { continue }

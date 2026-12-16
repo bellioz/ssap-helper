@@ -8,12 +8,14 @@
  * CroxyProxy (croxy.org, croxyproxy.com, blockaway.net) serves the proxied
  * dec.vin page from its own rotating IPs and adds
  * <base __cpgenerated href="https://dec.vin/...">. Other web proxies either
- * keep the same page structure under their own host or break the dec.vin
- * app altogether. The optional background-registered content script matches
- * /result.html* on any host, so pageSupported() lets dec.vin, a Croxy page
- * for dec.vin, or any other page that identifies itself as dec.vin (title or
- * DEC.VIN brand and, for Croxy, a base pointing to dec.vin) through, and
- * ignores every other page.
+ * keep the same page structure under their own host (ProxFree uses an opaque
+ * /secure-link/... URL) or break the dec.vin app altogether. The optional
+ * background-registered content script matches every host once the user
+ * grants the proxy permission (dec.vin itself is excluded and covered by the
+ * manifest entry), so pageSupported() lets dec.vin, a Croxy page for dec.vin,
+ * or any other page that identifies itself as dec.vin (title or DEC.VIN brand
+ * and, for Croxy, a base pointing to dec.vin) through, and ignores every other
+ * page immediately.
  *
  * Search: dec.vin renders the result page after fetch('/api/vehicle/<VIN>')
  * and replaces #contentBottom on every re-render, so a MutationObserver
@@ -27,6 +29,10 @@
 
 (function () {
   'use strict';
+
+  // On dec.vin/result.html the static manifest script and the optional proxy
+  // script both match; only the first one may initialise.
+  if (window.SSAP_DECVIN) return;
 
   var SETTINGS = self.__ROE_SETTINGS;
   if (!SETTINGS) {
@@ -72,9 +78,9 @@
     return hasDecvinIdentity() || (hasCroxyMarker() && !!proxiedBaseHost());
   }
 
-  // The dynamic proxy content script runs on every /result.html* host, so
-  // bail out unless this is dec.vin itself or a proxied copy of it.
-  // file:// is allowed for the test fixtures.
+  // The dynamic proxy content script runs on every host once the proxy
+  // permission is granted, so bail out unless this is dec.vin itself or a
+  // proxied copy of it. file:// is allowed for the test fixtures.
   function pageSupported() {
     if (location.protocol !== 'http:' && location.protocol !== 'https:') return true;
     return isDecvinHost((location.hostname || '').toLowerCase()) || isProxyPage();

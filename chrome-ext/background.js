@@ -16,7 +16,8 @@
   var ORIGINS = ['*://*/*'];
   var DESCRIPTION = {
     id: SCRIPT_ID,
-    matches: ['*://*/result.html*'],
+    matches: ['*://*/*'],
+    excludeMatches: ['*://*.dec.vin/*'],
     js: ['settings.js', 'decvin.js'],
     runAt: 'document_end',
     allFrames: false,

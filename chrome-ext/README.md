@@ -2,7 +2,8 @@
 
 Расширение Manifest V3 для realoem.com и dec.vin: улучшения каталога, блокировка
 рекламы, минималистичный режим и поиск по опциям на dec.vin (в том числе на
-dec.vin, открытом через прокси croxy.org).
+dec.vin, открытом через web-proxy (croxy.org, CroxyProxy, Reflect4-хосты,
+ProxFree и другие).
 
 ```
 chrome-ext/
@@ -12,7 +13,7 @@ chrome-ext/
   ads.js                 реклама: слоты, плейсхолдеры, поздние вставки
   gate.js                настройки -> CSS + атрибуты data-roe-*
   decvin.js              поиск по опциям на dec.vin (изолированный мир)
-  background.js          service worker: регистрация скрипта для croxy.org
+  background.js          service worker: регистрация скрипта для web-proxy
   settings.json          схема настроек и список функций каталога (источник)
   settings.js            сгенерированная копия для gate.js, popup.js и options.js
   styles.js              текст CSS для gate.js (генерируется)
@@ -60,8 +61,8 @@ powershell -ExecutionPolicy Bypass -File tests\run.ps1
 вкладками по сайтам (`tests/options.test.html`: вкладки `realoem.com` /
 `dec.vin`, переключение кликом и стрелками, все переключатели, подсказки,
 блокировка при мастере off, отчёт в своей вкладке, переключение и синхронизация
-тёмной темы, кнопка croxy.org: запрос/отзыв разрешения, отказ, внешнее
-изменение), согласованность
+тёмной темы, кнопка web-proxy: запрос/отзыв разрешения, отказ, внешнее
+изменение, спойлер со ссылками на прокси), согласованность
 `settings.json` ↔ `manifest.json` ↔ `popup.html` ↔ `options.html` ↔
 `content.js`, наличие `background.js`, правила регистрации `decvin-proxy`
 и проверки `pageSupported()` в `decvin.js`, а также состав ZIP. При ошибке
@@ -118,7 +119,8 @@ powershell -ExecutionPolicy Bypass -File pack.ps1 -Crx   # zip + crx
   «For vehicles with», подсветка Yes / No) и кнопка «Скопировать отчёт о
   рекламе»;
 - **dec.vin** — «Поиск по опциям», «Скрыть промо-блоки» (BMW / MINI service
-  history и EpicVIN) и кнопка «Включить работу через web-proxy».
+  history и EpicVIN), кнопка «Включить работу через web-proxy» и спойлер
+  «Веб-прокси, с которыми работает расширение» со ссылками.
 
 Мастер-переключатель «Включено» общий и остаётся над вкладками. В шапке
 страницы настроек есть переключатель **«Тёмная тема»**: тема применяется и к
@@ -210,21 +212,33 @@ CroxyProxy открывает dec.vin не под доменом `dec.vin` и н
 - `background.js` (service worker) следит за разрешением (`permissions.onAdded`
   / `onRemoved`, `runtime.onInstalled` / `onStartup`) и регистрирует через
   `chrome.scripting.registerContentScripts()` динамический content script
-  `decvin-proxy`: `matches: ["*://*/result.html*"]`, `js: ["settings.js",
-  "decvin.js"]`, `runAt: "document_end"`. При отзыве разрешения скрипт
-  снимается.
+  `decvin-proxy`: `matches: ["*://*/*"]`, `excludeMatches:
+  ["*://*.dec.vin/*"]`, `js: ["settings.js", "decvin.js"]`, `runAt:
+  "document_end"`. При отзыве разрешения скрипт снимается. Прямой dec.vin
+  исключён (его закрывает статический скрипт из манифеста), а если оба скрипта
+  всё же встретятся на одной странице, второй выходит по `window.SSAP_DECVIN`.
 - `decvin.js` перед работой проверяет `pageSupported()`: либо это сам
   `dec.vin`, либо проксированная страница dec.vin — у неё в заголовке
   `dec.vin` или бренд `DEC.VIN`, либо (для CroxyProxy и его зеркал
   `croxyproxy.com`, `blockaway.net`) есть маркеры `html[__cpp]`,
-  `__cpgenerated`, `__cpo=` в адресе и `<base href>` на `dec.vin`. На чужих
-  страницах с путём `/result.html` скрипт сразу выходит, ничего не трогая.
-  Зеркала CroxyProxy работают без отдельной настройки, потому что отдают ту же
-  разметку с теми же маркерами. Другие прокси работают, если сохраняют путь
-  `/result.html` и дают странице dec.vin загрузить список опций; прокси,
-  которые ломают JS dec.vin (`ProxySite`, Google Translate и подобные —
-  «Not decoded yet»), не помогут: там просто нет списка, который можно
-  фильтровать.
+  `__cpgenerated`, `__cpo=` в адресе и `<base href>` на `dec.vin`. На всех
+  остальных страницах скрипт сразу выходит, ничего не трогая.
+- Работают: движок CroxyProxy и его белые метки/зеркала (`croxyproxy.com`,
+  `croxyproxy.net`, `croxyproxy.rocks`, `croxy.network`, `croxy.org`,
+  `blockaway.net`, `proxyium.com`, `proxypal.net`, `datatech.icu`,
+  `hostless.club`, `dvprovider.icu`, `topsun.pw`, `stackfront.xyz`),
+  Reflect4-хосты (`www-p.reaper.mx`, `www-proxy.formen.cc`,
+  `www-proxy.hidester.one`, `www.energys.ir`) и ProxFree (`proxfree.com` —
+  у него непрозрачный путь `/secure-link/...`, поэтому важно, что динамический
+  скрипт больше не привязан к `/result.html`). Не работают прокси, которые
+  ломают JS dec.vin или теряют query-параметр VIN (`ProxySite`, `hide.me`,
+  `4everproxy` — «No VIN provided» / «Not decoded yet») и Google Translate.
+- Список ссылок для пользователя лежит в `settings.json` → вкладка `dec.vin`
+  → `spoiler` (`title`, `note`, `groups[].links[]`). `options.js` рисует
+  нативный `<details class="spoiler">` со ссылками `target="_blank"
+  rel="noopener noreferrer"`; `build.ps1` проверяет, что у спойлера есть
+  заголовок и хотя бы одна https-ссылка с подписью. На дату проверки
+  (17.12.2026) в спойлер включены перечисленные выше сервисы и зеркала.
 - На странице прокси скрипт работает так же, как на родном dec.vin: панель
   поиска, подсветка совпадений, скрытие промо-блоков, мастер-переключатель.
   Выбор «включено/выключено» хранится в самом разрешении браузера, то есть
@@ -377,9 +391,12 @@ CSS и `ads.js` остаются косметикой: они убирают у�
   Identification и Paint & interior не затрагиваются.
 - Работа через прокси требует выданного разрешения «читать и изменять все
   данные на всех сайтах» (Chrome не умеет выдавать доступ по диапазонам IP).
-  Динамический скрипт регистрируется только на `*://*/result.html*`; прокси,
-  которые меняют путь (например, `/process.php?d=...`) или ломают загрузку
-  опций dec.vin, не поддерживаются. Опознание проксированной страницы —
-  заголовок/бренд dec.vin, для Croxy ещё `__cpp` / `__cpo` и `base` на
-  dec.vin; если прокси изменит разметку или схему, понадобится правка
-  `background.js` или `pageSupported()`.
+  После согласия динамический скрипт регистрируется на `*://*/*` (кроме
+  `*.dec.vin`) и на каждой странице быстро выходит, если это не dec.vin.
+  Прокси, которые ломают загрузку опций или теряют VIN в query, не
+  поддерживаются. Опознание проксированной страницы — заголовок/бренд
+  dec.vin, для Croxy ещё `__cpp` / `__cpo` и `base` на dec.vin; если прокси
+  изменит разметку или схему, понадобится правка `background.js` или
+  `pageSupported()`. Белые метки Reflect4/CroxyProxy появляются и закрываются,
+  поэтому список ссылок в спойлере — проверенный срез на дату, а не гарантия
+  навсегда.

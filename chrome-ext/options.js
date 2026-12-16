@@ -103,6 +103,52 @@
     return wrap;
   }
 
+  function makeSpoiler(config) {
+    var details = document.createElement('details');
+    details.className = 'spoiler';
+
+    var summary = document.createElement('summary');
+    summary.textContent = config.title || 'Подробнее';
+    details.appendChild(summary);
+
+    var body = document.createElement('div');
+    body.className = 'spoiler-body';
+
+    if (config.note) {
+      var note = document.createElement('p');
+      note.className = 'spoiler-note';
+      note.textContent = config.note;
+      body.appendChild(note);
+    }
+
+    (config.groups || []).forEach(function (group) {
+      if (group.title) {
+        var heading = document.createElement('p');
+        heading.className = 'spoiler-group';
+        heading.textContent = group.title;
+        body.appendChild(heading);
+      }
+      var list = document.createElement('ul');
+      list.className = 'spoiler-links';
+      (group.links || []).forEach(function (link) {
+        if (!link || !link.url) return;
+        var item = document.createElement('li');
+        var anchor = document.createElement('a');
+        anchor.href = link.url;
+        anchor.textContent = link.label || link.url;
+        anchor.target = '_blank';
+        anchor.rel = 'noopener noreferrer';
+        anchor.title = link.url;
+        item.appendChild(anchor);
+        list.appendChild(item);
+      });
+      body.appendChild(list);
+    });
+
+    details.appendChild(body);
+    return details;
+  }
+
   function buildTabs() {
     TABS.forEach(function (tab, index) {
       var button = document.createElement('button');
@@ -145,6 +191,9 @@
       (tab.actions || []).forEach(function (action) {
         panel.appendChild(makeAction(action));
       });
+      if (tab.spoiler) {
+        panel.appendChild(makeSpoiler(tab.spoiler));
+      }
 
       panelsEl.appendChild(panel);
       tabPanels[tab.id] = panel;
