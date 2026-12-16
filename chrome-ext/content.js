@@ -37,12 +37,9 @@
    * Общее для модулей: стили и буфер обмена
    * ══════════════════════════════════════════════════════════════════════ */
 
-  var styledIds = {};
-
   // Идемпотентная вставка CSS: повторный вызов с тем же id ничего не делает
   function addStyle(id, css) {
-    if (styledIds[id] || document.getElementById(id)) return;
-    styledIds[id] = true;
+    if (document.getElementById(id)) return;
     var el = document.createElement('style');
     el.textContent = css;
     (document.head || document.documentElement).appendChild(el);
@@ -107,7 +104,12 @@
    * 1) partxref — группировка по рынкам
    * ══════════════════════════════════════════════════════════════════════ */
 
+  var marketGroupInitialized = false;
+
   function initMarketGroup() {
+    if (marketGroupInitialized) return;
+    marketGroupInitialized = true;
+
     const US_MARKET = 'USA';
 
     const STYLES = `
@@ -184,7 +186,7 @@
 
     /* ========== Table ========== */
 
-    function buildTable(label, entries, showTrans, sortDir) {
+    function buildTable(label, entries, showTrans) {
         if (!entries.length) return '';
         const isOther = label.startsWith('Other');
         const cls = isOther ? ' collapsed' : '';
@@ -277,8 +279,7 @@
         const info = detectSeriesInfo(usEntries);
         const usLabel = 'US Models' + (info.label ? ` — ${info.label}` : '') + info.suffix;
 
-        const sortDir = {};
-        const html = buildTable(usLabel, usEntries, showTrans, sortDir) + buildTable('Other Markets', otherEntries, showTrans, sortDir);
+        const html = buildTable(usLabel, usEntries, showTrans) + buildTable('Other Markets', otherEntries, showTrans);
 
         const wrap = document.createElement('div');
         wrap.className = 'rgw' + (showTrans ? '' : ' no-trans');
@@ -382,7 +383,12 @@
    * 2) showparts — копирование опций и отключение ссылок на коды
    * ══════════════════════════════════════════════════════════════════════ */
 
+  var showpartsInitialized = false;
+
   function initShowparts() {
+    if (showpartsInitialized) return;
+    showpartsInitialized = true;
+
     /* ═════════════════════════════ настройки ═════════════════════════════ */
 
     var FEATURES = window.__ROE_FEATURES || {};

@@ -81,6 +81,18 @@
 
 <pre id="out">выполняется…</pre>
 
+<script>
+  // Count observer registrations so a second init can be detected.
+  (function () {
+    var NativeMO = window.MutationObserver;
+    window.__moCount = 0;
+    window.MutationObserver = function (cb) {
+      window.__moCount++;
+      return new NativeMO(cb);
+    };
+    window.MutationObserver.prototype = NativeMO.prototype;
+  })();
+</script>
 <script src="../content.js"></script>
 <script>
 (function () {
@@ -102,6 +114,9 @@
     });
   } catch (e) { ok('clipboard stub', false, e); }
 
+  SSAP.showparts();
+  SSAP.marketGroup();
+  // Повторный вызов модулей не должен вешать второй наблюдатель/слушатель.
   SSAP.showparts();
   SSAP.marketGroup();
 
@@ -153,6 +168,7 @@
     // --- API ---
     ok('SSAP.options доступен', !!api && typeof api.debug === 'function');
     ok('REALOEM_OPTIONS — устаревший алиас', window.REALOEM_OPTIONS === api);
+    eq('повторный init: один наблюдатель', window.__moCount, 1);
 
     // --- showparts ---
     eq('showparts: ссылок на коды не осталось',
@@ -193,6 +209,16 @@
     if (copyBtn) copyBtn.click();
     var tsv = copied[copied.length - 1] || '';
     ok('partxref: copy table отдаёт TSV', tsv.indexOf('\t') > -1 && tsv.indexOf('USA') > -1, tsv.slice(0, 60));
+
+    // show original / show grouped переключаются одним кликом даже после повторного init
+    var origBtn = document.querySelector('#market .rgw-bar a[data-og]');
+    var marketDiv = document.querySelector('#market .partSearchResults');
+    if (origBtn) origBtn.click();
+    eq('partxref: show original показывает список', marketDiv.querySelector('ul').style.display, '');
+    eq('partxref: show original прячет группировку', marketDiv.querySelector('.rgw').style.display, 'none');
+    if (origBtn) origBtn.click();
+    eq('partxref: show grouped возвращает таблицы', marketDiv.querySelector('ul').style.display, 'none');
+    eq('partxref: show grouped показывает группировку', marketDiv.querySelector('.rgw').style.display, '');
 
     // --- динамическая подгрузка нового блока опций ---
     var buttonsBefore = document.querySelectorAll('.roec-btn').length;
