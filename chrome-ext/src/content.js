@@ -36,8 +36,9 @@
   }
 
   function legacyCopy(text) {
+    var ta;
     try {
-      var ta = document.createElement('textarea');
+      ta = document.createElement('textarea');
       ta.className = 'roec-tmp';
       ta.value = text;
       ta.setAttribute('readonly', '');
@@ -45,11 +46,11 @@
       document.body.appendChild(ta);
       ta.select();
       ta.setSelectionRange(0, text.length);
-      var ok = document.execCommand('copy');
-      document.body.removeChild(ta);
-      return ok;
+      return document.execCommand('copy');
     } catch (e) {
       return false;
+    } finally {
+      if (ta && ta.parentNode) ta.parentNode.removeChild(ta);
     }
   }
 
@@ -58,34 +59,33 @@
   function copyToClipboard(text) {
     return new Promise(function (resolve, reject) {
       var settled = false;
+      var timer = null;
 
-      function done() {
+      function finish(clipboardOk) {
         if (settled) return;
         settled = true;
-        resolve();
-      }
-
-      function fail() {
-        if (settled) return;
-        settled = true;
-        if (legacyCopy(text)) resolve();
+        if (timer) clearTimeout(timer);
+        if (clipboardOk || legacyCopy(text)) resolve();
         else reject(new Error('clipboard'));
       }
 
       if (navigator.clipboard && navigator.clipboard.writeText) {
         try {
           var p = navigator.clipboard.writeText(text);
-          if (p && typeof p.then === 'function') p.then(done, fail);
-          else done();
+          if (p && typeof p.then === 'function') {
+            p.then(function () { finish(true); }, function () { finish(false); });
+          } else {
+            finish(true);
+          }
         } catch (e) {
-          fail();
+          finish(false);
           return;
         }
-        setTimeout(function () { if (!settled) fail(); }, 1500);
+        if (!settled) timer = setTimeout(function () { finish(false); }, 1500);
         return;
       }
 
-      fail();
+      finish(false);
     });
   }
 
