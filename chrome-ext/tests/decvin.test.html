@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>SSAP Helper — dec.vin option search test</title>
+<style>
+  body { font: 13px Arial, sans-serif; margin: 16px; }
+  .eq-row { display: grid; grid-template-columns: 2rem 4rem 1fr; gap: 8px; padding: 3px 0; }
+  .eq-row.cmp { grid-template-columns: 2rem 4rem 1fr 1.5rem 1.5rem; }
+  .eq-group summary { display: flex; gap: 8px; }
+  #out { white-space: pre-wrap; background: #f6f6f6; padding: 8px; }
+</style>
+<script>
+  window.__settings = {
+    master: true, clean: true, xref: true, delink: true, copy: true, highlight: true,
+    decvin_search: true
+  };
+  window.chrome = {
+    storage: {
+      sync: {
+        get: function (defaults, cb) {
+          var out = {};
+          for (var k in defaults) out[k] = defaults[k];
+          for (var k2 in window.__settings) out[k2] = window.__settings[k2];
+          setTimeout(function () { cb(out); }, 0);
+        }
+      },
+      onChanged: { addListener: function (fn) { window.__onChanged = fn; } }
+    }
+  };
+</script>
+<script src="../settings.js"></script>
+<script src="../decvin.js"></script>
+</head>
+<body>
+<div id="contentBottom">
+  <div class="section">
+    <div class="eq-kind">
+      <div class="eq-kind-head"><span>Optional equipment</span><span class="mono">3</span></div>
+      <div class="eq-groups">
+        <details class="eq-group" open>
+          <summary><span class="cat-title">Comfort and interior equipment</span><span class="cat-count">2</span></summary>
+          <div class="eq-row" data-code="S4CE"><div class="c icon-cell"></div><div class="c code">S4CE</div><div class="c">Fine-wood version, Fineline, anthracite</div></div>
+          <div class="eq-row" data-code="S522"><div class="c icon-cell"></div><div class="c code">S522</div><div class="c">Xenon Light</div></div>
+        </details>
+        <details class="eq-group" open>
+          <summary><span class="cat-title">Multimedia</span><span class="cat-count">1</span></summary>
+          <div class="eq-row" data-code="S609"><div class="c icon-cell"></div><div class="c code">S609</div><div class="c">Navigation system Professional</div></div>
+        </details>
+      </div>
+    </div>
+    <div class="eq-kind">
+      <div class="eq-kind-head"><span>Standard equipment</span><span class="mono">2</span></div>
+      <div class="eq-groups">
+        <details class="eq-group" open>
+          <summary><span class="cat-title">Environment and safety</span><span class="cat-count">2</span></summary>
+          <div class="eq-row" data-code="S524"><div class="c icon-cell"></div><div class="c code">S524</div><div class="c">Adaptive headlights</div></div>
+          <div class="eq-row" data-code="S249"><div class="c icon-cell"></div><div class="c code">S249</div><div class="c">Multi-function steering wheel</div></div>
+        </details>
+      </div>
+    </div>
+  </div>
+</div>
+
+<pre id="out">выполняется…</pre>
+
+<script>
+(function () {
+  'use strict';
+
+  var COMPARE_HTML = [
+    '<div class="section">',
+    '  <div class="eq-kind">',
+    '    <div class="eq-kind-head"><span>Optional equipment</span><span class="mono">1 of 2 differ</span></div>',
+    '    <div class="eq-groups cmp-mode">',
+    '      <details class="eq-group" open>',
+    '        <summary><span class="cat-title">Driver assistance and lighting</span><span class="cat-count">1 of 2 differ</span></summary>',
+    '        <div class="eq-row cmp eq-head"><div class="c icon-cell"></div><div class="c code">CODE</div><div class="c"></div><div class="c chk a">A</div><div class="c chk b">B</div></div>',
+    '        <div class="eq-row cmp diff" data-code="S522"><div class="c icon-cell"></div><div class="c code">S522</div><div class="c">Xenon Light</div><div class="c chk yes">✓</div><div class="c chk no">—</div></div>',
+    '        <div class="eq-row cmp" data-code="S999"><div class="c icon-cell"></div><div class="c code">S999</div><div class="c">Other thing</div><div class="c chk no">—</div><div class="c chk no">—</div></div>',
+    '      </details>',
+    '    </div>',
+    '  </div>',
+    '</div>'
+  ].join('\n');
+
+  function sleep(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
+  function panelInput() { return document.querySelector('.roe-dv-panel .roe-dv-input'); }
+  function panelCount() {
+    var el = document.querySelector('.roe-dv-panel .roe-dv-count');
+    return el ? el.textContent : '';
+  }
+  function panelEmpty() { return document.querySelector('.roe-dv-panel .roe-dv-empty'); }
+  function clearButton() { return document.querySelector('.roe-dv-panel .roe-dv-clear'); }
+  function setQuery(value) {
+    var inp = panelInput();
+    if (!inp) return;
+    inp.value = value;
+    inp.dispatchEvent(new Event('input', { bubbles: true }));
+  }
+  function visibleOptionRows() {
+    return Array.prototype.filter.call(document.querySelectorAll('.eq-row'), function (row) {
+      if (row.classList.contains('eq-head')) return false;
+      return getComputedStyle(row).display !== 'none';
+    });
+  }
+  function rowByCode(code) {
+    return document.querySelector('.eq-row[data-code="' + code + '"]');
+  }
+  function hiddenGroupCount() {
+    return document.querySelectorAll('.eq-group.roe-dv-hidden').length;
+  }
+  function applySettings(patch) {
+    for (var k in patch) window.__settings[k] = patch[k];
+    window.__onChanged([{ name: 'settings' }], 'sync');
+  }
+
+  async function run() {
+    await sleep(250);
+    var results = [];
+    function check(name, cond) { results.push((cond ? 'PASS ' : 'FAIL ') + name); }
+
+    check('panel attached', !!panelInput());
+    check('style injected', !!document.getElementById('roe-dv-style'));
+    check('count initial 5 of 5', panelCount() === 'Показано: 5 из 5');
+    check('all 5 rows visible', visibleOptionRows().length === 5);
+    check('empty hidden initially', !!panelEmpty() && panelEmpty().hidden === true);
+    check('clear hidden while empty', !!clearButton() && clearButton().hidden === true);
+
+    setQuery('xenon');
+    check('xenon -> 1 row', visibleOptionRows().length === 1);
+    check('xenon -> S522 visible', visibleOptionRows()[0] === rowByCode('S522'));
+    check('xenon -> count 1 of 5', panelCount() === 'Показано: 1 из 5');
+    check('xenon -> clear button shown', clearButton().hidden === false);
+    check('xenon -> only matching group visible', hiddenGroupCount() === 2);
+    check('xenon -> standard kind hidden', document.querySelectorAll('.eq-kind')[1].classList.contains('roe-dv-hidden'));
+
+    setQuery('522');
+    check('522 -> code digits match S522', visibleOptionRows().length === 1 && visibleOptionRows()[0] === rowByCode('S522'));
+    setQuery('S 522');
+    check('S 522 -> matches S522', visibleOptionRows().length === 1 && visibleOptionRows()[0] === rowByCode('S522'));
+    setQuery('s522');
+    check('s522 lowercase -> matches S522', visibleOptionRows().length === 1 && visibleOptionRows()[0] === rowByCode('S522'));
+    setQuery('wood');
+    check('wood -> description matches S4CE', visibleOptionRows().length === 1 && visibleOptionRows()[0] === rowByCode('S4CE'));
+
+    setQuery('zzz');
+    check('zzz -> 0 rows', visibleOptionRows().length === 0);
+    check('zzz -> count 0 of 5', panelCount() === 'Показано: 0 из 5');
+    check('zzz -> empty message shown', panelEmpty().hidden === false);
+    check('zzz -> all groups hidden', hiddenGroupCount() === 3);
+    check('zzz -> all kinds hidden', document.querySelectorAll('.eq-kind.roe-dv-hidden').length === 2);
+
+    clearButton().click();
+    check('clear -> input empty', panelInput().value === '');
+    check('clear -> all 5 rows visible', visibleOptionRows().length === 5);
+    check('clear -> count 5 of 5', panelCount() === 'Показано: 5 из 5');
+    check('clear -> groups restored', hiddenGroupCount() === 0);
+    check('clear -> kinds restored', document.querySelectorAll('.eq-kind.roe-dv-hidden').length === 0);
+    check('clear -> empty hidden', panelEmpty().hidden === true);
+
+    setQuery('wood');
+    panelInput().dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    check('escape -> cleared', panelInput().value === '' && visibleOptionRows().length === 5);
+
+    setQuery('xenon');
+    var bottom = document.getElementById('contentBottom');
+    bottom.innerHTML = COMPARE_HTML;
+    await sleep(150);
+    check('rerender -> panel reattached', !!panelInput() && document.querySelector('.roe-dv-panel').parentNode === bottom);
+    check('rerender -> query preserved', panelInput().value === 'xenon');
+    check('rerender -> count 1 of 2', panelCount() === 'Показано: 1 из 2');
+    var rowsAfter = visibleOptionRows();
+    check('rerender -> only S522 visible', rowsAfter.length === 1 && rowsAfter[0] === rowByCode('S522'));
+    var head = document.querySelector('.eq-row.eq-head');
+    check('rerender -> eq-head stays visible', !!head && getComputedStyle(head).display !== 'none' && !head.classList.contains('roe-dv-hidden'));
+    check('rerender -> other row hidden', getComputedStyle(rowByCode('S999')).display === 'none');
+
+    clearButton().click();
+    check('compare clear -> 2 rows visible', visibleOptionRows().length === 2);
+    check('compare clear -> count 2 of 2', panelCount() === 'Показано: 2 из 2');
+
+    applySettings({ decvin_search: false });
+    await sleep(150);
+    check('disabled -> panel removed', !document.querySelector('.roe-dv-panel'));
+    check('disabled -> style removed', !document.getElementById('roe-dv-style'));
+    check('disabled -> no hidden elements left', document.querySelectorAll('.roe-dv-hidden').length === 0);
+    check('disabled -> rows visible', visibleOptionRows().length === 2);
+
+    applySettings({ decvin_search: true, master: false });
+    await sleep(150);
+    check('master off -> still disabled', !document.querySelector('.roe-dv-panel'));
+
+    applySettings({ decvin_search: true, master: true });
+    await sleep(150);
+    check('enabled again -> panel attached', !!panelInput());
+    check('enabled again -> count 2 of 2', panelCount() === 'Показано: 2 из 2');
+    check('enabled again -> input empty', panelInput().value === '');
+
+    var failed = results.filter(function (r) { return r.indexOf('FAIL') === 0; }).length;
+    var pre = document.getElementById('out');
+    pre.textContent = results.join('\n') + '\nRESULT ' + (failed ? 'FAIL (' + failed + ')' : 'PASS');
+  }
+
+  run();
+})();
+</script>
+</body>
+</html>

@@ -127,6 +127,12 @@ $pre = Get-Pre $dom 'out'
 Check 'toggles: RESULT PASS' ($pre -match 'RESULT PASS')
 if ($pre -and $pre -notmatch 'RESULT PASS') { Write-Host $pre }
 
+# --- dec.vin option search ----------------------------------------------------
+$dom = Invoke-Dom ('file:///' + ((Join-Path $testsRoot 'decvin.test.html') -replace '\\', '/')) 'decvin' 8000
+$pre = Get-Pre $dom 'out'
+Check 'decvin: RESULT PASS' ($pre -match 'RESULT PASS')
+if ($pre -and $pre -notmatch 'RESULT PASS') { Write-Host $pre }
+
 # --- settings schema ----------------------------------------------------------
 $settingsPath = Join-Path $root 'settings.json'
 $settingsJsPath = Join-Path $root 'settings.js'
@@ -146,6 +152,16 @@ if ($settings) {
   Check 'settings: manifest loads settings.js before gate.js' (
     ($jsOrder -contains 'settings.js') -and
     ($jsOrder.IndexOf('settings.js') -lt $jsOrder.IndexOf('gate.js'))
+  )
+
+  $decvinEntry = @($manifest.content_scripts | Where-Object { @($_.js) -contains 'decvin.js' })[0]
+  $decvinMatches = if ($decvinEntry) { @($decvinEntry.matches) -join ' ' } else { '' }
+  $decvinJs = if ($decvinEntry) { @($decvinEntry.js) } else { @() }
+  Check 'settings: manifest injects settings.js + decvin.js on dec.vin' (
+    ($null -ne $decvinEntry) -and
+    ($decvinMatches -match 'dec\.vin') -and
+    ($decvinJs.IndexOf('settings.js') -ge 0) -and
+    ($decvinJs.IndexOf('settings.js') -lt $decvinJs.IndexOf('decvin.js'))
   )
 
   Check 'settings: settings.js exists' (Test-Path $settingsJsPath)

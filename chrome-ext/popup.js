@@ -64,6 +64,8 @@
             : 'Все функции выключены';
         } else if (CATALOG.indexOf(key) !== -1) {
           hint.textContent = 'Страница каталога перезагрузится';
+        } else if (key === 'decvin_search') {
+          hint.textContent = 'Изменение применится на вкладке dec.vin';
         }
       });
     });

@@ -6,7 +6,8 @@ self.__ROE_SETTINGS = {
     "xref": true,
     "delink": true,
     "copy": true,
-    "highlight": true
+    "highlight": true,
+    "decvin_search": true
   },
   "catalog": ["xref", "delink", "copy", "highlight"],
   "cssKey": "clean"
