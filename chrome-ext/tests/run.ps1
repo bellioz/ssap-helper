@@ -206,6 +206,13 @@ if ($settings) {
   Check 'settings: popup has only master switch' (
     ($popupSwitches -eq 1) -and ($popup -match 'id="master"') -and ($popupFeatureIds.Count -eq 0)
   )
+  Check 'settings: popup has options button' (
+    ($popup -match '<button[^>]*id="settings"[^>]*>[^<]+</button>')
+  )
+  $popupJs = [System.IO.File]::ReadAllText((Join-Path $root 'popup.js'), $utf8)
+  Check 'settings: options button opens options page' (
+    ($popupJs -match 'openOptionsPage') -and ($popupJs -match 'options\.html')
+  )
 
   $content = [System.IO.File]::ReadAllText((Join-Path $root 'content.js'), $utf8)
   $missingAttrs = @($settings.catalog | Where-Object { $content -notmatch ('data-roe-' + [regex]::Escape($_)) })

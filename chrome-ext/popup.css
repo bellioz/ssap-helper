@@ -139,6 +139,25 @@ body {
   border-color: #d5dbe4;
 }
 
+.settings {
+  width: 100%;
+  margin-top: 10px;
+  padding: 8px 10px;
+  border: 1px solid #cfe0ff;
+  border-radius: 7px;
+  background: #eef4ff;
+  color: #1f3f7a;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.settings:hover {
+  background: #e3edff;
+  border-color: #b7d0ff;
+}
+
 .report:disabled {
   opacity: 0.6;
   cursor: default;

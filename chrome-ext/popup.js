@@ -1,4 +1,4 @@
-/* Popup: only the master switch; detailed settings live on the options page. */
+/* Popup: master switch and the "Настройки" button; features live on options. */
 
 (function () {
   'use strict';
@@ -12,6 +12,7 @@
 
   var DEFAULTS = SETTINGS.defaults;
   var master = document.getElementById('master');
+  var settingsButton = document.getElementById('settings');
 
   var version = '';
   try {
@@ -23,9 +24,7 @@
 
   function render(enabled) {
     master.checked = !!enabled;
-    hint.textContent = enabled
-      ? 'Остальные настройки — ПКМ по иконке → Параметры'
-      : 'Все функции выключены';
+    hint.textContent = enabled ? '' : 'Все функции выключены';
   }
 
   chrome.storage.sync.get(DEFAULTS, function (settings) {
@@ -36,5 +35,13 @@
     chrome.storage.sync.set({ master: master.checked }, function () {
       render(master.checked);
     });
+  });
+
+  settingsButton.addEventListener('click', function () {
+    if (chrome.runtime && chrome.runtime.openOptionsPage) {
+      chrome.runtime.openOptionsPage();
+    } else if (chrome.tabs && chrome.tabs.create) {
+      chrome.tabs.create({ url: chrome.runtime.getURL('options.html') });
+    }
   });
 })();
