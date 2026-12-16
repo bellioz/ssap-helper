@@ -171,6 +171,33 @@ if ($settings) {
   )
 
   Check 'settings: settings.js exists' (Test-Path $settingsJsPath)
+  $backgroundJsPath = Join-Path $root 'background.js'
+  $backgroundJs = if (Test-Path $backgroundJsPath) { [System.IO.File]::ReadAllText($backgroundJsPath, $utf8) } else { '' }
+  $scriptingJs = Join-Path $root 'decvin.js'
+  $decvinSrc = if (Test-Path $scriptingJs) { [System.IO.File]::ReadAllText($scriptingJs, $utf8) } else { '' }
+  Check 'croxy: background service worker declared and exists' (
+    ($manifest.background -and $manifest.background.service_worker -eq 'background.js') -and (Test-Path $backgroundJsPath)
+  )
+  Check 'croxy: scripting permission + optional host access declared' (
+    (@($manifest.permissions) -contains 'scripting') -and
+    (@($manifest.optional_host_permissions) -contains '*://*/*') -and
+    (@($manifest.permissions) -notcontains '*://*/*')
+  )
+  Check 'croxy: background registers result.html content script' (
+    ($backgroundJs -match "SCRIPT_ID\s*=\s*'decvin-proxy'") -and
+    ($backgroundJs -match "matches:\s*\['\*://\*/result\.html\*'\]") -and
+    ($backgroundJs -match "js:\s*\['settings\.js',\s*'decvin\.js'\]") -and
+    ($backgroundJs -match 'registerContentScripts') -and
+    ($backgroundJs -match 'unregisterContentScripts') -and
+    ($backgroundJs -match 'permissions\.onAdded') -and
+    ($backgroundJs -match 'permissions\.onRemoved')
+  )
+  Check 'croxy: decvin.js verifies croxy marker + dec.vin base' (
+    ($decvinSrc -match 'hasCroxyMarker') -and
+    ($decvinSrc -match '__cpo=') -and
+    ($decvinSrc -match 'proxiedBaseHost') -and
+    ($decvinSrc -match 'if \(!pageSupported\(\)\) return;')
+  )
   if (Test-Path $settingsJsPath) {
     $js = [System.IO.File]::ReadAllText($settingsJsPath, $utf8)
     $missing = @($keys | Where-Object { $js -notmatch ('"' + [regex]::Escape($_) + '"') })
@@ -217,6 +244,7 @@ if ($settings) {
   Check 'settings: no feature key is duplicated across tabs' ($dupTabKeys.Count -eq 0) ($dupTabKeys -join ', ')
   Check 'settings: realoem and dec.vin tabs declared' (($tabIds -contains 'realoem') -and ($tabIds -contains 'decvin'))
   Check 'settings: report action lives in realoem tab' ($tabActions -contains 'report')
+  Check 'settings: croxy action lives in decvin tab' ($tabActions -contains 'croxy')
   Check 'settings: options page has tabs containers' (($optionsHtml -match 'id="tabs"') -and ($optionsHtml -match 'id="panels"'))
   Check 'settings: options header shows only version' (
     ($optionsHtml -match '<span id="ver"></span>') -and
@@ -329,6 +357,11 @@ if (-not $optionsJs) {
 }
 Check 'report: realoem tab action declared' ($tabActions -contains 'report')
 Check 'report: options script handles report' (($optionsJs -match 'roe:report') -and ($optionsJs -match 'runAdReport'))
+Check 'croxy: options script handles permission action' (
+  ($optionsJs -match 'permissions\.request') -and
+  ($optionsJs -match 'permissions\.remove') -and
+  ($optionsJs -match 'croxy:\s*toggleCroxy')
+)
 
 # --- release plumbing ---------------------------------------------------------
 Check 'release: update_url points to the repository' (
@@ -353,6 +386,9 @@ if (Test-Path $zipPath) {
   foreach ($script in @($manifest.content_scripts)) {
     foreach ($file in @($script.js)) { if ($file) { $expected.Add(($file -replace '\\', '/')) } }
     foreach ($file in @($script.css)) { if ($file) { $expected.Add(($file -replace '\\', '/')) } }
+  }
+  if ($manifest.background -and $manifest.background.service_worker) {
+    $expected.Add($manifest.background.service_worker)
   }
   if ($manifest.action -and $manifest.action.default_popup) {
     $expected.Add($manifest.action.default_popup)

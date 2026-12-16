@@ -131,3 +131,18 @@ body.options .tab-panel .section:first-child {
 body.options .tab-panel .report {
   margin-top: 14px;
 }
+
+body.options .tab-panel .action {
+  margin-top: 14px;
+}
+
+body.options .tab-panel .action .report {
+  margin-top: 0;
+}
+
+body.options .tab-panel .action-hint {
+  margin: 6px 2px 0;
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--muted);
+}

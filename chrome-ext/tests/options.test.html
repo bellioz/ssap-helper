@@ -16,6 +16,8 @@
   window.__copied = '';
   window.__changes = [];
   window.__onChanged = [];
+  window.__perm = { granted: false, allow: true, requests: [], removes: [] };
+  window.__permListeners = { added: [], removed: [] };
   window.chrome = {
     runtime: {
       getManifest: function () { return { version: 'test' }; },
@@ -45,6 +47,22 @@
         setTimeout(function () { cb({ text: 'report-demo' }); }, 0);
       },
       create: function () {}
+    },
+    permissions: {
+      contains: function (query, cb) { setTimeout(function () { cb(window.__perm.granted); }, 0); },
+      request: function (query, cb) {
+        window.__perm.requests.push(query);
+        var ok = window.__perm.allow;
+        window.__perm.granted = ok;
+        setTimeout(function () { cb(ok); }, 0);
+      },
+      remove: function (query, cb) {
+        window.__perm.removes.push(query);
+        window.__perm.granted = false;
+        setTimeout(function () { cb(true); }, 0);
+      },
+      onAdded: { addListener: function (fn) { window.__permListeners.added.push(fn); } },
+      onRemoved: { addListener: function (fn) { window.__permListeners.removed.push(fn); } }
     }
   };
   try {
@@ -110,6 +128,9 @@
     check('decvin rows inside decvin panel', !!q('#panel-decvin #decvin_search') && !!q('#panel-decvin #decvin_clean') && !q('#panel-realoem #decvin_search'));
     check('report action inside realoem panel', !!q('#panel-realoem #report') && q('#panel-realoem #report').textContent.indexOf('отчёт') !== -1);
     check('no report in decvin panel', !q('#panel-decvin #report'));
+    check('croxy action inside decvin panel', !!q('#panel-decvin [data-action="croxy"]') && !q('#panel-realoem [data-action="croxy"]'));
+    check('croxy action hint rendered', !!q('#panel-decvin .action-hint'));
+    check('croxy action starts off', q('#croxy').getAttribute('aria-pressed') === 'false' && q('#croxy').textContent === 'Включить работу через croxy.org');
 
     q('#tab-decvin').click();
     check('second tab selected', q('#tab-decvin').classList.contains('is-active') && q('#tab-decvin').getAttribute('aria-selected') === 'true');
@@ -168,6 +189,37 @@
     });
     await sleep(80);
     check('external theme change back applied', document.documentElement.getAttribute('data-theme') === 'light' && q('#theme').checked === false);
+
+    var croxy = q('[data-action="croxy"]');
+    croxy.click();
+    await sleep(40);
+    check('croxy requests all-sites permission', window.__perm.requests.length === 1 && window.__perm.requests[0].origins.indexOf('*://*/*') !== -1);
+    check('croxy enables after grant', window.__perm.granted === true && croxy.classList.contains('is-on') && croxy.getAttribute('aria-pressed') === 'true');
+    check('croxy label switches to off', croxy.textContent === 'Выключить работу через croxy.org');
+    check('croxy enabled hint', q('#hint').textContent === 'Работа через croxy.org включена');
+
+    croxy.click();
+    await sleep(40);
+    check('croxy removes permission on disable', window.__perm.removes.length === 1 && window.__perm.removes[0].origins.indexOf('*://*/*') !== -1);
+    check('croxy disables after remove', window.__perm.granted === false && !croxy.classList.contains('is-on') && croxy.getAttribute('aria-pressed') === 'false');
+    check('croxy label back to on', croxy.textContent === 'Включить работу через croxy.org');
+    check('croxy disabled hint', q('#hint').textContent === 'Работа через croxy.org отключена');
+
+    window.__perm.allow = false;
+    croxy.click();
+    await sleep(40);
+    check('croxy stays off when denied', window.__perm.granted === false && !croxy.classList.contains('is-on') && croxy.textContent === 'Включить работу через croxy.org');
+    check('croxy denied hint', q('#hint').textContent === 'Разрешение не выдано');
+    window.__perm.allow = true;
+
+    window.__perm.granted = true;
+    window.__permListeners.added.forEach(function (fn) { fn(); });
+    await sleep(40);
+    check('croxy external grant updates button', croxy.classList.contains('is-on') && croxy.textContent === 'Выключить работу через croxy.org');
+    window.__perm.granted = false;
+    window.__permListeners.removed.forEach(function (fn) { fn(); });
+    await sleep(40);
+    check('croxy external revoke updates button', !croxy.classList.contains('is-on') && croxy.textContent === 'Включить работу через croxy.org');
 
     var failed = results.filter(function (r) { return r.indexOf('FAIL') === 0; }).length;
     var pre = document.createElement('pre');

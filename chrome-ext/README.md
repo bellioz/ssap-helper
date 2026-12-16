@@ -1,7 +1,8 @@
 # SSAP Helper — расширение для Chrome
 
 Расширение Manifest V3 для realoem.com и dec.vin: улучшения каталога, блокировка
-рекламы, минималистичный режим и поиск по опциям на dec.vin.
+рекламы, минималистичный режим и поиск по опциям на dec.vin (в том числе на
+dec.vin, открытом через прокси croxy.org).
 
 ```
 chrome-ext/
@@ -11,6 +12,7 @@ chrome-ext/
   ads.js                 реклама: слоты, плейсхолдеры, поздние вставки
   gate.js                настройки -> CSS + атрибуты data-roe-*
   decvin.js              поиск по опциям на dec.vin (изолированный мир)
+  background.js          service worker: регистрация скрипта для croxy.org
   settings.json          схема настроек и список функций каталога (источник)
   settings.js            сгенерированная копия для gate.js, popup.js и options.js
   styles.js              текст CSS для gate.js (генерируется)
@@ -58,9 +60,12 @@ powershell -ExecutionPolicy Bypass -File tests\run.ps1
 вкладками по сайтам (`tests/options.test.html`: вкладки `realoem.com` /
 `dec.vin`, переключение кликом и стрелками, все переключатели, подсказки,
 блокировка при мастере off, отчёт в своей вкладке, переключение и синхронизация
-тёмной темы), согласованность
+тёмной темы, кнопка croxy.org: запрос/отзыв разрешения, отказ, внешнее
+изменение), согласованность
 `settings.json` ↔ `manifest.json` ↔ `popup.html` ↔ `options.html` ↔
-`content.js` и состав ZIP. При ошибке скрипт возвращает ненулевой код.
+`content.js`, наличие `background.js`, правила регистрации `decvin-proxy`
+и проверки `pageSupported()` в `decvin.js`, а также состав ZIP. При ошибке
+скрипт возвращает ненулевой код.
 Те же тесты запускает GitHub Actions (`.github/workflows/tests.yml`) на
 `windows-latest`.
 
@@ -112,8 +117,8 @@ powershell -ExecutionPolicy Bypass -File pack.ps1 -Crx   # zip + crx
   (группировка по рынку, коды опций без ссылок, копирование
   «For vehicles with», подсветка Yes / No) и кнопка «Скопировать отчёт о
   рекламе»;
-- **dec.vin** — «Поиск по опциям» и «Скрыть промо-блоки» (BMW / MINI service
-  history и EpicVIN).
+- **dec.vin** — «Поиск по опциям», «Скрыть промо-блоки» (BMW / MINI service
+  history и EpicVIN) и кнопка «Включить работу через croxy.org».
 
 Мастер-переключатель «Включено» общий и остаётся над вкладками. В шапке
 страницы настроек есть переключатель **«Тёмная тема»**: тема применяется и к
@@ -125,7 +130,8 @@ powershell -ExecutionPolicy Bypass -File pack.ps1 -Crx   # zip + crx
 
 Вкладки и строки строятся из `settings.json`: `tabs[]` → `sections[]` →
 `rows[]` (`key`, `title`, `hint`), плюс необязательные `changeHint` и
-`actions[]` (например, `report` на вкладке `realoem.com`). Чтобы добавить
+`actions[]` (например, `report` на вкладке `realoem.com`; у действий могут быть
+`label`, `labelOn` и `hint`). Чтобы добавить
 новую площадку, достаточно завести её ключи в `defaults` и описать вкладку
 в `tabs` — вёрстка и `options.js` не меняются, а `build.ps1` проверит, что
 каждый ключ (кроме `master`) занят ровно в одной вкладке.
@@ -186,6 +192,34 @@ padding 0.75rem 1rem), моно-подпись в верхнем регистр�
 Мастер-переключатель гасит обе функции. Выключение «Поиск по опциям» удаляет
 панель, скрытые классы `.roe-dv-hidden` и `<style id="roe-dv-style">`;
 выключение «Скрыть промо-блоки» убирает `<style id="roe-dv-clean">`.
+
+### Работа через croxy.org
+
+CroxyProxy открывает dec.vin не под доменом `dec.vin` и не под `croxy.org`, а
+с одного из своих IP-адресов: `https://<ip>/result.html?vins=…&__cpo=…`.
+Поэтому обычный `matches` для `*.dec.vin` на такой странице не срабатывает.
+Чтобы не просить доступ ко всем сайтам при установке, в манифесте разрешение
+необязательное: `optional_host_permissions: ["*://*/*"]`, а в `permissions`
+добавлен только `scripting`.
+
+- **«Включить работу через croxy.org»** на вкладке dec.vin запрашивает это
+  разрешение через `chrome.permissions.request()` (Chrome покажет диалог
+  «доступ ко всем сайтам» — это неизбежно, потому что IP-адреса серверов
+  Croxy меняются). Повторное нажатие отключает и отзывает разрешение.
+- `background.js` (service worker) следит за разрешением (`permissions.onAdded`
+  / `onRemoved`, `runtime.onInstalled` / `onStartup`) и регистрирует через
+  `chrome.scripting.registerContentScripts()` динамический content script
+  `decvin-proxy`: `matches: ["*://*/result.html*"]`, `js: ["settings.js",
+  "decvin.js"]`, `runAt: "document_end"`. При отзыве разрешения скрипт
+  снимается.
+- `decvin.js` перед работой проверяет `pageSupported()`: либо это сам
+  `dec.vin`, либо страница с признаками Croxy (`html[__cpp]`, `__cpgenerated`,
+  `__cpo=` в адресе) и `<base href>` на `dec.vin`. На чужих страницах с путём
+  `/result.html` скрипт сразу выходит, ничего не трогая.
+- На странице Croxy скрипт работает так же, как на родном dec.vin: панель
+  поиска, подсветка совпадений, скрытие промо-блоков, мастер-переключатель.
+  Выбор «включено/выключено» хранится в самом разрешении браузера, то есть
+  действует на конкретном устройстве/профиле.
 
 ## Блокировка рекламы
 
@@ -332,3 +366,8 @@ CSS и `ads.js` остаются косметикой: они убирают у�
   `.eq-group`, `.eq-kind`, `#contentBottom`); при редизайне сайта селекторы
   нужно обновить. Поиск фильтрует только список оборудования, таблицы
   Identification и Paint & interior не затрагиваются.
+- Работа через croxy.org требует выданного разрешения «читать и изменять все
+  данные на всех сайтах» (Chrome не умеет выдавать доступ по диапазонам IP) и
+  рассчитана на текущие признаки прокси: IP-адрес в адресе, `base` на dec.vin,
+  `__cpp` / `__cpo`. Если Croxy сменит схему проксирования, понадобится правка
+  `background.js` или `pageSupported()`.

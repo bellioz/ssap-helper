@@ -74,6 +74,10 @@ foreach ($script in @($manifest.content_scripts)) {
   foreach ($file in @($script.css)) { Add-RuntimeFile $file }
 }
 
+if ($manifest.background -and $manifest.background.service_worker) {
+  Add-RuntimeFile $manifest.background.service_worker
+}
+
 if ($manifest.action -and $manifest.action.default_popup) {
   Add-HtmlAssets $manifest.action.default_popup
 }

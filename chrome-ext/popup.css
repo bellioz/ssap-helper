@@ -233,6 +233,18 @@ body {
   cursor: default;
 }
 
+.report.is-on {
+  background: var(--settings-bg);
+  border-color: var(--settings-border);
+  color: var(--settings-ink);
+  font-weight: 600;
+}
+
+.report.is-on:hover {
+  background: var(--settings-bg-hover);
+  border-color: var(--settings-border-hover);
+}
+
 /* Switch */
 .switch {
   appearance: none;

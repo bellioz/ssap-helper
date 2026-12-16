@@ -99,6 +99,16 @@ For vehicles with "Adaptive Headlights (S524)" and "LED light elements (S5AK)" o
 он убирает «BMW / MINI manufacturer service history» (`#mileagePromo`) и
 «EpicVIN VEHICLE HISTORY» (`#epicvinPromo`) и применяется на лету.
 
+Если dec.vin открыт через прокси **croxy.org** (`CroxyProxy`), страница
+приходит с чужого IP-адреса (`https://<ip>/result.html?...&__cpo=...`), и
+обычное правило `*.dec.vin` не срабатывает. На вкладке dec.vin есть кнопка
+**«Включить работу через croxy.org»**: она запрашивает необязательный доступ
+ко всем сайтам (IP серверов Croxy меняются, иначе Chrome не даёт), после чего
+service worker регистрирует динамический content script на `/result.html*`.
+`decvin.js` срабатывает только там, где есть признаки Croxy и `<base href>`
+ведёт на dec.vin, так что поиск и скрытие промо-блоков работают на прокси так
+же, как на самом сайте. Повторное нажатие отзывает доступ.
+
 ## Установка
 
 1. Открыть `chrome://extensions/`.
@@ -143,6 +153,8 @@ ZIP/CRX тем же ключом → `updates.xml` → GitHub Release в это�
 - **Поиск по опциям** — поле поиска на странице результата dec.vin;
 - **Скрыть промо-блоки** — убирает BMW / MINI service history и EpicVIN на
   dec.vin;
+- **Включить работу через croxy.org** — поиск и скрытие промо-блоков на
+  dec.vin, открытом через этот прокси (запрашивает доступ ко всем сайтам);
 - **Скопировать отчёт о рекламе**.
 
 В шапке страницы настроек есть переключатель **«Тёмная тема»** — он меняет
@@ -176,8 +188,10 @@ powershell -ExecutionPolicy Bypass -File chrome-ext/tests/run.ps1
 Проверяется тестовая страница контент-скрипта, переключатели (CSS и `ads.js`,
 восстановление скрытого), флаги каталога на `showparts`/`partxref`,
 согласованность `settings.json` ↔ `manifest.json` ↔ `popup.html` ↔
-`options.html` ↔ `content.js`, правила `declarativeNetRequest` и состав ZIP.
-При ошибке скрипт возвращает ненулевой код.
+`options.html` ↔ `content.js`, кнопка croxy.org (запрос и отзыв разрешения,
+отказ, внешнее изменение), регистрация `decvin-proxy` в `background.js`,
+проверка `pageSupported()` в `decvin.js`, правила `declarativeNetRequest` и
+состав ZIP. При ошибке скрипт возвращает ненулевой код.
 
 Те же тесты запускает GitHub Actions (`.github/workflows/tests.yml`) на
 `windows-latest` при push и pull request.
@@ -206,6 +220,8 @@ chrome-ext/
   manifest.json          манифест MV3
   ads.js                 сетевая/косметическая реклама
   gate.js                настройки, CSS и отчёт о рекламе
+  decvin.js              поиск по опциям и промо-блоки на dec.vin / croxy.org
+  background.js          service worker: регистрация скрипта для croxy.org
   settings.json          схема настроек
   settings.js            сгенерированная копия для gate/popup/options
   styles.js              CSS-текст для gate.js

@@ -5,6 +5,12 @@
  * available directly, so both features are switched on and off on a live
  * page without data-roe-* attributes.
  *
+ * CroxyProxy (croxy.org) serves the proxied dec.vin page from its own rotating
+ * IPs and adds <base __cpgenerated href="https://dec.vin/...">. The optional
+ * background-registered content script matches /result.html* on any host, so
+ * pageSupported() lets dec.vin and Croxy-dec.vin pages through and ignores
+ * every other page.
+ *
  * Search: dec.vin renders the result page after fetch('/api/vehicle/<VIN>')
  * and replaces #contentBottom on every re-render, so a MutationObserver
  * attaches the panel whenever option rows appear and the query survives
@@ -23,6 +29,46 @@
     console.error('[SSAP Helper] settings.js is missing');
     return;
   }
+
+  function isDecvinHost(host) {
+    return host === 'dec.vin' || /\.dec\.vin$/i.test(host);
+  }
+
+  function proxiedBaseHost() {
+    var bases = document.querySelectorAll('base[href]');
+    for (var i = 0; i < bases.length; i++) {
+      try {
+        var host = new URL(bases[i].getAttribute('href'), location.href).hostname;
+        if (isDecvinHost(host.toLowerCase())) return host;
+      } catch (e) { /* skip malformed base */ }
+    }
+    return '';
+  }
+
+  // Croxy stamps proxied pages with __cpp/__cpgenerated attributes and keeps
+  // __cpo=<base64 origin> in the query; the base tag points back to dec.vin.
+  function hasCroxyMarker() {
+    return document.documentElement.hasAttribute('__cpp') ||
+      document.body && document.body.hasAttribute('__cpp') ||
+      /[?&]__cpo=/.test(location.search) ||
+      !!document.querySelector('[__cpgenerated]');
+  }
+
+  function isProxyPage() {
+    if (location.protocol !== 'http:' && location.protocol !== 'https:') return false;
+    if (isDecvinHost((location.hostname || '').toLowerCase())) return false;
+    return hasCroxyMarker() && !!proxiedBaseHost();
+  }
+
+  // The dynamic croxy content script runs on every /result.html* host, so
+  // bail out unless this is dec.vin itself or a Croxy page for dec.vin.
+  // file:// is allowed for the test fixtures.
+  function pageSupported() {
+    if (location.protocol !== 'http:' && location.protocol !== 'https:') return true;
+    return isDecvinHost((location.hostname || '').toLowerCase()) || isProxyPage();
+  }
+
+  if (!pageSupported()) return;
 
   var DEFAULTS = SETTINGS.defaults;
   var FEATURE_SEARCH = 'decvin_search';
@@ -460,6 +506,7 @@
     setClean: setClean,
     isEnabled: function () { return enabled; },
     isCleanEnabled: function () { return cleanEnabled; },
+    isProxyPage: isProxyPage,
     query: function () { return query; }
   };
 
