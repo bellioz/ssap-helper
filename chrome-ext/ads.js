@@ -97,6 +97,8 @@
   }
 
   function collapse(el) {
+    if (!el || hiddenSet.has(el)) return;
+
     var best = el;
     var node = el;
 
@@ -104,6 +106,8 @@
     for (var i = 0; i < 5; i++) {
       var parent = node.parentElement;
       if (!parent || parent === document.body || parent === document.documentElement) break;
+      // Already hidden as a whole by an earlier sweep: nothing left to do.
+      if (hiddenSet.has(parent)) return;
       if (!hasVisibleContent(parent)) {
         best = parent;
         node = parent;
@@ -119,28 +123,34 @@
     var scope = root && root.querySelectorAll ? root : document;
     var nodes = scope.querySelectorAll(AD_SELECTOR);
     for (var i = 0; i < nodes.length; i++) {
-      collapse(nodes[i]);
+      if (!hiddenSet.has(nodes[i])) collapse(nodes[i]);
     }
   }
 
   function sweepPlaceholders() {
     if (!AD_SIZE) return;
     var nodes = document.querySelectorAll('div,section,aside,iframe');
+    var found = [];
     for (var i = 0; i < nodes.length; i++) {
       var el = nodes[i];
       if (el === document.body || el === document.documentElement) continue;
+      if (hiddenSet.has(el)) continue;
+      // Cheap DOM checks first: layout reads are the expensive part.
+      if ((el.textContent || '').replace(/\s+/g, '') !== '') continue;
+      if (el.querySelector('img,video,canvas,table,form,a,ul,ol')) continue;
 
       var rect = el.getBoundingClientRect();
       if (!rect.width || !rect.height) continue;
       if (!AD_SIZE.matches(rect.width, rect.height)) continue;
-      if ((el.textContent || '').replace(/\s+/g, '') !== '') continue;
-      if (el.querySelector('img,video,canvas,table,form,a,ul,ol')) continue;
 
-      hide(el);
+      found.push(el);
     }
+    for (var j = 0; j < found.length; j++) hide(found[j]);
   }
 
   var scheduled = false;
+  var lastPlaceholderSweep = 0;
+
   function schedule() {
     if (!started || scheduled) return;
     scheduled = true;
@@ -148,7 +158,11 @@
       scheduled = false;
       if (!started) return;
       sweepAds(document);
-      sweepPlaceholders();
+      var now = Date.now();
+      if (now - lastPlaceholderSweep >= 500) {
+        lastPlaceholderSweep = now;
+        sweepPlaceholders();
+      }
     });
   }
 
@@ -157,6 +171,9 @@
     started = true;
     sweepAds(document);
     sweepPlaceholders();
+    // Allow the first mutation-driven sweep right away: start() may run
+    // before the body is parsed, when the initial sweep had nothing to see.
+    lastPlaceholderSweep = 0;
 
     observer = new MutationObserver(schedule);
     observer.observe(document.documentElement, {
@@ -170,7 +187,10 @@
     var ticks = 0;
     timer = setInterval(function () {
       sweepAds(document);
-      if (++ticks % 3 === 0) sweepPlaceholders();
+      if (++ticks % 3 === 0) {
+        sweepPlaceholders();
+        lastPlaceholderSweep = Date.now();
+      }
       if (ticks >= 40) {
         clearInterval(timer);
         timer = null;
