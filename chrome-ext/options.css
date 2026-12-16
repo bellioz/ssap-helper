@@ -63,39 +63,48 @@ body.options .report {
   font-size: 13px;
 }
 
-/* Вкладки по сайтам: realoem.com, dec.vin и будущие. */
+/* Вкладки по сайтам: заметный сегментированный переключатель. */
 body.options .tabs {
-  display: flex;
+  display: inline-flex;
   flex-wrap: wrap;
   gap: 4px;
-  margin: 12px 2px 0;
-  border-bottom: 1px solid var(--line);
+  max-width: calc(100% - 4px);
+  margin: 14px 2px 6px;
+  padding: 4px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--tabs-bg);
 }
 
 body.options .tab {
   appearance: none;
-  margin: 0 0 -1px;
-  padding: 8px 14px;
+  margin: 0;
+  padding: 8px 18px;
   border: 1px solid transparent;
-  border-bottom: 0;
-  border-radius: 8px 8px 0 0;
+  border-radius: 7px;
   background: transparent;
   color: var(--muted);
   font: inherit;
   font-size: 13px;
-  font-weight: 600;
+  font-weight: 700;
   cursor: pointer;
 }
 
 body.options .tab:hover {
   color: var(--ink);
-  background: var(--surface-2);
+  background: var(--tabs-hover);
 }
 
 body.options .tab.is-active {
-  color: var(--ink);
-  background: var(--surface);
-  border-color: var(--line);
+  color: var(--tab-active-ink);
+  background: var(--tab-active-bg);
+  border-color: transparent;
+  box-shadow: var(--tab-active-shadow);
+}
+
+body.options .tab.is-active:hover {
+  color: var(--tab-active-ink);
+  background: var(--tab-active-bg);
 }
 
 body.options .tab:focus-visible {
