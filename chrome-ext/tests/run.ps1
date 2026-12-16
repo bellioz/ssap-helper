@@ -160,6 +160,16 @@ if ($settings) {
     ($jsOrder.IndexOf('settings.js') -lt $jsOrder.IndexOf('gate.js'))
   )
 
+  $adsEntry = @($manifest.content_scripts | Where-Object { @($_.js) -contains 'ads.js' })[0]
+  $adsOrder = if ($adsEntry) { @($adsEntry.js) } else { @() }
+  Check 'ads: manifest loads ad-sizes.js before gate.js and ads.js' (
+    ($jsOrder -contains 'ad-sizes.js') -and
+    ($jsOrder.IndexOf('ad-sizes.js') -lt $jsOrder.IndexOf('gate.js')) -and
+    ($adsOrder -contains 'ad-sizes.js') -and
+    ($adsOrder.IndexOf('ad-sizes.js') -lt $adsOrder.IndexOf('ads.js')) -and
+    (Test-Path (Join-Path $root 'ad-sizes.js'))
+  )
+
   $decvinEntry = @($manifest.content_scripts | Where-Object { @($_.js) -contains 'decvin.js' })[0]
   $decvinMatches = if ($decvinEntry) { @($decvinEntry.matches) -join ' ' } else { '' }
   $decvinJs = if ($decvinEntry) { @($decvinEntry.js) } else { @() }

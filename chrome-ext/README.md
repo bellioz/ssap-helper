@@ -12,6 +12,7 @@ chrome-ext/
   content.js             сгенерирован из src/content.js + гейт
   ads.js                 реклама: слоты, плейсхолдеры, поздние вставки
   gate.js                настройки -> CSS + атрибуты data-roe-*
+  ad-sizes.js            общий список рекламных размеров для gate.js и ads.js
   decvin.js              поиск по опциям на dec.vin (изолированный мир)
   background.js          service worker: регистрация скрипта для web-proxy
   settings.json          схема настроек и список функций каталога (источник)

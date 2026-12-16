@@ -38,13 +38,13 @@
   "content_scripts": [
     {
       "matches": ["*://*.realoem.com/*"],
-      "js": ["settings.js", "styles.js", "gate.js"],
+      "js": ["settings.js", "styles.js", "ad-sizes.js", "gate.js"],
       "run_at": "document_start",
       "all_frames": true
     },
     {
       "matches": ["*://*.realoem.com/*"],
-      "js": ["ads.js"],
+      "js": ["ad-sizes.js", "ads.js"],
       "run_at": "document_start",
       "all_frames": true,
       "world": "MAIN"

@@ -95,18 +95,8 @@
 
   /* ───────────────────────── ad report for the popup ───────────────────────── */
 
-  var AD_SIZES = [
-    [300, 250], [300, 600], [336, 280], [728, 90],
-    [970, 90], [970, 250], [320, 100], [320, 50], [160, 600]
-  ];
-
-  function matchesAdSize(width, height) {
-    for (var i = 0; i < AD_SIZES.length; i++) {
-      if (Math.abs(width - AD_SIZES[i][0]) <= 8 &&
-          Math.abs(height - AD_SIZES[i][1]) <= 8) return true;
-    }
-    return false;
-  }
+  var AD_SIZE = self.__RO_AD_SIZE;
+  if (!AD_SIZE) console.error('[SSAP Helper] ad-sizes.js is missing');
 
   function describe(el) {
     var rect = el.getBoundingClientRect();
@@ -148,7 +138,7 @@
 
       var src = el.tagName === 'IFRAME' ? (el.getAttribute('src') || '') : '';
       var adSrc = /doubleclick|googlesyndication|adthrive|rapt-i-/i.test(src);
-      if (!matchesAdSize(rect.width, rect.height) && !adSrc) continue;
+      if (!(AD_SIZE && AD_SIZE.matches(rect.width, rect.height)) && !adSrc) continue;
 
       var nested = false;
       for (var j = 0; j < listed.length; j++) {

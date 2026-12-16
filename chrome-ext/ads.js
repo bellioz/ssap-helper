@@ -50,11 +50,8 @@
   // Ad slots often carry a visible "Advertisement" label inside the wrapper.
   var LABEL_RE = /^(advertisement|advert|ad|ads|sponsored|реклама|реклама\.?)$/i;
 
-  // Standard IAB / ad-network slot sizes.
-  var AD_SIZES = [
-    [300, 250], [300, 600], [336, 280], [728, 90],
-    [970, 90], [970, 250], [320, 100], [320, 50], [160, 600]
-  ];
+  var AD_SIZE = self.__RO_AD_SIZE;
+  if (!AD_SIZE) console.error('[SSAP Helper] ad-sizes.js is missing');
 
   var started = false;
   var observer = null;
@@ -126,15 +123,8 @@
     }
   }
 
-  function matchesAdSize(width, height) {
-    for (var i = 0; i < AD_SIZES.length; i++) {
-      if (Math.abs(width - AD_SIZES[i][0]) <= 8 &&
-          Math.abs(height - AD_SIZES[i][1]) <= 8) return true;
-    }
-    return false;
-  }
-
   function sweepPlaceholders() {
+    if (!AD_SIZE) return;
     var nodes = document.querySelectorAll('div,section,aside,iframe');
     for (var i = 0; i < nodes.length; i++) {
       var el = nodes[i];
@@ -142,7 +132,7 @@
 
       var rect = el.getBoundingClientRect();
       if (!rect.width || !rect.height) continue;
-      if (!matchesAdSize(rect.width, rect.height)) continue;
+      if (!AD_SIZE.matches(rect.width, rect.height)) continue;
       if ((el.textContent || '').replace(/\s+/g, '') !== '') continue;
       if (el.querySelector('img,video,canvas,table,form,a,ul,ol')) continue;
 
