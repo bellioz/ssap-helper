@@ -206,43 +206,48 @@
     return { code: code, name: name || (row.textContent || '').trim() };
   }
 
+  // dec.vin replaces the option rows on every render, so a WeakMap keyed by
+  // the row element stays fresh automatically; relevant mutations clear it
+  // for the rare case of in-place edits.
+  var rowInfoCache = new WeakMap();
+
+  function cachedRowInfo(row) {
+    var info = rowInfoCache.get(row);
+    if (info) return info;
+    var raw = rowInfo(row);
+    info = {
+      code: normalizeOptionText(raw.code),
+      name: normalizeOptionText(raw.name)
+    };
+    rowInfoCache.set(row, info);
+    return info;
+  }
+
   function collectRows() {
     var nodes = document.querySelectorAll('.eq-row');
     var list = [];
     for (var i = 0; i < nodes.length; i++) {
       var row = nodes[i];
       if (row.classList.contains('eq-head')) continue;
-      var info = rowInfo(row);
-      list.push({
-        row: row,
-        code: normalizeOptionText(info.code),
-        name: normalizeOptionText(info.name)
-      });
+      var info = cachedRowInfo(row);
+      list.push({ row: row, code: info.code, name: info.name });
     }
     return list;
   }
 
-  function hasOptionRows() {
+  function firstOptionRow() {
     var rows = document.querySelectorAll('.eq-row');
     for (var i = 0; i < rows.length; i++) {
-      if (!rows[i].classList.contains('eq-head')) return true;
+      if (!rows[i].classList.contains('eq-head')) return rows[i];
     }
-    return false;
+    return null;
   }
 
   function findHost() {
-    if (!hasOptionRows()) return null;
+    var first = firstOptionRow();
+    if (!first) return null;
     var bottom = document.getElementById('contentBottom');
     if (bottom && bottom.querySelector('.eq-row')) return bottom;
-    var rows = document.querySelectorAll('.eq-row');
-    var first = null;
-    for (var i = 0; i < rows.length; i++) {
-      if (!rows[i].classList.contains('eq-head')) {
-        first = rows[i];
-        break;
-      }
-    }
-    if (!first) return null;
     return first.closest('.eq-kind') || first.closest('.section') || first.parentElement;
   }
 
@@ -430,6 +435,7 @@
         }
       }
       if (!relevant) return;
+      rowInfoCache = new WeakMap();
       attach();
       // Собственные правки панели не должны запускать наблюдатель заново.
       if (observer) observer.takeRecords();
@@ -469,6 +475,7 @@
     countNode = null;
     emptyNode = null;
     query = '';
+    rowInfoCache = new WeakMap();
     var hidden = document.querySelectorAll('.' + HIDDEN_CLASS);
     for (var i = 0; i < hidden.length; i++) hidden[i].classList.remove(HIDDEN_CLASS);
     var best = document.querySelectorAll('.' + BEST_CLASS);
