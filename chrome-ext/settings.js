@@ -7,7 +7,8 @@ self.__ROE_SETTINGS = {
     "delink": true,
     "copy": true,
     "highlight": true,
-    "decvin_search": true
+    "decvin_search": true,
+    "decvin_clean": true
   },
   "catalog": ["xref", "delink", "copy", "highlight"],
   "cssKey": "clean",
@@ -71,6 +72,11 @@ self.__ROE_SETTINGS = {
               "key": "decvin_search",
               "title": "Поиск по опциям",
               "hint": "Поле поиска в списке оборудования на dec.vin"
+            },
+            {
+              "key": "decvin_clean",
+              "title": "Скрыть промо-блоки",
+              "hint": "BMW / MINI service history и EpicVIN на dec.vin"
             }
           ]
         }

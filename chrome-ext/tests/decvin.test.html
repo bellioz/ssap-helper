@@ -13,7 +13,7 @@
 <script>
   window.__settings = {
     master: true, clean: true, xref: true, delink: true, copy: true, highlight: true,
-    decvin_search: true
+    decvin_search: true, decvin_clean: true
   };
   window.chrome = {
     storage: {
@@ -33,6 +33,8 @@
 <script src="../decvin.js"></script>
 </head>
 <body>
+<div id="mileagePromo"><div class="promo"><div class="promo-title">BMW / MINI manufacturer service history</div></div></div>
+<div id="epicvinPromo"><section class="epicvin-card"><h3>EPICVIN VEHICLE HISTORY</h3></section></div>
 <div id="contentBottom">
   <div class="section">
     <div class="eq-kind">
@@ -117,6 +119,10 @@
   function bestCount() {
     return document.querySelectorAll('.roe-dv-best').length;
   }
+  function isHiddenEl(id) {
+    var el = document.getElementById(id);
+    return !!el && getComputedStyle(el).display === 'none';
+  }
   function applySettings(patch) {
     for (var k in patch) window.__settings[k] = patch[k];
     window.__onChanged([{ name: 'settings' }], 'sync');
@@ -133,6 +139,8 @@
     check('native label rendered', !!label && label.textContent === 'Поиск по опциям');
     check('native field wrapper', !!document.querySelector('.roe-dv-panel .roe-dv-field .roe-dv-input'));
     check('no best highlight initially', bestCount() === 0);
+    check('promo cleanup style injected', !!document.getElementById('roe-dv-clean'));
+    check('promo blocks hidden initially', isHiddenEl('mileagePromo') && isHiddenEl('epicvinPromo'));
     check('count initial 5 of 5', panelCount() === 'Показано: 5 из 5');
     check('all 5 rows visible', visibleOptionRows().length === 5);
     check('empty hidden initially', !!panelEmpty() && panelEmpty().hidden === true);
@@ -205,6 +213,15 @@
     check('compare clear -> count 2 of 2', panelCount() === 'Показано: 2 из 2');
     check('compare clear -> highlights removed', bestCount() === 0);
 
+    applySettings({ decvin_clean: false });
+    await sleep(120);
+    check('promo cleanup off -> blocks visible', !isHiddenEl('mileagePromo') && !isHiddenEl('epicvinPromo'));
+    check('promo cleanup off -> style removed', !document.getElementById('roe-dv-clean'));
+    check('promo cleanup off -> search still active', !!panelInput());
+    applySettings({ decvin_clean: true });
+    await sleep(120);
+    check('promo blocks hidden again', isHiddenEl('mileagePromo') && isHiddenEl('epicvinPromo'));
+
     applySettings({ decvin_search: false });
     await sleep(150);
     check('disabled -> panel removed', !document.querySelector('.roe-dv-panel'));
@@ -212,16 +229,19 @@
     check('disabled -> no hidden elements left', document.querySelectorAll('.roe-dv-hidden').length === 0);
     check('disabled -> no highlights left', bestCount() === 0);
     check('disabled -> rows visible', visibleOptionRows().length === 2);
+    check('search off -> promos still hidden', isHiddenEl('mileagePromo') && isHiddenEl('epicvinPromo'));
 
     applySettings({ decvin_search: true, master: false });
     await sleep(150);
     check('master off -> still disabled', !document.querySelector('.roe-dv-panel'));
+    check('master off -> promo cleanup off', !isHiddenEl('mileagePromo') && !isHiddenEl('epicvinPromo') && !document.getElementById('roe-dv-clean'));
 
     applySettings({ decvin_search: true, master: true });
     await sleep(150);
     check('enabled again -> panel attached', !!panelInput());
     check('enabled again -> count 2 of 2', panelCount() === 'Показано: 2 из 2');
     check('enabled again -> input empty', panelInput().value === '');
+    check('enabled again -> promos hidden', isHiddenEl('mileagePromo') && isHiddenEl('epicvinPromo'));
 
     var failed = results.filter(function (r) { return r.indexOf('FAIL') === 0; }).length;
     var pre = document.getElementById('out');

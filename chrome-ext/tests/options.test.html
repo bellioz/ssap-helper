@@ -11,7 +11,7 @@
 <script>
   window.__settings = {
     master: true, clean: true, xref: true, delink: true, copy: true,
-    highlight: true, decvin_search: true
+    highlight: true, decvin_search: true, decvin_clean: true
   };
   window.__copied = '';
   window.__changes = [];
@@ -107,7 +107,7 @@
     check('every feature switch rendered', missing.length === 0 && qa('#panels input.switch').length === featureKeys.length);
     check('master checked', q('#master').checked === true);
     check('all switches enabled', qa('#panels input.switch').every(function (i) { return !i.disabled && i.checked; }));
-    check('decvin row inside decvin panel', !!q('#panel-decvin #decvin_search') && !q('#panel-realoem #decvin_search'));
+    check('decvin rows inside decvin panel', !!q('#panel-decvin #decvin_search') && !!q('#panel-decvin #decvin_clean') && !q('#panel-realoem #decvin_search'));
     check('report action inside realoem panel', !!q('#panel-realoem #report') && q('#panel-realoem #report').textContent.indexOf('отчёт') !== -1);
     check('no report in decvin panel', !q('#panel-decvin #report'));
 

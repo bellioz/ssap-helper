@@ -1,15 +1,18 @@
 /*
- * SSAP Helper — поиск по опциям на dec.vin.
+ * SSAP Helper — dec.vin: поиск по опциям и скрытие промо-блоков.
  *
  * Runs in the isolated world (manifest, document_end): chrome.storage is
- * available directly, so the feature is switched on and off on a live page
- * without data-roe-* attributes.
+ * available directly, so both features are switched on and off on a live
+ * page without data-roe-* attributes.
  *
- * dec.vin renders the result page after fetch('/api/vehicle/<VIN>') and
- * replaces #contentBottom on every re-render, so a MutationObserver attaches
- * the panel whenever option rows appear and the query survives re-renders.
- * The filter logic mirrors the SSAP Tools VIN decoder (S522, 522, S 522 or
- * part of the description).
+ * Search: dec.vin renders the result page after fetch('/api/vehicle/<VIN>')
+ * and replaces #contentBottom on every re-render, so a MutationObserver
+ * attaches the panel whenever option rows appear and the query survives
+ * re-renders. The filter logic mirrors the SSAP Tools VIN decoder (S522,
+ * 522, S 522 or part of the description).
+ *
+ * Cleanup: #mileagePromo (BMW / MINI service history) and #epicvinPromo
+ * (EpicVIN report) are hidden with a dedicated style element.
  */
 
 (function () {
@@ -22,10 +25,13 @@
   }
 
   var DEFAULTS = SETTINGS.defaults;
-  var FEATURE = 'decvin_search';
+  var FEATURE_SEARCH = 'decvin_search';
+  var FEATURE_CLEAN = 'decvin_clean';
 
   var VERSION = '6.2.0';
   var STYLE_ID = 'roe-dv-style';
+  var CLEAN_STYLE_ID = 'roe-dv-clean';
+  var CLEAN_CSS = '#mileagePromo,#epicvinPromo{display:none!important;}';
   var HIDDEN_CLASS = 'roe-dv-hidden';
   var BEST_CLASS = 'roe-dv-best';
 
@@ -52,6 +58,7 @@
   ].join('\n');
 
   var enabled = false;
+  var cleanEnabled = false;
   var observer = null;
   var panel = null;
   var input = null;
@@ -406,12 +413,30 @@
     if (style && style.parentNode) style.parentNode.removeChild(style);
   }
 
+  /* ───────────────────────── promo cleanup ───────────────────────── */
+
+  function setClean(on) {
+    cleanEnabled = !!on;
+    var style = document.getElementById(CLEAN_STYLE_ID);
+    if (cleanEnabled) {
+      if (!style) {
+        style = document.createElement('style');
+        style.id = CLEAN_STYLE_ID;
+        style.textContent = CLEAN_CSS;
+        (document.head || document.documentElement).appendChild(style);
+      }
+    } else if (style && style.parentNode) {
+      style.parentNode.removeChild(style);
+    }
+  }
+
   /* ───────────────────────── settings ───────────────────────── */
 
   function applySettings(settings) {
-    var on = !!(settings && settings.master && settings[FEATURE]);
-    if (on) enable();
+    var master = !!(settings && settings.master);
+    if (master && settings[FEATURE_SEARCH]) enable();
     else disable();
+    setClean(master && !!settings[FEATURE_CLEAN]);
   }
 
   function init() {
@@ -432,7 +457,9 @@
     enable: enable,
     disable: disable,
     attach: attach,
+    setClean: setClean,
     isEnabled: function () { return enabled; },
+    isCleanEnabled: function () { return cleanEnabled; },
     query: function () { return query; }
   };
 
