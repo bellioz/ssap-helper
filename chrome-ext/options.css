@@ -47,10 +47,6 @@ body.options .text small {
   font-size: 12px;
 }
 
-body.options .section {
-  margin-top: 16px;
-}
-
 body.options .hint {
   min-height: 18px;
   margin-top: 14px;
@@ -60,4 +56,64 @@ body.options .hint {
 body.options .report {
   padding: 9px 12px;
   font-size: 13px;
+}
+
+/* Вкладки по сайтам: realoem.com, dec.vin и будущие. */
+body.options .tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin: 12px 2px 0;
+  border-bottom: 1px solid var(--line);
+}
+
+body.options .tab {
+  appearance: none;
+  margin: 0 0 -1px;
+  padding: 8px 14px;
+  border: 1px solid transparent;
+  border-bottom: 0;
+  border-radius: 8px 8px 0 0;
+  background: transparent;
+  color: var(--muted);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+body.options .tab:hover {
+  color: var(--ink);
+  background: #f6f8fb;
+}
+
+body.options .tab.is-active {
+  color: var(--ink);
+  background: #fff;
+  border-color: var(--line);
+}
+
+body.options .tab:focus-visible {
+  outline: 2px solid var(--brand);
+  outline-offset: 2px;
+}
+
+body.options .tab-panels {
+  padding-top: 6px;
+}
+
+body.options .tab-panel[hidden] {
+  display: none;
+}
+
+body.options .tab-panel .section {
+  margin: 14px 2px 3px;
+}
+
+body.options .tab-panel .section:first-child {
+  margin-top: 4px;
+}
+
+body.options .tab-panel .report {
+  margin-top: 14px;
 }

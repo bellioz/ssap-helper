@@ -133,6 +133,12 @@ $pre = Get-Pre $dom 'out'
 Check 'decvin: RESULT PASS' ($pre -match 'RESULT PASS')
 if ($pre -and $pre -notmatch 'RESULT PASS') { Write-Host $pre }
 
+# --- options page tabs --------------------------------------------------------
+$dom = Invoke-Dom ('file:///' + ((Join-Path $testsRoot 'options.test.html') -replace '\\', '/')) 'options' 6000
+$pre = Get-Pre $dom 'out'
+Check 'options: RESULT PASS' ($pre -match 'RESULT PASS')
+if ($pre -and $pre -notmatch 'RESULT PASS') { Write-Host $pre }
+
 # --- settings schema ----------------------------------------------------------
 $settingsPath = Join-Path $root 'settings.json'
 $settingsJsPath = Join-Path $root 'settings.js'
@@ -193,11 +199,29 @@ if ($settings) {
     ''
   }
 
-  $missingInputs = @($keys | Where-Object { $optionsHtml -notmatch ('id="' + [regex]::Escape($_) + '"') })
-  Check 'settings: options page has a switch per key' ($missingInputs.Count -eq 0) ($missingInputs -join ', ')
+  $tabKeys = @()
+  $tabIds = @()
+  $tabActions = @()
+  if ($settings.tabs) {
+    foreach ($tab in @($settings.tabs)) {
+      $tabIds += $tab.id
+      foreach ($section in @($tab.sections)) {
+        foreach ($row in @($section.rows)) { if ($row.key) { $tabKeys += $row.key } }
+      }
+      foreach ($action in @($tab.actions)) { if ($action.id) { $tabActions += $action.id } }
+    }
+  }
+  $missingTabKeys = @($keys | Where-Object { $_ -ne 'master' -and $tabKeys -notcontains $_ })
+  $dupTabKeys = @($tabKeys | Group-Object | Where-Object { $_.Count -gt 1 } | ForEach-Object { $_.Name })
+  Check 'settings: every feature key is placed in a tab' ($missingTabKeys.Count -eq 0) ($missingTabKeys -join ', ')
+  Check 'settings: no feature key is duplicated across tabs' ($dupTabKeys.Count -eq 0) ($dupTabKeys -join ', ')
+  Check 'settings: realoem and dec.vin tabs declared' (($tabIds -contains 'realoem') -and ($tabIds -contains 'decvin'))
+  Check 'settings: report action lives in realoem tab' ($tabActions -contains 'report')
+  Check 'settings: options page has tabs containers' (($optionsHtml -match 'id="tabs"') -and ($optionsHtml -match 'id="panels"'))
   Check 'settings: options page loads options.js' ($optionsHtml -match 'src="options\.js"')
   Check 'settings: options page loads its css' ($optionsHtml -match 'href="options\.css"')
   Check 'settings: options.js waits for the settings' ($optionsJs -match '__ROE_SETTINGS')
+  Check 'settings: options.js renders tabs from settings' ($optionsJs -match 'SETTINGS\.tabs')
 
   $popup = [System.IO.File]::ReadAllText((Join-Path $root 'popup.html'), $utf8)
   $popupSwitches = ([regex]::Matches($popup, 'class="switch"')).Count
@@ -289,8 +313,8 @@ if (-not $optionsJs) {
     ''
   }
 }
-Check 'report: options page has a button' ($optionsHtml -match 'id="report"')
-Check 'report: options page asks the gate' ($optionsJs -match 'roe:report')
+Check 'report: realoem tab action declared' ($tabActions -contains 'report')
+Check 'report: options script handles report' (($optionsJs -match 'roe:report') -and ($optionsJs -match 'runAdReport'))
 
 # --- release plumbing ---------------------------------------------------------
 Check 'release: update_url points to the repository' (

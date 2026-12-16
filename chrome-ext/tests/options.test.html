@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>SSAP Helper — options test</title>
+<style>
+  [hidden] { display: none !important; }
+  body { font: 13px Arial, sans-serif; margin: 16px; }
+  #out { white-space: pre-wrap; background: #f6f6f6; padding: 8px; }
+</style>
+<script>
+  window.__settings = {
+    master: true, clean: true, xref: true, delink: true, copy: true,
+    highlight: true, decvin_search: true
+  };
+  window.__copied = '';
+  window.__changes = [];
+  window.__onChanged = [];
+  window.chrome = {
+    runtime: {
+      getManifest: function () { return { version: 'test' }; },
+      lastError: null
+    },
+    storage: {
+      sync: {
+        get: function (defaults, cb) {
+          var out = {};
+          for (var k in defaults) out[k] = defaults[k];
+          for (var k2 in window.__settings) out[k2] = window.__settings[k2];
+          setTimeout(function () { cb(out); }, 0);
+        },
+        set: function (patch, cb) {
+          for (var k in patch) {
+            window.__settings[k] = patch[k];
+            window.__changes.push(k + '=' + patch[k]);
+          }
+          if (cb) cb();
+        }
+      },
+      onChanged: { addListener: function (fn) { window.__onChanged.push(fn); } }
+    },
+    tabs: {
+      query: function (q, cb) { cb([{ id: 1 }]); },
+      sendMessage: function (id, msg, opts, cb) {
+        setTimeout(function () { cb({ text: 'report-demo' }); }, 0);
+      },
+      create: function () {}
+    }
+  };
+  try {
+    Object.defineProperty(navigator, 'clipboard', {
+      configurable: true,
+      value: {
+        writeText: function (text) { window.__copied = text; return Promise.resolve(); }
+      }
+    });
+  } catch (e) { /* ignore */ }
+</script>
+</head>
+<body class="options">
+<header class="head"><span id="ver"></span></header>
+<input type="checkbox" id="master">
+<div class="tabs" id="tabs" role="tablist"></div>
+<div class="rows tab-panels" id="panels"></div>
+<p class="hint" id="hint"></p>
+
+<script src="../settings.js"></script>
+<script src="../options.js"></script>
+<script>
+(function () {
+  'use strict';
+
+  function sleep(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
+  function q(sel) { return document.querySelector(sel); }
+  function qa(sel) { return Array.prototype.slice.call(document.querySelectorAll(sel)); }
+
+  async function run() {
+    await sleep(150);
+    var results = [];
+    function check(name, cond) { results.push((cond ? 'PASS ' : 'FAIL ') + name); }
+
+    var TABS = self.__ROE_SETTINGS.tabs;
+    var DEFAULTS = self.__ROE_SETTINGS.defaults;
+    var featureKeys = Object.keys(DEFAULTS).filter(function (k) { return k !== 'master'; });
+
+    check('version label', q('#ver').textContent === 'vtest');
+    check('tab buttons built', qa('#tabs .tab').length === TABS.length && TABS.length === 2);
+    check('tab titles', qa('#tabs .tab').map(function (b) { return b.textContent; }).join('|') === 'realoem.com|dec.vin');
+    check('panels built', qa('#panels .tab-panel').length === TABS.length);
+    check('first tab active', q('#tab-realoem').classList.contains('is-active') && q('#tab-realoem').getAttribute('aria-selected') === 'true');
+    check('first panel visible', q('#panel-realoem').hidden === false && q('#panel-decvin').hidden === true);
+    var missing = featureKeys.filter(function (key) { return !q('#panels #' + key); });
+    check('every feature switch rendered', missing.length === 0 && qa('#panels input.switch').length === featureKeys.length);
+    check('master checked', q('#master').checked === true);
+    check('all switches enabled', qa('#panels input.switch').every(function (i) { return !i.disabled && i.checked; }));
+    check('decvin row inside decvin panel', !!q('#panel-decvin #decvin_search') && !q('#panel-realoem #decvin_search'));
+    check('report action inside realoem panel', !!q('#panel-realoem #report') && q('#panel-realoem #report').textContent.indexOf('отчёт') !== -1);
+    check('no report in decvin panel', !q('#panel-decvin #report'));
+
+    q('#tab-decvin').click();
+    check('second tab selected', q('#tab-decvin').classList.contains('is-active') && q('#tab-decvin').getAttribute('aria-selected') === 'true');
+    check('first tab unselected', !q('#tab-realoem').classList.contains('is-active') && q('#tab-realoem').getAttribute('aria-selected') === 'false');
+    check('panels swapped', q('#panel-decvin').hidden === false && q('#panel-realoem').hidden === true);
+
+    q('#tab-decvin').dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowLeft', bubbles: true }));
+    check('arrow left returns to realoem tab', q('#tab-realoem').classList.contains('is-active') && q('#panel-realoem').hidden === false);
+
+    q('#decvin_search').click();
+    await sleep(30);
+    check('decvin toggle persisted', window.__settings.decvin_search === false);
+    check('decvin hint', q('#hint').textContent === 'Изменение применится на вкладке dec.vin');
+
+    q('#xref').click();
+    await sleep(30);
+    check('xref toggle persisted', window.__settings.xref === false);
+    check('catalog hint', q('#hint').textContent === 'Страница каталога перезагрузится');
+
+    q('#clean').click();
+    await sleep(30);
+    check('clean toggle persisted', window.__settings.clean === false);
+    check('clean hint keeps default', q('#hint').textContent === 'Изменения применяются сразу');
+
+    q('#master').click();
+    await sleep(30);
+    check('master off persisted', window.__settings.master === false);
+    check('panels marked off', q('#panels').classList.contains('is-off'));
+    check('feature switches disabled', qa('#panels input.switch').every(function (i) { return i.disabled; }));
+    check('master stays enabled', q('#master').disabled === false);
+    check('master off hint', q('#hint').textContent === 'Все функции выключены');
+
+    q('#report').click();
+    await sleep(80);
+    check('report copied', window.__copied === 'report-demo');
+    check('report hint', q('#hint').textContent === 'Отчёт скопирован в буфер обмена');
+
+    window.__settings.master = true;
+    window.__onChanged.forEach(function (fn) { fn([{ name: 'master' }], 'sync'); });
+    await sleep(80);
+    check('external master on re-rendered', q('#master').checked === true && !q('#panels').classList.contains('is-off'));
+    check('feature switches enabled again', qa('#panels input.switch').every(function (i) { return !i.disabled; }));
+
+    var failed = results.filter(function (r) { return r.indexOf('FAIL') === 0; }).length;
+    var pre = document.createElement('pre');
+    pre.id = 'out';
+    pre.textContent = results.join('\n') + '\nRESULT ' + (failed ? 'FAIL (' + failed + ')' : 'PASS');
+    document.body.appendChild(pre);
+  }
+
+  run();
+})();
+</script>
+</body>
+</html>

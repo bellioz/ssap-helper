@@ -10,5 +10,71 @@ self.__ROE_SETTINGS = {
     "decvin_search": true
   },
   "catalog": ["xref", "delink", "copy", "highlight"],
-  "cssKey": "clean"
+  "cssKey": "clean",
+  "tabs": [
+    {
+      "id": "realoem",
+      "title": "realoem.com",
+      "sections": [
+        {
+          "title": "",
+          "rows": [
+            {
+              "key": "clean",
+              "title": "Блокировка рекламы и мусора",
+              "hint": "AdThrive, баннеры, промо, KOED, пустая колонка"
+            }
+          ]
+        },
+        {
+          "title": "Улучшения каталога",
+          "rows": [
+            {
+              "key": "xref",
+              "title": "Группировка по рынку",
+              "hint": "США и остальные рынки"
+            },
+            {
+              "key": "delink",
+              "title": "Коды опций без ссылок",
+              "hint": "S524A остаётся текстом"
+            },
+            {
+              "key": "copy",
+              "title": "Копирование «For vehicles with»",
+              "hint": "Кнопка со строкой опций Yes"
+            },
+            {
+              "key": "highlight",
+              "title": "Подсветка Yes / No",
+              "hint": "Зелёный и красный в таблице"
+            }
+          ]
+        }
+      ],
+      "actions": [
+        {
+          "id": "report",
+          "label": "Скопировать отчёт о рекламе"
+        }
+      ]
+    },
+    {
+      "id": "decvin",
+      "title": "dec.vin",
+      "changeHint": "Изменение применится на вкладке dec.vin",
+      "sections": [
+        {
+          "title": "",
+          "rows": [
+            {
+              "key": "decvin_search",
+              "title": "Поиск по опциям",
+              "hint": "Поле поиска в списке оборудования на dec.vin"
+            }
+          ]
+        }
+      ]
+    }
+  ]
 };
