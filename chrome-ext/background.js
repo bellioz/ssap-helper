@@ -24,10 +24,15 @@
     persistAcrossSessions: true
   };
 
-  function ensureRegistered(done) {
+  function isRegistered(done) {
     chrome.scripting.getRegisteredContentScripts(function (scripts) {
-      if (chrome.runtime.lastError) { if (done) done(); return; }
-      var exists = (scripts || []).some(function (script) { return script.id === SCRIPT_ID; });
+      if (chrome.runtime.lastError) { done(false); return; }
+      done((scripts || []).some(function (script) { return script.id === SCRIPT_ID; }));
+    });
+  }
+
+  function ensureRegistered(done) {
+    isRegistered(function (exists) {
       var callback = function () {
         void chrome.runtime.lastError;
         if (done) done();
@@ -38,9 +43,7 @@
   }
 
   function ensureUnregistered(done) {
-    chrome.scripting.getRegisteredContentScripts(function (scripts) {
-      if (chrome.runtime.lastError) { if (done) done(); return; }
-      var exists = (scripts || []).some(function (script) { return script.id === SCRIPT_ID; });
+    isRegistered(function (exists) {
       if (!exists) { if (done) done(); return; }
       chrome.scripting.unregisterContentScripts({ ids: [SCRIPT_ID] }, function () {
         void chrome.runtime.lastError;
