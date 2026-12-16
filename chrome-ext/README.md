@@ -234,7 +234,7 @@ CroxyProxy открывает dec.vin не под доменом `dec.vin` и н
   ломают JS dec.vin или теряют query-параметр VIN (`ProxySite`, `hide.me`,
   `4everproxy` — «No VIN provided» / «Not decoded yet») и Google Translate.
 - Список ссылок для пользователя лежит в `settings.json` → вкладка `dec.vin`
-  → `spoiler` (`title`, `note`, `groups[].links[]`). `options.js` рисует
+  → `spoiler` (`title`, необязательный `note`, `groups[].links[]`). `options.js` рисует
   нативный `<details class="spoiler">` со ссылками `target="_blank"
   rel="noopener noreferrer"`; `build.ps1` проверяет, что у спойлера есть
   заголовок и хотя бы одна https-ссылка с подписью. На дату проверки

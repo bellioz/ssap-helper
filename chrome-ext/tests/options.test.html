@@ -147,7 +147,7 @@
     var expectedLinks = SPOILER.groups.reduce(function (n, g) { return n + g.links.length; }, 0);
     check('proxy spoiler inside decvin panel only', !!spoiler && !q('#panel-realoem .spoiler'));
     check('proxy spoiler closed by default', !!spoiler && spoiler.open === false && spoiler.querySelector('summary').textContent === SPOILER.title);
-    check('proxy spoiler note rendered', !!spoiler && spoiler.querySelector('.spoiler-note').textContent === SPOILER.note);
+    check('proxy spoiler has no extra note', !!spoiler && !spoiler.querySelector('.spoiler-note'));
     check('proxy spoiler groups rendered', qa('#panel-decvin .spoiler-group').length === SPOILER.groups.length);
     check('proxy spoiler links rendered', spoilerLinks.length === expectedLinks && expectedLinks >= 10 && spoilerLinks.every(function (a) {
       return /^https:\/\//.test(a.href) && a.target === '_blank' && a.rel.indexOf('noopener') !== -1;
