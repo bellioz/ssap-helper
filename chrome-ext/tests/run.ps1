@@ -218,6 +218,11 @@ if ($settings) {
   Check 'settings: realoem and dec.vin tabs declared' (($tabIds -contains 'realoem') -and ($tabIds -contains 'decvin'))
   Check 'settings: report action lives in realoem tab' ($tabActions -contains 'report')
   Check 'settings: options page has tabs containers' (($optionsHtml -match 'id="tabs"') -and ($optionsHtml -match 'id="panels"'))
+  Check 'settings: options header shows only version' (
+    ($optionsHtml -match '<span id="ver"></span>') -and
+    ($optionsHtml -notmatch 'realoem\.com') -and
+    ($optionsHtml -notmatch 'dec\.vin')
+  )
   Check 'settings: options page loads options.js' ($optionsHtml -match 'src="options\.js"')
   Check 'settings: options page loads its css' ($optionsHtml -match 'href="options\.css"')
   Check 'settings: options.js waits for the settings' ($optionsJs -match '__ROE_SETTINGS')
