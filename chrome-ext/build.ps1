@@ -17,6 +17,20 @@ $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $MyInvocation.MyCommand.Path
 $utf8 = New-Object System.Text.UTF8Encoding($false)
 
+# --- version constants must match manifest.json -------------------------------
+$manifestPath = Join-Path $root 'manifest.json'
+if (-not (Test-Path $manifestPath)) { throw "manifest.json not found: $manifestPath" }
+$manifest = [System.IO.File]::ReadAllText($manifestPath, $utf8) | ConvertFrom-Json
+$version = $manifest.version
+if (-not $version) { throw "manifest.json: version is required" }
+foreach ($relative in @('src\content.js', 'decvin.js')) {
+  $file = Join-Path $root $relative
+  $code = [System.IO.File]::ReadAllText($file, $utf8)
+  if (-not $code.Contains("var VERSION = '$version';")) {
+    throw "$relative`: VERSION must match manifest.json ($version)"
+  }
+}
+
 # --- src/content.js -> content.js ---------------------------------------------
 $src = Join-Path $root 'src\content.js'
 $dst = Join-Path $root 'content.js'
