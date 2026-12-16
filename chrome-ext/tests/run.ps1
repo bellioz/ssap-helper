@@ -233,6 +233,11 @@ if ($settings) {
   Check 'settings: popup has options button' (
     ($popup -match '<button[^>]*id="settings"[^>]*>[^<]+</button>')
   )
+  Check 'settings: popup header shows only version' (
+    ($popup -match '<span id="ver"></span>') -and
+    ($popup -notmatch 'realoem\.com') -and
+    ($popup -notmatch 'dec\.vin')
+  )
   $popupJs = [System.IO.File]::ReadAllText((Join-Path $root 'popup.js'), $utf8)
   Check 'settings: options button opens options page' (
     ($popupJs -match 'openOptionsPage') -and ($popupJs -match 'options\.html')
