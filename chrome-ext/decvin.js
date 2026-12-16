@@ -27,19 +27,27 @@
   var VERSION = '6.2.0';
   var STYLE_ID = 'roe-dv-style';
   var HIDDEN_CLASS = 'roe-dv-hidden';
+  var BEST_CLASS = 'roe-dv-best';
 
+  // Стили повторяют родные блоки dec.vin: .cat-filter (панель и подпись),
+  // .pay-input/.vin-field input (поле, фокус) и тёмную палитру из :root.
   var STYLES = [
-    '.roe-dv-panel{margin:0 0 1rem;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;}',
-    '.roe-dv-box{display:flex;align-items:center;gap:.5rem;background:var(--panel,#161A1F);border:1px solid var(--line,#262B32);border-radius:.5rem;padding:.4rem .75rem;}',
-    '.roe-dv-box:focus-within{border-color:var(--accent,#3FA9F5);}',
-    '.roe-dv-input{flex:1;min-width:0;border:0;outline:0;background:transparent;color:var(--text,#EDEFF2);font:inherit;font-size:.875rem;}',
-    '.roe-dv-input::placeholder{color:var(--muted,#7C8592);}',
-    '.roe-dv-input::-webkit-search-cancel-button{display:none;}',
-    '.roe-dv-clear{flex:none;border:0;background:transparent;color:var(--muted,#7C8592);font-size:1.1rem;line-height:1;cursor:pointer;padding:0 .15rem;}',
+    '.roe-dv-panel{margin:0 0 1rem;padding:.75rem 1rem;border:.0625rem solid var(--line,#262B32);background:var(--panel,#161A1F);font-family:"IBM Plex Sans",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;}',
+    '.roe-dv-row{display:flex;align-items:center;flex-wrap:wrap;gap:.625rem 1rem;}',
+    '.roe-dv-label{flex:0 0 auto;font-family:"IBM Plex Mono",ui-monospace,monospace;font-size:.6875rem;line-height:1.2;color:var(--muted-2,#565D68);letter-spacing:.03em;text-transform:uppercase;cursor:pointer;}',
+    '.roe-dv-field{display:flex;align-items:center;flex:1 1 14rem;min-width:0;height:2.75rem;background:var(--panel-2,#12151A);border:.0625rem solid var(--line,#262B32);transition:border-color .15s,background .15s;}',
+    '.roe-dv-field:focus-within{border-color:var(--accent,#3FA9F5);background:#12161B;}',
+    '.roe-dv-input{flex:1;min-width:0;height:100%;padding:0 .875rem;border:0;outline:0;background:transparent;color:var(--text,#EDEFF2);font-family:"IBM Plex Mono",ui-monospace,monospace;font-size:.9375rem;letter-spacing:.04em;}',
+    '.roe-dv-input::placeholder{color:var(--muted,#7C8592);letter-spacing:0;}',
+    '.roe-dv-input::-webkit-search-cancel-button,.roe-dv-input::-webkit-search-decoration{-webkit-appearance:none;appearance:none;}',
+    '.roe-dv-clear{flex:none;align-self:stretch;min-width:2.25rem;padding:0 .625rem;border:0;border-left:.0625rem solid var(--line,#262B32);background:transparent;color:var(--muted,#7C8592);font-family:"IBM Plex Mono",ui-monospace,monospace;font-size:1.05rem;line-height:1;cursor:pointer;}',
     '.roe-dv-clear:hover{color:var(--accent,#3FA9F5);}',
-    '.roe-dv-count{display:block;margin-top:.35rem;font-size:.75rem;color:var(--muted,#7C8592);font-family:"IBM Plex Mono",ui-monospace,monospace;}',
+    '.roe-dv-clear[hidden]{display:none;}',
+    '.roe-dv-count{display:block;margin-top:.5rem;font-family:"IBM Plex Mono",ui-monospace,monospace;font-size:.6875rem;letter-spacing:.03em;color:var(--muted,#7C8592);}',
     '.roe-dv-empty{margin:.5rem 0 0;font-size:.8125rem;color:var(--accent-b,#F2A93B);}',
+    '.roe-dv-empty[hidden]{display:none;}',
     '.' + HIDDEN_CLASS + '{display:none!important;}',
+    '.eq-row.' + BEST_CLASS + '{background:rgba(63,169,245,.14);box-shadow:inset 3px 0 var(--accent,#3FA9F5);}',
     '@media print{.roe-dv-panel{display:none!important;}}'
   ].join('\n');
 
@@ -88,6 +96,23 @@
     }
     if (code.includes(queryNorm) || name.includes(queryNorm)) return 1;
     return 0;
+  }
+
+  function hasConsecutiveMatch(queryNorm, code, name) {
+    var queryWithoutPrefix = optionCodeWithoutPrefix(queryNorm);
+    if (queryWithoutPrefix.length < 2) return false;
+    var queryVariants = [queryNorm, queryWithoutPrefix];
+    var valueVariants = [code, name, optionCodeWithoutPrefix(code)];
+    for (var i = 0; i < valueVariants.length; i++) {
+      var value = valueVariants[i];
+      for (var j = 0; j < queryVariants.length; j++) {
+        var variant = queryVariants[j];
+        if (value.includes(variant) || (value.length >= 2 && variant.startsWith(value))) {
+          return true;
+        }
+      }
+    }
+    return false;
   }
 
   /* ───────────────────────── DOM helpers ───────────────────────── */
@@ -173,6 +198,8 @@
       var item = rows[i];
       var show = !queryNorm || optionMatchRank(queryNorm, item.code, item.name, queryDigits) > 0;
       item.row.classList.toggle(HIDDEN_CLASS, !show);
+      var best = show && !!queryNorm && hasConsecutiveMatch(queryNorm, item.code, item.name);
+      item.row.classList.toggle(BEST_CLASS, best);
       if (show) visible++;
     }
 
@@ -219,14 +246,23 @@
     wrap.className = 'roe-dv-panel';
     wrap.setAttribute('data-roe-decvin', '');
 
-    var box = document.createElement('div');
-    box.className = 'roe-dv-box';
+    var row = document.createElement('div');
+    row.className = 'roe-dv-row';
+
+    var label = document.createElement('label');
+    label.className = 'roe-dv-label';
+    label.htmlFor = 'roe-dv-input';
+    label.textContent = 'Поиск по опциям';
+
+    var field = document.createElement('div');
+    field.className = 'roe-dv-field';
 
     input = document.createElement('input');
+    input.id = 'roe-dv-input';
     input.type = 'search';
     input.className = 'roe-dv-input';
-    input.placeholder = 'Поиск опции';
-    input.setAttribute('aria-label', 'Поиск опции');
+    input.placeholder = 'Код или название опции';
+    input.setAttribute('aria-label', 'Поиск по опциям');
     input.autocomplete = 'off';
     input.spellcheck = false;
     input.value = query;
@@ -238,8 +274,10 @@
     clearButton.title = 'Очистить поиск';
     clearButton.textContent = '×';
 
-    box.appendChild(input);
-    box.appendChild(clearButton);
+    field.appendChild(input);
+    field.appendChild(clearButton);
+    row.appendChild(label);
+    row.appendChild(field);
 
     countNode = document.createElement('span');
     countNode.className = 'roe-dv-count';
@@ -250,7 +288,7 @@
     emptyNode.textContent = 'Ничего не найдено по фильтру';
     emptyNode.hidden = true;
 
-    wrap.appendChild(box);
+    wrap.appendChild(row);
     wrap.appendChild(countNode);
     wrap.appendChild(emptyNode);
 
@@ -362,6 +400,8 @@
     query = '';
     var hidden = document.querySelectorAll('.' + HIDDEN_CLASS);
     for (var i = 0; i < hidden.length; i++) hidden[i].classList.remove(HIDDEN_CLASS);
+    var best = document.querySelectorAll('.' + BEST_CLASS);
+    for (var j = 0; j < best.length; j++) best[j].classList.remove(BEST_CLASS);
     var style = document.getElementById(STYLE_ID);
     if (style && style.parentNode) style.parentNode.removeChild(style);
   }

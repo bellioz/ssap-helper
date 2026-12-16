@@ -110,6 +110,13 @@
   function hiddenGroupCount() {
     return document.querySelectorAll('.eq-group.roe-dv-hidden').length;
   }
+  function hasBest(code) {
+    var row = rowByCode(code);
+    return !!row && row.classList.contains('roe-dv-best');
+  }
+  function bestCount() {
+    return document.querySelectorAll('.roe-dv-best').length;
+  }
   function applySettings(patch) {
     for (var k in patch) window.__settings[k] = patch[k];
     window.__onChanged([{ name: 'settings' }], 'sync');
@@ -122,6 +129,10 @@
 
     check('panel attached', !!panelInput());
     check('style injected', !!document.getElementById('roe-dv-style'));
+    var label = document.querySelector('.roe-dv-panel .roe-dv-label');
+    check('native label rendered', !!label && label.textContent === 'Поиск по опциям');
+    check('native field wrapper', !!document.querySelector('.roe-dv-panel .roe-dv-field .roe-dv-input'));
+    check('no best highlight initially', bestCount() === 0);
     check('count initial 5 of 5', panelCount() === 'Показано: 5 из 5');
     check('all 5 rows visible', visibleOptionRows().length === 5);
     check('empty hidden initially', !!panelEmpty() && panelEmpty().hidden === true);
@@ -134,15 +145,23 @@
     check('xenon -> clear button shown', clearButton().hidden === false);
     check('xenon -> only matching group visible', hiddenGroupCount() === 2);
     check('xenon -> standard kind hidden', document.querySelectorAll('.eq-kind')[1].classList.contains('roe-dv-hidden'));
+    check('xenon -> best match highlighted', bestCount() === 1 && hasBest('S522'));
 
     setQuery('522');
     check('522 -> code digits match S522', visibleOptionRows().length === 1 && visibleOptionRows()[0] === rowByCode('S522'));
+    check('522 -> best match highlighted', hasBest('S522'));
     setQuery('S 522');
     check('S 522 -> matches S522', visibleOptionRows().length === 1 && visibleOptionRows()[0] === rowByCode('S522'));
+    check('S 522 -> fuzzy match not highlighted', bestCount() === 0);
     setQuery('s522');
     check('s522 lowercase -> matches S522', visibleOptionRows().length === 1 && visibleOptionRows()[0] === rowByCode('S522'));
+    check('s522 -> best match highlighted', hasBest('S522'));
     setQuery('wood');
     check('wood -> description matches S4CE', visibleOptionRows().length === 1 && visibleOptionRows()[0] === rowByCode('S4CE'));
+    check('wood -> best match highlighted', bestCount() === 1 && hasBest('S4CE'));
+    setQuery('x');
+    check('single char -> row matched', visibleOptionRows().length === 1 && visibleOptionRows()[0] === rowByCode('S522'));
+    check('single char -> not highlighted', bestCount() === 0);
 
     setQuery('zzz');
     check('zzz -> 0 rows', visibleOptionRows().length === 0);
@@ -150,6 +169,7 @@
     check('zzz -> empty message shown', panelEmpty().hidden === false);
     check('zzz -> all groups hidden', hiddenGroupCount() === 3);
     check('zzz -> all kinds hidden', document.querySelectorAll('.eq-kind.roe-dv-hidden').length === 2);
+    check('zzz -> no highlight left', bestCount() === 0);
 
     clearButton().click();
     check('clear -> input empty', panelInput().value === '');
@@ -158,10 +178,12 @@
     check('clear -> groups restored', hiddenGroupCount() === 0);
     check('clear -> kinds restored', document.querySelectorAll('.eq-kind.roe-dv-hidden').length === 0);
     check('clear -> empty hidden', panelEmpty().hidden === true);
+    check('clear -> highlights removed', bestCount() === 0);
 
     setQuery('wood');
     panelInput().dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
     check('escape -> cleared', panelInput().value === '' && visibleOptionRows().length === 5);
+    check('escape -> highlights removed', bestCount() === 0);
 
     setQuery('xenon');
     var bottom = document.getElementById('contentBottom');
@@ -174,17 +196,21 @@
     check('rerender -> only S522 visible', rowsAfter.length === 1 && rowsAfter[0] === rowByCode('S522'));
     var head = document.querySelector('.eq-row.eq-head');
     check('rerender -> eq-head stays visible', !!head && getComputedStyle(head).display !== 'none' && !head.classList.contains('roe-dv-hidden'));
+    check('rerender -> head not highlighted', !!head && !head.classList.contains('roe-dv-best'));
+    check('rerender -> best match restored', bestCount() === 1 && hasBest('S522'));
     check('rerender -> other row hidden', getComputedStyle(rowByCode('S999')).display === 'none');
 
     clearButton().click();
     check('compare clear -> 2 rows visible', visibleOptionRows().length === 2);
     check('compare clear -> count 2 of 2', panelCount() === 'Показано: 2 из 2');
+    check('compare clear -> highlights removed', bestCount() === 0);
 
     applySettings({ decvin_search: false });
     await sleep(150);
     check('disabled -> panel removed', !document.querySelector('.roe-dv-panel'));
     check('disabled -> style removed', !document.getElementById('roe-dv-style'));
     check('disabled -> no hidden elements left', document.querySelectorAll('.roe-dv-hidden').length === 0);
+    check('disabled -> no highlights left', bestCount() === 0);
     check('disabled -> rows visible', visibleOptionRows().length === 2);
 
     applySettings({ decvin_search: true, master: false });
