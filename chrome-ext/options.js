@@ -275,8 +275,8 @@
         var failed = !!chrome.runtime.lastError || !removed;
         renderCroxy(failed);
         hint.textContent = failed
-          ? 'Не удалось отключить работу через croxy.org'
-          : 'Работа через croxy.org отключена';
+          ? 'Не удалось отключить работу через web-proxy'
+          : 'Работа через web-proxy отключена';
       });
       return;
     }
@@ -284,7 +284,7 @@
       var ok = !!granted && !chrome.runtime.lastError;
       renderCroxy(ok);
       hint.textContent = ok
-        ? 'Работа через croxy.org включена'
+        ? 'Работа через web-proxy включена'
         : 'Разрешение не выдано';
     });
   }

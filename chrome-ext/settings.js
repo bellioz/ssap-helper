@@ -84,8 +84,8 @@ self.__ROE_SETTINGS = {
       "actions": [
         {
           "id": "croxy",
-          "label": "Включить работу через croxy.org",
-          "labelOn": "Выключить работу через croxy.org",
+          "label": "Включить работу через web-proxy",
+          "labelOn": "Выключить работу через web-proxy",
           "hint": "Для dec.vin, открытого через CroxyProxy (croxy.org, croxyproxy.com, blockaway.net) и другие веб-прокси, сохраняющие страницу результата. Croxy отдаёт страницу со своих IP-адресов, поэтому Chrome попросит доступ ко всем сайтам; расширение срабатывает только на страницах dec.vin."
         }
       ]

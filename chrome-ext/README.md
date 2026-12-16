@@ -118,7 +118,7 @@ powershell -ExecutionPolicy Bypass -File pack.ps1 -Crx   # zip + crx
   «For vehicles with», подсветка Yes / No) и кнопка «Скопировать отчёт о
   рекламе»;
 - **dec.vin** — «Поиск по опциям», «Скрыть промо-блоки» (BMW / MINI service
-  history и EpicVIN) и кнопка «Включить работу через croxy.org».
+  history и EpicVIN) и кнопка «Включить работу через web-proxy».
 
 Мастер-переключатель «Включено» общий и остаётся над вкладками. В шапке
 страницы настроек есть переключатель **«Тёмная тема»**: тема применяется и к
@@ -193,7 +193,7 @@ padding 0.75rem 1rem), моно-подпись в верхнем регистр�
 панель, скрытые классы `.roe-dv-hidden` и `<style id="roe-dv-style">`;
 выключение «Скрыть промо-блоки» убирает `<style id="roe-dv-clean">`.
 
-### Работа через croxy.org
+### Работа через web-proxy
 
 CroxyProxy открывает dec.vin не под доменом `dec.vin` и не под `croxy.org`, а
 с одного из своих IP-адресов: `https://<ip>/result.html?vins=…&__cpo=…`.
@@ -202,7 +202,7 @@ CroxyProxy открывает dec.vin не под доменом `dec.vin` и н
 необязательное: `optional_host_permissions: ["*://*/*"]`, а в `permissions`
 добавлен только `scripting`.
 
-- **«Включить работу через croxy.org»** на вкладке dec.vin запрашивает это
+- **«Включить работу через web-proxy»** на вкладке dec.vin запрашивает это
   разрешение через `chrome.permissions.request()` (Chrome покажет диалог
   «доступ ко всем сайтам» — это неизбежно, потому что IP-адреса серверов
   Croxy меняются). Повторное нажатие отключает и отзывает разрешение.
