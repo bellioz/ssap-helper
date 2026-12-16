@@ -46,7 +46,8 @@ powershell -ExecutionPolicy Bypass -File build.ps1
 `filters.css` (только рекламные правила) и `styles.js` с текстом `filters.css`
 + `site.css` для `gate.js`. Править `content.js`, `settings.js`, `filters.css`
 и `styles.js` руками не нужно — они перезаписываются. Версия расширения
-задаётся в `manifest.json` и сборкой не меняется.
+задаётся в `manifest.json` и сборкой не меняется; `build.ps1` проверяет, что
+`VERSION` в `src/content.js` и `decvin.js` совпадает с манифестом.
 
 ## Тесты
 
