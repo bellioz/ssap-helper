@@ -173,9 +173,39 @@ if ($settings) {
     Check 'settings: settings.js has catalog keys' ($missingCatalog.Count -eq 0) ($missingCatalog -join ', ')
   }
 
+  $optionsPage = if ($manifest.options_ui -and $manifest.options_ui.page) {
+    $manifest.options_ui.page
+  } elseif ($manifest.options_page) {
+    $manifest.options_page
+  } else {
+    ''
+  }
+  $optionsFull = if ($optionsPage) { Join-Path $root $optionsPage } else { '' }
+  Check 'settings: options page declared in manifest' ($optionsPage -ne '' -and (Test-Path $optionsFull))
+  $optionsHtml = if ($optionsFull -and (Test-Path $optionsFull)) {
+    [System.IO.File]::ReadAllText($optionsFull, $utf8)
+  } else {
+    ''
+  }
+  $optionsJs = if (Test-Path (Join-Path $root 'options.js')) {
+    [System.IO.File]::ReadAllText((Join-Path $root 'options.js'), $utf8)
+  } else {
+    ''
+  }
+
+  $missingInputs = @($keys | Where-Object { $optionsHtml -notmatch ('id="' + [regex]::Escape($_) + '"') })
+  Check 'settings: options page has a switch per key' ($missingInputs.Count -eq 0) ($missingInputs -join ', ')
+  Check 'settings: options page loads options.js' ($optionsHtml -match 'src="options\.js"')
+  Check 'settings: options page loads its css' ($optionsHtml -match 'href="options\.css"')
+  Check 'settings: options.js waits for the settings' ($optionsJs -match '__ROE_SETTINGS')
+
   $popup = [System.IO.File]::ReadAllText((Join-Path $root 'popup.html'), $utf8)
-  $missingInputs = @($keys | Where-Object { $popup -notmatch ('id="' + [regex]::Escape($_) + '"') })
-  Check 'settings: popup has a switch per key' ($missingInputs.Count -eq 0) ($missingInputs -join ', ')
+  $popupSwitches = ([regex]::Matches($popup, 'class="switch"')).Count
+  $popupFeatureIds = @($keys | Where-Object { $_ -ne 'master' } |
+    Where-Object { $popup -match ('id="' + [regex]::Escape($_) + '"') })
+  Check 'settings: popup has only master switch' (
+    ($popupSwitches -eq 1) -and ($popup -match 'id="master"') -and ($popupFeatureIds.Count -eq 0)
+  )
 
   $content = [System.IO.File]::ReadAllText((Join-Path $root 'content.js'), $utf8)
   $missingAttrs = @($settings.catalog | Where-Object { $content -notmatch ('data-roe-' + [regex]::Escape($_)) })
@@ -237,11 +267,23 @@ if ($dnr -and @($dnr.rule_resources).Count -gt 0) {
   }
 }
 
-# --- popup ad report ----------------------------------------------------------
-$popupHtml = [System.IO.File]::ReadAllText((Join-Path $root 'popup.html'), $utf8)
-$popupJs = [System.IO.File]::ReadAllText((Join-Path $root 'popup.js'), $utf8)
-Check 'report: popup has a button' ($popupHtml -match 'id="report"')
-Check 'report: popup asks the gate' ($popupJs -match 'roe:report')
+# --- options page ad report ---------------------------------------------------
+if (-not $optionsHtml) {
+  $optionsHtml = if ($optionsFull -and (Test-Path $optionsFull)) {
+    [System.IO.File]::ReadAllText($optionsFull, $utf8)
+  } else {
+    ''
+  }
+}
+if (-not $optionsJs) {
+  $optionsJs = if (Test-Path (Join-Path $root 'options.js')) {
+    [System.IO.File]::ReadAllText((Join-Path $root 'options.js'), $utf8)
+  } else {
+    ''
+  }
+}
+Check 'report: options page has a button' ($optionsHtml -match 'id="report"')
+Check 'report: options page asks the gate' ($optionsJs -match 'roe:report')
 
 # --- release plumbing ---------------------------------------------------------
 Check 'release: update_url points to the repository' (
@@ -273,6 +315,17 @@ if (Test-Path $zipPath) {
     # popup assets are referenced from HTML, not from the manifest
     $popupHtml = [System.IO.File]::ReadAllText((Join-Path $root 'popup.html'), $utf8)
     foreach ($match in [regex]::Matches($popupHtml, '(?:src|href)="([^"]+)"')) {
+      $reference = $match.Groups[1].Value
+      if ($reference -match '^(?:[a-z][a-z0-9+.-]*:|//|#)') { continue }
+      $reference = ($reference.Split('?')[0]).Split('#')[0]
+      $expected.Add($reference)
+    }
+  }
+  if ($optionsPage) {
+    $expected.Add($optionsPage)
+
+    # options page assets are referenced from HTML too
+    foreach ($match in [regex]::Matches($optionsHtml, '(?:src|href)="([^"]+)"')) {
       $reference = $match.Groups[1].Value
       if ($reference -match '^(?:[a-z][a-z0-9+.-]*:|//|#)') { continue }
       $reference = ($reference.Split('?')[0]).Split('#')[0]

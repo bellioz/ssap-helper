@@ -1,0 +1,63 @@
+/* Options page layout; components and colors come from popup.css. */
+
+body.options {
+  width: auto;
+  max-width: 640px;
+  margin: 32px auto;
+  padding: 0 16px 32px;
+  font-size: 14px;
+}
+
+.options-card {
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 22px 22px 18px;
+  box-shadow: 0 10px 30px rgba(15, 23, 42, 0.06);
+}
+
+body.options .head {
+  padding: 0 2px 16px;
+  margin-bottom: 12px;
+  border-bottom: 1px solid var(--line);
+}
+
+body.options .logo {
+  width: 38px;
+  height: 38px;
+}
+
+body.options .titles h1 {
+  font-size: 17px;
+}
+
+body.options .titles p {
+  font-size: 12px;
+}
+
+body.options .row {
+  padding: 11px 12px;
+}
+
+body.options .text b {
+  font-size: 14px;
+}
+
+body.options .text small {
+  font-size: 12px;
+}
+
+body.options .section {
+  margin-top: 16px;
+}
+
+body.options .hint {
+  min-height: 18px;
+  margin-top: 14px;
+  font-size: 12px;
+}
+
+body.options .report {
+  padding: 9px 12px;
+  font-size: 13px;
+}

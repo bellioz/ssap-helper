@@ -48,6 +48,25 @@ function Add-RuntimeFile {
   if ($seen.Add($normalized)) { $files.Add($normalized) }
 }
 
+# HTML-страницы расширения (popup, options) подключают css/js/icons сами;
+# в манифесте перечислена только страница, поэтому её ссылки собираются здесь.
+function Add-HtmlAssets {
+  param([string]$Relative)
+  if (-not $Relative) { return }
+  Add-RuntimeFile $Relative
+  $source = Join-Path $root $Relative
+  if (-not (Test-Path $source)) { return }
+  $html = [System.IO.File]::ReadAllText($source, $utf8)
+  $dir = Split-Path -Parent $Relative
+  foreach ($match in [regex]::Matches($html, '(?:src|href)="([^"]+)"')) {
+    $reference = $match.Groups[1].Value
+    if ($reference -match '^(?:[a-z][a-z0-9+.-]*:|//|#)') { continue }
+    $reference = ($reference.Split('?')[0]).Split('#')[0]
+    $combined = if ($dir) { ($dir -replace '\\', '/') + '/' + $reference } else { $reference }
+    Add-RuntimeFile $combined
+  }
+}
+
 Add-RuntimeFile 'manifest.json'
 
 foreach ($script in @($manifest.content_scripts)) {
@@ -56,22 +75,18 @@ foreach ($script in @($manifest.content_scripts)) {
 }
 
 if ($manifest.action -and $manifest.action.default_popup) {
-  Add-RuntimeFile $manifest.action.default_popup
+  Add-HtmlAssets $manifest.action.default_popup
+}
 
-  # popup.html references its own css/js/icons; they are not in the manifest.
-  $popupRelative = $manifest.action.default_popup
-  $popupSource = Join-Path $root $popupRelative
-  if (Test-Path $popupSource) {
-    $popupHtml = [System.IO.File]::ReadAllText($popupSource, $utf8)
-    $popupDir = Split-Path -Parent $popupRelative
-    foreach ($match in [regex]::Matches($popupHtml, '(?:src|href)="([^"]+)"')) {
-      $reference = $match.Groups[1].Value
-      if ($reference -match '^(?:[a-z][a-z0-9+.-]*:|//|#)') { continue }
-      $reference = ($reference.Split('?')[0]).Split('#')[0]
-      $combined = if ($popupDir) { ($popupDir -replace '\\', '/') + '/' + $reference } else { $reference }
-      Add-RuntimeFile $combined
-    }
-  }
+$optionsRelative = if ($manifest.options_ui -and $manifest.options_ui.page) {
+  $manifest.options_ui.page
+} elseif ($manifest.options_page) {
+  $manifest.options_page
+} else {
+  $null
+}
+if ($optionsRelative) {
+  Add-HtmlAssets $optionsRelative
 }
 
 foreach ($property in @($manifest.icons.PSObject.Properties)) {
