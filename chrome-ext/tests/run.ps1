@@ -238,6 +238,10 @@ if ($settings) {
   Check 'settings: popup has options button' (
     ($popup -match '<button[^>]*id="settings"[^>]*>[^<]+</button>')
   )
+  Check 'settings: options has theme toggle' ($optionsHtml -match 'id="theme"')
+  Check 'settings: popup and options load theme.js' (
+    ($popup -match 'src="theme\.js"') -and ($optionsHtml -match 'src="theme\.js"')
+  )
   Check 'settings: popup header shows only version' (
     ($popup -match '<span id="ver"></span>') -and
     ($popup -notmatch 'realoem\.com') -and

@@ -56,9 +56,13 @@
     });
   } catch (e) { /* ignore */ }
 </script>
+<script src="../theme.js"></script>
 </head>
 <body class="options">
-<header class="head"><span id="ver"></span></header>
+<header class="head">
+  <span id="ver"></span>
+  <label class="theme-control"><span>Тёмная тема</span><input class="switch" type="checkbox" id="theme"></label>
+</header>
 <input type="checkbox" id="master">
 <div class="tabs" id="tabs" role="tablist"></div>
 <div class="rows tab-panels" id="panels"></div>
@@ -84,6 +88,16 @@
     var featureKeys = Object.keys(DEFAULTS).filter(function (k) { return k !== 'master'; });
 
     check('version label', q('#ver').textContent === 'vtest');
+    check('theme starts light', document.documentElement.getAttribute('data-theme') === 'light' && q('#theme').checked === false);
+
+    q('#theme').click();
+    await sleep(30);
+    check('theme toggles dark', document.documentElement.getAttribute('data-theme') === 'dark' && q('#theme').checked === true);
+    check('theme persisted to storage', window.__settings.theme === 'dark');
+    check('theme cached locally', localStorage.getItem('ssap_theme') === 'dark');
+    q('#theme').click();
+    await sleep(30);
+    check('theme toggles light', document.documentElement.getAttribute('data-theme') === 'light' && q('#theme').checked === false && window.__settings.theme === 'light');
     check('tab buttons built', qa('#tabs .tab').length === TABS.length && TABS.length === 2);
     check('tab titles', qa('#tabs .tab').map(function (b) { return b.textContent; }).join('|') === 'realoem.com|dec.vin');
     check('panels built', qa('#panels .tab-panel').length === TABS.length);
@@ -134,10 +148,26 @@
     check('report hint', q('#hint').textContent === 'Отчёт скопирован в буфер обмена');
 
     window.__settings.master = true;
-    window.__onChanged.forEach(function (fn) { fn([{ name: 'master' }], 'sync'); });
+    window.__onChanged.forEach(function (fn) {
+      fn({ master: { oldValue: false, newValue: true } }, 'sync');
+    });
     await sleep(80);
     check('external master on re-rendered', q('#master').checked === true && !q('#panels').classList.contains('is-off'));
     check('feature switches enabled again', qa('#panels input.switch').every(function (i) { return !i.disabled; }));
+    check('theme toggle stays enabled with master off', q('#theme').disabled === false);
+
+    window.__settings.theme = 'dark';
+    window.__onChanged.forEach(function (fn) {
+      fn({ theme: { oldValue: 'light', newValue: 'dark' } }, 'sync');
+    });
+    await sleep(80);
+    check('external theme change applied', document.documentElement.getAttribute('data-theme') === 'dark' && q('#theme').checked === true);
+    window.__settings.theme = 'light';
+    window.__onChanged.forEach(function (fn) {
+      fn({ theme: { oldValue: 'dark', newValue: 'light' } }, 'sync');
+    });
+    await sleep(80);
+    check('external theme change back applied', document.documentElement.getAttribute('data-theme') === 'light' && q('#theme').checked === false);
 
     var failed = results.filter(function (r) { return r.indexOf('FAIL') === 0; }).length;
     var pre = document.createElement('pre');

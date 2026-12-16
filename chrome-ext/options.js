@@ -17,6 +17,7 @@
   var tabsEl = document.getElementById('tabs');
   var panelsEl = document.getElementById('panels');
   var master = document.getElementById('master');
+  var themeToggle = document.getElementById('theme');
   var state = {};
   var inputs = { master: master };
   var changeHints = {};
@@ -148,6 +149,10 @@
       if (inputs[key]) inputs[key].checked = !!state[key];
     });
 
+    if (themeToggle && window.SSAP_THEME) {
+      themeToggle.checked = window.SSAP_THEME.isDark();
+    }
+
     var off = !state.master;
     panelsEl.classList.toggle('is-off', off);
     Array.prototype.forEach.call(panelsEl.querySelectorAll('input'), function (input) {
@@ -192,6 +197,12 @@
 
   buildTabs();
   Object.keys(inputs).forEach(bindInput);
+
+  if (themeToggle && window.SSAP_THEME) {
+    themeToggle.addEventListener('change', function () {
+      window.SSAP_THEME.set(themeToggle.checked ? 'dark' : 'light');
+    });
+  }
 
   loadState(render);
 

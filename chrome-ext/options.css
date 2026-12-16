@@ -9,11 +9,11 @@ body.options {
 }
 
 .options-card {
-  background: #fff;
+  background: var(--surface);
   border: 1px solid var(--line);
   border-radius: 12px;
   padding: 22px 22px 18px;
-  box-shadow: 0 10px 30px rgba(15, 23, 42, 0.06);
+  box-shadow: 0 10px 30px var(--shadow);
 }
 
 body.options .head {
@@ -33,6 +33,11 @@ body.options .titles h1 {
 
 body.options .titles p {
   font-size: 12px;
+}
+
+body.options .theme-control {
+  font-size: 12px;
+  padding: 4px 2px;
 }
 
 body.options .row {
@@ -84,12 +89,12 @@ body.options .tab {
 
 body.options .tab:hover {
   color: var(--ink);
-  background: #f6f8fb;
+  background: var(--surface-2);
 }
 
 body.options .tab.is-active {
   color: var(--ink);
-  background: #fff;
+  background: var(--surface);
   border-color: var(--line);
 }
 
