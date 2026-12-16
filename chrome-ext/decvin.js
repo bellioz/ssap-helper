@@ -5,11 +5,15 @@
  * available directly, so both features are switched on and off on a live
  * page without data-roe-* attributes.
  *
- * CroxyProxy (croxy.org) serves the proxied dec.vin page from its own rotating
- * IPs and adds <base __cpgenerated href="https://dec.vin/...">. The optional
- * background-registered content script matches /result.html* on any host, so
- * pageSupported() lets dec.vin and Croxy-dec.vin pages through and ignores
- * every other page.
+ * CroxyProxy (croxy.org, croxyproxy.com, blockaway.net) serves the proxied
+ * dec.vin page from its own rotating IPs and adds
+ * <base __cpgenerated href="https://dec.vin/...">. Other web proxies either
+ * keep the same page structure under their own host or break the dec.vin
+ * app altogether. The optional background-registered content script matches
+ * /result.html* on any host, so pageSupported() lets dec.vin, a Croxy page
+ * for dec.vin, or any other page that identifies itself as dec.vin (title or
+ * DEC.VIN brand and, for Croxy, a base pointing to dec.vin) through, and
+ * ignores every other page.
  *
  * Search: dec.vin renders the result page after fetch('/api/vehicle/<VIN>')
  * and replaces #contentBottom on every re-render, so a MutationObserver
@@ -54,14 +58,22 @@
       !!document.querySelector('[__cpgenerated]');
   }
 
+  // Any non-dec.vin page that carries the dec.vin identity: proxies usually
+  // keep the title ("... | dec.vin") and the DEC.VIN brand in the header.
+  function hasDecvinIdentity() {
+    if ((document.title || '').toLowerCase().indexOf('dec.vin') !== -1) return true;
+    var brand = document.querySelector('.brand-name');
+    return !!brand && (brand.textContent || '').trim().toUpperCase() === 'DEC.VIN';
+  }
+
   function isProxyPage() {
     if (location.protocol !== 'http:' && location.protocol !== 'https:') return false;
     if (isDecvinHost((location.hostname || '').toLowerCase())) return false;
-    return hasCroxyMarker() && !!proxiedBaseHost();
+    return hasDecvinIdentity() || (hasCroxyMarker() && !!proxiedBaseHost());
   }
 
-  // The dynamic croxy content script runs on every /result.html* host, so
-  // bail out unless this is dec.vin itself or a Croxy page for dec.vin.
+  // The dynamic proxy content script runs on every /result.html* host, so
+  // bail out unless this is dec.vin itself or a proxied copy of it.
   // file:// is allowed for the test fixtures.
   function pageSupported() {
     if (location.protocol !== 'http:' && location.protocol !== 'https:') return true;

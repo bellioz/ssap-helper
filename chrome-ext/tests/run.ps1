@@ -192,10 +192,11 @@ if ($settings) {
     ($backgroundJs -match 'permissions\.onAdded') -and
     ($backgroundJs -match 'permissions\.onRemoved')
   )
-  Check 'croxy: decvin.js verifies croxy marker + dec.vin base' (
+  Check 'croxy: decvin.js verifies croxy marker + dec.vin identity' (
     ($decvinSrc -match 'hasCroxyMarker') -and
     ($decvinSrc -match '__cpo=') -and
     ($decvinSrc -match 'proxiedBaseHost') -and
+    ($decvinSrc -match 'hasDecvinIdentity') -and
     ($decvinSrc -match 'if \(!pageSupported\(\)\) return;')
   )
   if (Test-Path $settingsJsPath) {
