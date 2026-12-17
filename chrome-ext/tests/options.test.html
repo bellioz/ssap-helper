@@ -139,6 +139,7 @@
     check('decvin rows inside decvin panel', !!q('#panel-decvin #decvin_search') && !!q('#panel-decvin #decvin_clean') && !q('#panel-realoem #decvin_search'));
     check('bimmerwork row inside bimmerwork panel', !!q('#panel-bimmerwork #bimmerwork_clean') && !q('#panel-realoem #bimmerwork_clean') && !q('#panel-decvin #bimmerwork_clean'));
     check('bimmerwork row has no promo hint text', !!q('#panel-bimmerwork #bimmerwork_clean') && !q('#panel-bimmerwork #bimmerwork_clean').closest('.row').querySelector('small'));
+    check('decvin clean row has no promo hint text', !!q('#panel-decvin #decvin_clean') && !q('#panel-decvin #decvin_clean').closest('.row').querySelector('small'));
     check('report action inside realoem panel', !!q('#panel-realoem #report') && q('#panel-realoem #report').textContent.indexOf('отчёт') !== -1);
     check('no report in decvin panel', !q('#panel-decvin #report'));
     check('croxy action inside decvin panel', !!q('#panel-decvin [data-action="croxy"]') && !q('#panel-realoem [data-action="croxy"]'));

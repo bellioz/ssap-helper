@@ -124,8 +124,8 @@ powershell -ExecutionPolicy Bypass -File pack.ps1 -Crx   # zip + crx
   (группировка по рынку, коды опций без ссылок, копирование
   «For vehicles with», подсветка Yes / No) и кнопка «Скопировать отчёт о
   рекламе»;
-- **dec.vin** — «Поиск по опциям», «Скрыть промо-блоки» (BMW / MINI service
-  history и EpicVIN), кнопка «Включить работу через web-proxy» и спойлер
+- **dec.vin** — «Поиск по опциям», «Блокировка рекламы и мусора» (BMW / MINI
+  service history и EpicVIN), кнопка «Включить работу через web-proxy» и спойлер
   «Веб-прокси, с которыми работает расширение» со ссылками;
 - **bimmer.work** — «Блокировка рекламы и мусора»: убирает
   `#epic_report` и его строку таблицы с «Great news: There may be additional
@@ -200,7 +200,7 @@ padding 0.75rem 1rem), моно-подпись в верхнем регистр�
 сохраняет введённый запрос. В режиме сравнения строка заголовка `.eq-head`
 не фильтруется. При печати в PDF панель скрыта.
 
-Переключатель «Скрыть промо-блоки» (`decvin_clean`, включён по умолчанию)
+Переключатель «Блокировка рекламы и мусора» (`decvin_clean`, включён по умолчанию)
 вставляет `<style id="roe-dv-clean">` с правилом
 `#mileagePromo,#epicvinPromo{display:none!important;}` — это блоки
 «BMW / MINI manufacturer service history» и «EpicVIN VEHICLE HISTORY». Он
@@ -210,7 +210,7 @@ padding 0.75rem 1rem), моно-подпись в верхнем регистр�
 
 Мастер-переключатель гасит обе функции. Выключение «Поиск по опциям» удаляет
 панель, скрытые классы `.roe-dv-hidden` и `<style id="roe-dv-style">`;
-выключение «Скрыть промо-блоки» убирает `<style id="roe-dv-clean">`.
+выключение «Блокировка рекламы и мусора» убирает `<style id="roe-dv-clean">`.
 
 ### Работа через web-proxy
 

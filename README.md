@@ -110,7 +110,7 @@ tr:has(a[href*="paypal.com/donate"]), tr:has(a[href*="epicvin.com"])`),
 списка dec.vin и отключается переключателем «Поиск по опциям» в настройках
 расширения (вкладка dec.vin); при печати в PDF панель скрыта.
 
-Там же есть переключатель **«Скрыть промо-блоки»** (включён по умолчанию):
+Там же есть переключатель **«Блокировка рекламы и мусора»** (включён по умолчанию):
 он убирает «BMW / MINI manufacturer service history» (`#mileagePromo`) и
 «EpicVIN VEHICLE HISTORY» (`#epicvinPromo`) и применяется на лету.
 
@@ -177,7 +177,7 @@ ZIP/CRX тем же ключом → `updates.xml` → GitHub Release в это�
 - **Копирование «For vehicles with»**;
 - **Подсветка Yes / No**;
 - **Поиск по опциям** — поле поиска на странице результата dec.vin;
-- **Скрыть промо-блоки** — убирает BMW / MINI service history и EpicVIN на
+- **Блокировка рекламы и мусора** — убирает BMW / MINI service history и EpicVIN на
   dec.vin;
 - **Блокировка рекламы и мусора** — убирает `#epic_report` с «Great
   news: There may be additional records for your vehicle!», строки Donate to

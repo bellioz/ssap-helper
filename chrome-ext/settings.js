@@ -83,8 +83,7 @@ self.__ROE_SETTINGS = {
             },
             {
               "key": "decvin_clean",
-              "title": "Скрыть промо-блоки",
-              "hint": "BMW / MINI service history и EpicVIN на dec.vin"
+              "title": "Блокировка рекламы и мусора"
             }
           ]
         }
