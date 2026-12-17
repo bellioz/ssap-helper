@@ -261,6 +261,12 @@ if ($settings) {
     Check 'settings: settings.js has every key' ($missing.Count -eq 0) ($missing -join ', ')
     $missingCatalog = @($settings.catalog | Where-Object { $js -notmatch ('"' + [regex]::Escape($_) + '"') })
     Check 'settings: settings.js has catalog keys' ($missingCatalog.Count -eq 0) ($missingCatalog -join ', ')
+    Check 'settings: settings.js publishes site master keys' (
+      ($js -match "__ROE_SITE_KEYS = \{") -and
+      ($js -match "'realoem': 'realoem_master'") -and
+      ($js -match "'decvin': 'decvin_master'") -and
+      ($js -match "'bimmerwork': 'bimmerwork_master'")
+    )
   }
 
   $optionsPage = if ($manifest.options_ui -and $manifest.options_ui.page) {
@@ -416,15 +422,13 @@ if ($settings) {
   $gateJsPath = Join-Path $root 'gate.js'
   $gateJs = if (Test-Path $gateJsPath) { [System.IO.File]::ReadAllText($gateJsPath, $utf8) } else { '' }
   Check 'settings: gate.js honors realoem site master' (
-    ($gateJs -match 'SETTINGS\.tabs') -and
-    ($gateJs -match 'id === ''realoem''') -and
-    ($gateJs -match 'masterKey') -and
+    ($gateJs -match '__ROE_SITE_KEYS') -and
+    ($gateJs -match '\.realoem') -and
     ($gateJs -match 'settings\[SITE_KEY\]')
   )
   Check 'settings: decvin.js honors decvin site master' (
-    ($decvinSrc -match 'SETTINGS\.tabs') -and
-    ($decvinSrc -match 'id === ''decvin''') -and
-    ($decvinSrc -match 'masterKey') -and
+    ($decvinSrc -match '__ROE_SITE_KEYS') -and
+    ($decvinSrc -match '\.decvin') -and
     ($decvinSrc -match 'settings\[SITE_KEY\]')
   )
 }

@@ -38,13 +38,7 @@
   var FEATURE_CLEAN = 'bimmerwork_clean';
   var FEATURE_COMPACT = 'bimmerwork_compact';
   var FEATURE_SEARCH = 'bimmerwork_search';
-  var SITE_KEY = '';
-  for (var i = 0; i < (SETTINGS.tabs || []).length; i++) {
-    if (SETTINGS.tabs[i].id === 'bimmerwork') {
-      SITE_KEY = SETTINGS.tabs[i].masterKey || '';
-      break;
-    }
-  }
+  var SITE_KEY = (self.__ROE_SITE_KEYS || {}).bimmerwork || '';
 
   var STYLE_ID = 'roe-bw-clean';
   var IMAGES_STYLE_ID = 'roe-bw-images';

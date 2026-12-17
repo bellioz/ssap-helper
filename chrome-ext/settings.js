@@ -164,3 +164,8 @@ self.__ROE_SETTINGS = {
     }
   ]
 };
+self.__ROE_SITE_KEYS = {
+  'realoem': 'realoem_master',
+  'decvin': 'decvin_master',
+  'bimmerwork': 'bimmerwork_master'
+};

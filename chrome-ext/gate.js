@@ -25,13 +25,7 @@
   var CATALOG = SETTINGS.catalog;
   var CSS_KEY = SETTINGS.cssKey;
   var STYLES = self.__RO_STYLES || { filters: '', site: '' };
-  var SITE_KEY = '';
-  for (var t = 0; t < (SETTINGS.tabs || []).length; t++) {
-    if (SETTINGS.tabs[t].id === 'realoem') {
-      SITE_KEY = SETTINGS.tabs[t].masterKey || '';
-      break;
-    }
-  }
+  var SITE_KEY = (self.__ROE_SITE_KEYS || {}).realoem || '';
   var lastCatalog = null;
 
   function ensureStyle(id, css) {
