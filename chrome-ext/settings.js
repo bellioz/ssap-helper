@@ -153,7 +153,7 @@ self.__ROE_SETTINGS = {
           "rows": [
             {
               "key": "bimmerwork_clean",
-              "title": "Скрыть промо-блоки"
+              "title": "Блокировка рекламы и мусора"
             }
           ]
         }
