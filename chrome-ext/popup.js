@@ -37,11 +37,49 @@
     });
   });
 
-  settingsButton.addEventListener('click', function () {
+  function siteTabFromUrl(url) {
+    var host = '';
+    try {
+      host = new URL(url).hostname.toLowerCase();
+    } catch (e) {
+      host = '';
+    }
+    if (host === 'realoem.com' || /\.realoem\.com$/.test(host)) return 'realoem';
+    if (host === 'dec.vin' || /\.dec\.vin$/.test(host)) return 'decvin';
+    return '';
+  }
+
+  function optionsUrl(tabId) {
+    var base = chrome.runtime && chrome.runtime.getURL
+      ? chrome.runtime.getURL('options.html')
+      : 'options.html';
+    return tabId ? base + '?tab=' + encodeURIComponent(tabId) : base;
+  }
+
+  function openOptions(tabId) {
+    if (tabId && chrome.tabs && chrome.tabs.create) {
+      chrome.tabs.create({ url: optionsUrl(tabId) });
+      return;
+    }
     if (chrome.runtime && chrome.runtime.openOptionsPage) {
       chrome.runtime.openOptionsPage();
     } else if (chrome.tabs && chrome.tabs.create) {
-      chrome.tabs.create({ url: chrome.runtime.getURL('options.html') });
+      chrome.tabs.create({ url: optionsUrl('') });
     }
+  }
+
+  settingsButton.addEventListener('click', function () {
+    if (chrome.tabs && chrome.tabs.query) {
+      chrome.tabs.query({ active: true, currentWindow: true }, function (tabs) {
+        if (chrome.runtime && chrome.runtime.lastError) {
+          openOptions('');
+          return;
+        }
+        var active = tabs && tabs[0];
+        openOptions(siteTabFromUrl(active && active.url));
+      });
+      return;
+    }
+    openOptions('');
   });
 })();

@@ -182,6 +182,19 @@
     return details;
   }
 
+  function initialTabId() {
+    var requested = '';
+    try {
+      requested = new URLSearchParams(window.location.search).get('tab') || '';
+    } catch (e) {
+      requested = '';
+    }
+    for (var i = 0; i < TABS.length; i++) {
+      if (TABS[i].id === requested) return requested;
+    }
+    return TABS.length ? TABS[0].id : '';
+  }
+
   function buildTabs() {
     TABS.forEach(function (tab, index) {
       var button = document.createElement('button');
@@ -237,7 +250,7 @@
       tabPanels[tab.id] = panel;
     });
 
-    if (TABS.length) selectTab(TABS[0].id);
+    if (TABS.length) selectTab(initialTabId());
   }
 
   /* ───────────────────────── state ───────────────────────── */

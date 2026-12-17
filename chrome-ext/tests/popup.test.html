@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>SSAP Helper — popup options routing test</title>
+<script>
+  window.__settings = {
+    master: true, realoem_master: true, clean: true, xref: true, delink: true,
+    copy: true, highlight: true, decvin_master: true, decvin_search: true,
+    decvin_clean: true
+  };
+  window.__activeUrl = 'https://www.realoem.com/bmw/enUS/showparts?id=test';
+  window.__created = [];
+  window.__openOptionsCalls = 0;
+  window.chrome = {
+    runtime: {
+      getManifest: function () { return { version: 'test' }; },
+      getURL: function (path) { return 'chrome-extension://testid/' + path; },
+      openOptionsPage: function () { window.__openOptionsCalls++; },
+      lastError: null
+    },
+    storage: {
+      sync: {
+        get: function (defaults, cb) {
+          var out = {};
+          for (var k in defaults) out[k] = defaults[k];
+          for (var k2 in window.__settings) out[k2] = window.__settings[k2];
+          setTimeout(function () { cb(out); }, 0);
+        },
+        set: function (patch, cb) {
+          for (var k in patch) window.__settings[k] = patch[k];
+          if (cb) cb();
+        }
+      }
+    },
+    tabs: {
+      query: function (query, cb) {
+        setTimeout(function () { cb([{ id: 1, url: window.__activeUrl }]); }, 0);
+      },
+      create: function (options) { window.__created.push(options.url); }
+    }
+  };
+</script>
+<script src="../settings.js"></script>
+</head>
+<body>
+<input type="checkbox" id="master">
+<button id="settings" type="button">Настройки</button>
+<p id="hint"></p>
+<span id="ver"></span>
+<pre id="out">выполняется…</pre>
+<script src="../popup.js"></script>
+<script>
+(function () {
+  'use strict';
+
+  function sleep(ms) { return new Promise(function (resolve) { setTimeout(resolve, ms); }); }
+  function lastCreated() { return window.__created[window.__created.length - 1] || ''; }
+
+  async function run() {
+    var results = [];
+    function check(name, cond) { results.push((cond ? 'PASS ' : 'FAIL ') + name); }
+    await sleep(80);
+
+    document.getElementById('settings').click();
+    await sleep(30);
+    check('realoem tab opens realoem options tab',
+      lastCreated() === 'chrome-extension://testid/options.html?tab=realoem' &&
+      window.__openOptionsCalls === 0);
+
+    window.__activeUrl = 'https://dec.vin/result.html?vins=WBAFR9C55BC757373';
+    document.getElementById('settings').click();
+    await sleep(30);
+    check('dec.vin tab opens decvin options tab',
+      lastCreated() === 'chrome-extension://testid/options.html?tab=decvin' &&
+      window.__created.length === 2);
+
+    var createdBeforeOther = window.__created.length;
+    window.__activeUrl = 'https://example.com/';
+    document.getElementById('settings').click();
+    await sleep(30);
+    check('other site opens default options page',
+      window.__created.length === createdBeforeOther && window.__openOptionsCalls === 1);
+
+    var failed = results.filter(function (r) { return r.indexOf('FAIL') === 0; }).length;
+    document.getElementById('out').textContent = results.join('\n') + '\nRESULT ' + (failed ? 'FAIL (' + failed + ')' : 'PASS');
+  }
+
+  run();
+})();
+</script>
+</body>
+</html>

@@ -145,6 +145,18 @@ $pre = Get-Pre $dom 'out'
 Check 'options: RESULT PASS' ($pre -match 'RESULT PASS')
 if ($pre -and $pre -notmatch 'RESULT PASS') { Write-Host $pre }
 
+# --- options page requested tab via ?tab= -------------------------------------
+$dom = Invoke-Dom ('file:///' + ((Join-Path $testsRoot 'options-tab.test.html') -replace '\\', '/') + '?tab=decvin') 'options-tab' 4000
+$pre = Get-Pre $dom 'out'
+Check 'options-tab: RESULT PASS' ($pre -match 'RESULT PASS')
+if ($pre -and $pre -notmatch 'RESULT PASS') { Write-Host $pre }
+
+# --- popup routes options button to the active site tab -----------------------
+$dom = Invoke-Dom ('file:///' + ((Join-Path $testsRoot 'popup.test.html') -replace '\\', '/')) 'popup' 4000
+$pre = Get-Pre $dom 'out'
+Check 'popup: RESULT PASS' ($pre -match 'RESULT PASS')
+if ($pre -and $pre -notmatch 'RESULT PASS') { Write-Host $pre }
+
 # --- settings schema ----------------------------------------------------------
 $settingsPath = Join-Path $root 'settings.json'
 $settingsJsPath = Join-Path $root 'settings.js'
@@ -353,6 +365,16 @@ if ($settings) {
   $popupJs = [System.IO.File]::ReadAllText((Join-Path $root 'popup.js'), $utf8)
   Check 'settings: options button opens options page' (
     ($popupJs -match 'openOptionsPage') -and ($popupJs -match 'options\.html')
+  )
+  Check 'settings: popup routes options to active site tab' (
+    ($popupJs -match 'chrome\.tabs\.query') -and
+    ($popupJs -match 'siteTabFromUrl') -and
+    ($popupJs -match 'realoem') -and
+    ($popupJs -match 'decvin') -and
+    ($popupJs -match '\?tab=')
+  )
+  Check 'settings: activeTab permission declared for popup routing' (
+    @($manifest.permissions) -contains 'activeTab'
   )
 
   $content = [System.IO.File]::ReadAllText((Join-Path $root 'content.js'), $utf8)

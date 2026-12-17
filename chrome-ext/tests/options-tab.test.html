@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>SSAP Helper — options tab query parameter test</title>
+<style>
+  [hidden] { display: none !important; }
+</style>
+<script>
+  window.__settings = {
+    master: true, realoem_master: true, clean: true, xref: true, delink: true,
+    copy: true, highlight: true, decvin_master: true, decvin_search: true,
+    decvin_clean: true
+  };
+  window.chrome = {
+    runtime: {
+      getManifest: function () { return { version: 'test' }; },
+      lastError: null
+    },
+    storage: {
+      sync: {
+        get: function (defaults, cb) {
+          var out = {};
+          for (var k in defaults) out[k] = defaults[k];
+          for (var k2 in window.__settings) out[k2] = window.__settings[k2];
+          setTimeout(function () { cb(out); }, 0);
+        },
+        set: function (patch, cb) {
+          for (var k in patch) window.__settings[k] = patch[k];
+          if (cb) cb();
+        }
+      },
+      onChanged: { addListener: function (fn) { window.__onChanged = fn; } }
+    }
+  };
+</script>
+<script src="../settings.js"></script>
+</head>
+<body class="options">
+<input type="checkbox" id="master">
+<div class="tabs" id="tabs" role="tablist"></div>
+<div class="rows tab-panels" id="panels"></div>
+<p class="hint" id="hint"></p>
+<span id="ver"></span>
+<pre id="out">выполняется…</pre>
+<script src="../options.js"></script>
+<script>
+(function () {
+  'use strict';
+
+  var results = [];
+  function check(name, cond) { results.push((cond ? 'PASS ' : 'FAIL ') + name); }
+
+  window.setTimeout(function () {
+    var tab = document.getElementById('tab-decvin');
+    var panel = document.getElementById('panel-decvin');
+    var realoemTab = document.getElementById('tab-realoem');
+    var realoemPanel = document.getElementById('panel-realoem');
+    check('requested tab active', !!tab && tab.classList.contains('is-active') && tab.getAttribute('aria-selected') === 'true');
+    check('requested panel visible', !!panel && panel.hidden === false);
+    check('other tab inactive', !!realoemTab && !realoemTab.classList.contains('is-active') && realoemTab.getAttribute('aria-selected') === 'false');
+    check('other panel hidden', !!realoemPanel && realoemPanel.hidden === true);
+
+    var failed = results.filter(function (r) { return r.indexOf('FAIL') === 0; }).length;
+    document.getElementById('out').textContent = results.join('\n') + '\nRESULT ' + (failed ? 'FAIL (' + failed + ')' : 'PASS');
+  }, 120);
+})();
+</script>
+</body>
+</html>
