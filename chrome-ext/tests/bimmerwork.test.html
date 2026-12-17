@@ -54,6 +54,21 @@
     <tr id="market-row"><th>Market</th><td>USA (left Steering)</td></tr>
   </tbody>
 </table>
+<table id="options">
+  <tbody>
+    <tr id="carvertical-row">
+      <th></th>
+      <td><a href="https://www.carvertical.deal/TTL56T/CWHBWK/?uid=323&source_id=AFF&sub1=bimmerwork">Get a detailed car report instantly!</a></td>
+    </tr>
+    <tr><td><b>5DS</b><br>Luggage-compartment Emerg. Release</td></tr>
+    <tr id="oem-row">
+      <td colspan="2">
+        <a href="https://oemnavigations.com/?ref=bimmerwork" target="_blank"><img src="/img/oemn.png" alt="OEM NAVIGATIONS"></a>
+      </td>
+    </tr>
+    <tr><td><b>645</b><br>Radio Control Us</td></tr>
+  </tbody>
+</table>
 <pre id="out">выполняется…</pre>
 <script>
 (function () {
@@ -80,12 +95,16 @@
     var donateRow = document.getElementById('donate-row');
     var mileageRow = document.getElementById('mileage-row');
     var marketRow = document.getElementById('market-row');
+    var oemRow = document.getElementById('oem-row');
+    var carverticalRow = document.getElementById('carvertical-row');
 
     check('style injected initially', !!style);
     check('epic report hidden initially', hidden(report));
     check('promo table row hidden initially', hidden(promoRow));
     check('donate row hidden initially', hidden(donateRow));
     check('mileage row hidden initially', hidden(mileageRow));
+    check('OEM NAVIGATIONS banner hidden initially', hidden(oemRow));
+    check('carvertical report row hidden initially', hidden(carverticalRow));
     check('market row stays visible', !hidden(marketRow));
 
     applySettings({ bimmerwork_clean: false });
@@ -95,12 +114,16 @@
     check('clean off -> promo row visible', !hidden(promoRow));
     check('clean off -> donate row visible', !hidden(donateRow));
     check('clean off -> mileage row visible', !hidden(mileageRow));
+    check('clean off -> OEM NAVIGATIONS banner visible', !hidden(oemRow));
+    check('clean off -> carvertical report row visible', !hidden(carverticalRow));
 
     applySettings({ bimmerwork_clean: true });
     await sleep(40);
     check('clean on -> report hidden again', hidden(report) && hidden(promoRow));
     check('clean on -> donate row hidden again', hidden(donateRow));
     check('clean on -> mileage row hidden again', hidden(mileageRow));
+    check('clean on -> OEM NAVIGATIONS banner hidden again', hidden(oemRow));
+    check('clean on -> carvertical report row hidden again', hidden(carverticalRow));
     check('clean on -> market row still visible', !hidden(marketRow));
 
     applySettings({ bimmerwork_master: false });

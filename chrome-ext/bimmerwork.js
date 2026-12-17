@@ -5,7 +5,9 @@
  * в таблицу блок #epic_report «Great news: There may be additional records for
  * your vehicle!» — рекламу платного отчёта, строку с призывом
  * «Donate to bimmer.work, to keep this service online!» и строку Mileage
- * «Show mileage of this vehicle» (ссылка на EpicVIN). Стиль
+ * «Show mileage of this vehicle» (ссылка на EpicVIN); во вкладке Options
+ * убирает баннер OEM NAVIGATIONS (oemnavigations.com) и строку-ссылку
+ * «Get a detailed car report instantly!» (carvertical.deal). Стиль
  * вставляется/убирается по настройкам (как «Блокировка рекламы» на dec.vin),
  * поэтому переключатель работает на открытой вкладке сразу. tr:has(...)
  * убирает и пустые строки таблицы вокруг этих элементов.
@@ -35,7 +37,9 @@
   var STYLE_ID = 'roe-bw-clean';
   var CLEAN_CSS = '#epic_report,tr:has(#epic_report),' +
     'tr:has(a[href*="paypal.com/donate"]),' +
-    'tr:has(a[href*="epicvin.com"]){display:none!important;}';
+    'tr:has(a[href*="epicvin.com"]),' +
+    'a[href*="oemnavigations.com"],tr:has(a[href*="oemnavigations.com"]),' +
+    'a[href*="carvertical"],tr:has(a[href*="carvertical"]){display:none!important;}';
 
   function setClean(on) {
     var style = document.getElementById(STYLE_ID);

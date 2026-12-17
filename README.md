@@ -94,7 +94,9 @@ additional records for your vehicle!» — рекламу платного от�
 «Show mileage of this vehicle» (ссылка на EpicVIN). Расширение скрывает
 блок и эти строки таблицы (`#epic_report, tr:has(#epic_report),
 tr:has(a[href*="paypal.com/donate"]), tr:has(a[href*="epicvin.com"])`),
-переключатель «Блокировка рекламы» применяется на лету.
+а во вкладке Options — баннер OEM NAVIGATIONS (`a[href*="oemnavigations.com"]`
+и его строка таблицы) и строку-ссылку «Get a detailed car report instantly!»
+(`a[href*="carvertical"]`); переключатель «Блокировка рекламы» применяется на лету.
 На вкладке **bimmer.work** страницы настроек есть свой мастер-переключатель
 `bimmerwork_master`.
 
@@ -181,7 +183,8 @@ ZIP/CRX тем же ключом → `updates.xml` → GitHub Release в это�
   dec.vin;
 - **Блокировка рекламы** — убирает `#epic_report` с «Great
   news: There may be additional records for your vehicle!», строки Donate to
-  bimmer.work и Show mileage of this vehicle на bimmer.work;
+  bimmer.work, Show mileage of this vehicle, баннер OEM NAVIGATIONS и ссылку
+  Get a detailed car report instantly! на bimmer.work;
 - **Включить работу через web-proxy** — поиск и скрытие промо-блоков на
   dec.vin, открытом через CroxyProxy и его зеркала, Reflect4-прокси, ProxFree
   и другие (запрашивает доступ ко всем сайтам); под кнопкой — спойлер со

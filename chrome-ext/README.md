@@ -130,8 +130,9 @@ powershell -ExecutionPolicy Bypass -File pack.ps1 -Crx   # zip + crx
 - **bimmer.work** — «Блокировка рекламы»: убирает
   `#epic_report` и его строку таблицы с «Great news: There may be additional
   records for your vehicle!», строку «Donate to bimmer.work, to keep this
-  service online!» и строку Mileage «Show mileage of this vehicle» (EpicVIN)
-  на странице декодера.
+  service online!», строку Mileage «Show mileage of this vehicle» (EpicVIN)
+  на странице декодера, а во вкладке Options — баннер OEM NAVIGATIONS и
+  ссылку «Get a detailed car report instantly!» (carvertical.deal).
 
 Мастер-переключатель «Включено» общий и остаётся над вкладками. В начале
 каждой вкладки есть собственный мастер-переключатель **«Включено на <сайт>»**
