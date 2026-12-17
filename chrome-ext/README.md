@@ -14,6 +14,7 @@ chrome-ext/
   src/showparts.js       showparts: опции, коды, копирование; точка входа
   content.js             сгенерирован из модулей src/*.js + гейт
   ads.js                 реклама: слоты, плейсхолдеры, поздние вставки
+  content-style.js       общий хелпер idempotent <style> (ensure/remove/toggle)
   gate.js                настройки -> CSS + атрибуты data-roe-*
   ad-sizes.js            общий список рекламных размеров для gate.js и ads.js
   decvin.js              поиск по опциям на dec.vin (изолированный мир)

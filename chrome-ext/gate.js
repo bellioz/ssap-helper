@@ -20,6 +20,11 @@
     console.error('[SSAP Helper] settings.js is missing');
     return;
   }
+  var STYLE = self.__ROE_STYLE;
+  if (!STYLE) {
+    console.error('[SSAP Helper] content-style.js is missing');
+    return;
+  }
 
   var DEFAULTS = SETTINGS.defaults;
   var CATALOG = SETTINGS.catalog;
@@ -27,21 +32,6 @@
   var STYLES = self.__RO_STYLES || { filters: '', site: '' };
   var SITE_KEY = (self.__ROE_SITE_KEYS || {}).realoem || '';
   var lastCatalog = null;
-
-  function ensureStyle(id, css) {
-    if (!css) return;
-    var el = document.getElementById(id);
-    if (el) return;
-    el = document.createElement('style');
-    el.id = id;
-    el.textContent = css;
-    (document.head || document.documentElement).appendChild(el);
-  }
-
-  function removeStyle(id) {
-    var el = document.getElementById(id);
-    if (el) el.remove();
-  }
 
   function apply(settings) {
     var root = document.documentElement;
@@ -66,13 +56,8 @@
     }
     root.setAttribute('data-roe-catalog', catalogOn ? 'on' : 'off');
 
-    if (cleanOn) {
-      ensureStyle('roe-style-filters', STYLES.filters);
-      ensureStyle('roe-style-site', STYLES.site);
-    } else {
-      removeStyle('roe-style-filters');
-      removeStyle('roe-style-site');
-    }
+    STYLE.toggle('roe-style-filters', STYLES.filters, cleanOn);
+    STYLE.toggle('roe-style-site', STYLES.site, cleanOn);
 
     // content.js cannot undo the tables, links and buttons it built, so a
     // changed catalog switch needs a page reload. Only the top frame reloads.

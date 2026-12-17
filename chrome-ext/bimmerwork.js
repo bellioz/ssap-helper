@@ -33,6 +33,11 @@
     console.error('[SSAP Helper] option-search.js is missing');
     return;
   }
+  var STYLE = self.__ROE_STYLE;
+  if (!STYLE) {
+    console.error('[SSAP Helper] content-style.js is missing');
+    return;
+  }
 
   var DEFAULTS = SETTINGS.defaults;
   var FEATURE_CLEAN = 'bimmerwork_clean';
@@ -75,21 +80,8 @@
     'tr.' + BEST_CLASS + ' td{background-color:rgba(71,171,255,.12)!important;}';
   var OPTION_CODE = /^[0-9A-Z]{2,6}$/;
 
-  function toggleStyle(id, css, on) {
-    var style = document.getElementById(id);
-    if (on) {
-      if (style) return;
-      style = document.createElement('style');
-      style.id = id;
-      style.textContent = css;
-      (document.head || document.documentElement).appendChild(style);
-    } else if (style && style.parentNode) {
-      style.parentNode.removeChild(style);
-    }
-  }
-
   function setClean(on) {
-    toggleStyle(STYLE_ID, CLEAN_CSS, on);
+    STYLE.toggle(STYLE_ID, CLEAN_CSS, on);
   }
 
   function markCell(cell) {
@@ -132,9 +124,9 @@
 
   function setCompact(on) {
     if (on) markOptions();
-    toggleStyle(IMAGES_STYLE_ID, IMAGES_CSS, on);
-    toggleStyle(ENGLISH_STYLE_ID, ENGLISH_CSS, on);
-    toggleStyle(LAYOUT_STYLE_ID, LAYOUT_CSS, on);
+    STYLE.toggle(IMAGES_STYLE_ID, IMAGES_CSS, on);
+    STYLE.toggle(ENGLISH_STYLE_ID, ENGLISH_CSS, on);
+    STYLE.toggle(LAYOUT_STYLE_ID, LAYOUT_CSS, on);
   }
 
   /* ───────────────────────── option search ───────────────────────── */

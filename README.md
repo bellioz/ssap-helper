@@ -299,6 +299,7 @@ chrome-ext/
   manifest.json          манифест MV3
   ads.js                 реклама: слоты, плейсхолдеры, поздние вставки (MAIN)
   ad-sizes.js            общий список рекламных размеров для gate.js и ads.js
+  content-style.js       общий хелпер idempotent <style> (ensure/remove/toggle)
   gate.js                настройки -> CSS, data-roe-* атрибуты, отчёт о рекламе
   decvin.js              dec.vin: поиск по опциям, промо-блоки, web-proxy
   option-search.js       общие логика, панель и стили поиска (dec.vin, bimmer.work)

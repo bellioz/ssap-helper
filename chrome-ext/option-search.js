@@ -12,6 +12,8 @@
 (function (global) {
   'use strict';
 
+  var STYLE = global.__ROE_STYLE || null;
+
   /* ───────────────────────── matching (same as SSAP Tools) ───────────────────────── */
 
   function normalizeOptionText(value) {
@@ -183,17 +185,13 @@
     var emptyNode = null;
 
     function ensureStyle() {
-      if (!opts.styleId || document.getElementById(opts.styleId)) return;
-      var style = document.createElement('style');
-      style.id = opts.styleId;
-      style.textContent = opts.styleCss || '';
-      (document.head || document.documentElement).appendChild(style);
+      if (!opts.styleId || !STYLE) return;
+      STYLE.ensure(opts.styleId, opts.styleCss);
     }
 
     function removeStyle() {
-      if (!opts.styleId) return;
-      var style = document.getElementById(opts.styleId);
-      if (style && style.parentNode) style.parentNode.removeChild(style);
+      if (!opts.styleId || !STYLE) return;
+      STYLE.remove(opts.styleId);
     }
 
     function notify() {

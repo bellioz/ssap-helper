@@ -44,6 +44,11 @@
     console.error('[SSAP Helper] option-search.js is missing');
     return;
   }
+  var STYLE = self.__ROE_STYLE;
+  if (!STYLE) {
+    console.error('[SSAP Helper] content-style.js is missing');
+    return;
+  }
 
   function isDecvinHost(host) {
     return host === 'dec.vin' || /\.dec\.vin$/i.test(host);
@@ -328,17 +333,7 @@
 
   function setClean(on) {
     cleanEnabled = !!on;
-    var style = document.getElementById(CLEAN_STYLE_ID);
-    if (cleanEnabled) {
-      if (!style) {
-        style = document.createElement('style');
-        style.id = CLEAN_STYLE_ID;
-        style.textContent = CLEAN_CSS;
-        (document.head || document.documentElement).appendChild(style);
-      }
-    } else if (style && style.parentNode) {
-      style.parentNode.removeChild(style);
-    }
+    STYLE.toggle(CLEAN_STYLE_ID, CLEAN_CSS, cleanEnabled);
   }
 
   /* ───────────────────────── settings ───────────────────────── */

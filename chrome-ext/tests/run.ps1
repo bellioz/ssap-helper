@@ -229,6 +229,15 @@ if ($settings) {
     ($bimmerJs.IndexOf('bimmerwork.js') -gt $bimmerJs.IndexOf('option-search.js')) -and
     (Test-Path (Join-Path $root 'bimmerwork.js'))
   )
+  Check 'settings: manifest loads content-style.js before style users' (
+    $jsOrder.IndexOf('content-style.js') -ge 0 -and
+    $jsOrder.IndexOf('content-style.js') -lt $jsOrder.IndexOf('gate.js') -and
+    $decvinJs.IndexOf('content-style.js') -ge 0 -and
+    $decvinJs.IndexOf('content-style.js') -lt $decvinJs.IndexOf('option-search.js') -and
+    $bimmerJs.IndexOf('content-style.js') -ge 0 -and
+    $bimmerJs.IndexOf('content-style.js') -lt $bimmerJs.IndexOf('option-search.js') -and
+    (Test-Path (Join-Path $root 'content-style.js'))
+  )
 
   Check 'settings: settings.js exists' (Test-Path $settingsJsPath)
   $backgroundJsPath = Join-Path $root 'background.js'
@@ -247,7 +256,7 @@ if ($settings) {
     ($backgroundJs -match "SCRIPT_ID\s*=\s*'decvin-proxy'") -and
     ($backgroundJs -match "matches:\s*\['\*://\*/\*'\]") -and
     ($backgroundJs -match "excludeMatches:\s*\['\*://\*\.dec\.vin/\*'\]") -and
-    ($backgroundJs -match "js:\s*\['settings\.js',\s*'option-search\.js',\s*'decvin\.js'\]") -and
+    ($backgroundJs -match "js:\s*\['settings\.js',\s*'content-style\.js',\s*'option-search\.js',\s*'decvin\.js'\]") -and
     ($backgroundJs -match 'registerContentScripts') -and
     ($backgroundJs -match 'unregisterContentScripts') -and
     ($backgroundJs -match 'permissions\.onAdded') -and

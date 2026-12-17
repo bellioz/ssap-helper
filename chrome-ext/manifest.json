@@ -38,7 +38,7 @@
   "content_scripts": [
     {
       "matches": ["*://*.realoem.com/*"],
-      "js": ["settings.js", "styles.js", "ad-sizes.js", "gate.js"],
+      "js": ["settings.js", "styles.js", "content-style.js", "ad-sizes.js", "gate.js"],
       "run_at": "document_start",
       "all_frames": true
     },
@@ -58,13 +58,13 @@
     },
     {
       "matches": ["*://*.dec.vin/*"],
-      "js": ["settings.js", "option-search.js", "decvin.js"],
+      "js": ["settings.js", "content-style.js", "option-search.js", "decvin.js"],
       "run_at": "document_end",
       "all_frames": false
     },
     {
       "matches": ["*://*.bimmer.work/*"],
-      "js": ["settings.js", "option-search.js", "bimmerwork.js"],
+      "js": ["settings.js", "content-style.js", "option-search.js", "bimmerwork.js"],
       "run_at": "document_start",
       "all_frames": false
     }

@@ -18,7 +18,7 @@
     id: SCRIPT_ID,
     matches: ['*://*/*'],
     excludeMatches: ['*://*.dec.vin/*'],
-    js: ['settings.js', 'option-search.js', 'decvin.js'],
+    js: ['settings.js', 'content-style.js', 'option-search.js', 'decvin.js'],
     runAt: 'document_end',
     allFrames: false,
     persistAcrossSessions: true
