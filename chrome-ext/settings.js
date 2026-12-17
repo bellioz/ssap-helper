@@ -47,7 +47,7 @@ self.__ROE_SETTINGS = {
             {
               "key": "copy",
               "title": "Копирование «For vehicles with»",
-              "hint": "Кнопка со строкой опций Yes"
+              "hint": "Кнопка для копирования опций"
             },
             {
               "key": "highlight",
