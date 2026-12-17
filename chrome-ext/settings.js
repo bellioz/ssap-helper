@@ -12,7 +12,8 @@ self.__ROE_SETTINGS = {
     "decvin_search": true,
     "decvin_clean": true,
     "bimmerwork_master": true,
-    "bimmerwork_clean": true
+    "bimmerwork_clean": true,
+    "bimmerwork_images": true
   },
   "catalog": ["xref", "delink", "copy", "highlight"],
   "cssKey": "clean",
@@ -151,6 +152,10 @@ self.__ROE_SETTINGS = {
             {
               "key": "bimmerwork_clean",
               "title": "Блокировка рекламы"
+            },
+            {
+              "key": "bimmerwork_images",
+              "title": "Скрыть картинки у опций"
             }
           ]
         }

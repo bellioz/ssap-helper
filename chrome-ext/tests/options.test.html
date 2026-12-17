@@ -12,7 +12,8 @@
   window.__settings = {
     master: true, realoem_master: true, clean: true, xref: true, delink: true,
     copy: true, highlight: true, decvin_master: true, decvin_search: true,
-    decvin_clean: true, bimmerwork_master: true, bimmerwork_clean: true
+    decvin_clean: true, bimmerwork_master: true, bimmerwork_clean: true,
+    bimmerwork_images: true
   };
   window.__copied = '';
   window.__changes = [];
@@ -139,6 +140,7 @@
     check('decvin rows inside decvin panel', !!q('#panel-decvin #decvin_search') && !!q('#panel-decvin #decvin_clean') && !q('#panel-realoem #decvin_search'));
     check('bimmerwork row inside bimmerwork panel', !!q('#panel-bimmerwork #bimmerwork_clean') && !q('#panel-realoem #bimmerwork_clean') && !q('#panel-decvin #bimmerwork_clean'));
     check('bimmerwork row has no promo hint text', !!q('#panel-bimmerwork #bimmerwork_clean') && !q('#panel-bimmerwork #bimmerwork_clean').closest('.row').querySelector('small'));
+    check('bimmerwork images row rendered without hint', !!q('#panel-bimmerwork #bimmerwork_images') && !q('#panel-bimmerwork #bimmerwork_images').closest('.row').querySelector('small'));
     check('decvin clean row has no promo hint text', !!q('#panel-decvin #decvin_clean') && !q('#panel-decvin #decvin_clean').closest('.row').querySelector('small'));
     check('realoem clean row has no hint text', !!q('#panel-realoem #clean') && !q('#panel-realoem #clean').closest('.row').querySelector('small'));
     check('realoem delink row has no hint text', !!q('#panel-realoem #delink') && !q('#panel-realoem #delink').closest('.row').querySelector('small'));

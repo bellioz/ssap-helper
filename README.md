@@ -95,9 +95,10 @@ additional records for your vehicle!» — рекламу платного от�
 блок и эти строки таблицы (`#epic_report, tr:has(#epic_report),
 tr:has(a[href*="paypal.com/donate"]), tr:has(a[href*="epicvin.com"])`),
 а во вкладке Options — баннер OEM NAVIGATIONS (`a[href*="oemnavigations.com"]`
-и его строка таблицы), строку-ссылку «Get a detailed car report instantly!»
-(`a[href*="carvertical"]`) и картинки опций (`/image/options/…` вместе с их
-ячейками); переключатель «Блокировка рекламы» применяется на лету.
+и его строка таблицы) и строку-ссылку «Get a detailed car report instantly!»
+(`a[href*="carvertical"]`); переключатель «Блокировка рекламы» применяется
+на лету. Картинки опций (`/image/options/…` вместе с их ячейками) скрывает
+отдельный переключатель **«Скрыть картинки у опций»** (`bimmerwork_images`).
 На вкладке **bimmer.work** страницы настроек есть свой мастер-переключатель
 `bimmerwork_master`.
 
@@ -184,8 +185,9 @@ ZIP/CRX тем же ключом → `updates.xml` → GitHub Release в это�
   dec.vin;
 - **Блокировка рекламы** — убирает `#epic_report` с «Great
   news: There may be additional records for your vehicle!», строки Donate to
-  bimmer.work, Show mileage of this vehicle, баннер OEM NAVIGATIONS, ссылку
-  Get a detailed car report instantly! и картинки опций на bimmer.work;
+  bimmer.work, Show mileage of this vehicle, баннер OEM NAVIGATIONS и ссылку
+  Get a detailed car report instantly! на bimmer.work;
+- **Скрыть картинки у опций** — убирает картинки опций на вкладке Options bimmer.work;
 - **Включить работу через web-proxy** — поиск и скрытие промо-блоков на
   dec.vin, открытом через CroxyProxy и его зеркала, Reflect4-прокси, ProxFree
   и другие (запрашивает доступ ко всем сайтам); под кнопкой — спойлер со
