@@ -509,12 +509,25 @@ if (-not $optionsJs) {
     ''
   }
 }
+$actionsJsPath = Join-Path $root 'options-actions.js'
+$actionsJs = if (Test-Path $actionsJsPath) {
+  [System.IO.File]::ReadAllText($actionsJsPath, $utf8)
+} else {
+  ''
+}
 Check 'report: realoem tab action declared' ($tabActions -contains 'report')
-Check 'report: options script handles report' (($optionsJs -match 'roe:report') -and ($optionsJs -match 'runAdReport'))
-Check 'croxy: options script handles permission action' (
-  ($optionsJs -match 'permissions\.request') -and
-  ($optionsJs -match 'permissions\.remove') -and
-  ($optionsJs -match 'croxy:\s*toggleCroxy')
+Check 'report: options actions handle report' (($actionsJs -match 'roe:report') -and ($actionsJs -match 'runAdReport'))
+Check 'croxy: options actions handle permission action' (
+  ($actionsJs -match 'permissions\.request') -and
+  ($actionsJs -match 'permissions\.remove') -and
+  ($actionsJs -match 'croxy:\s*toggleCroxy')
+)
+Check 'options: actions extracted into options-actions.js' (
+  ($optionsHtml -match 'src="options-actions\.js"') -and
+  ($actionsJs -match '__ROE_OPTIONS_ACTIONS') -and
+  ($optionsJs -match '__ROE_OPTIONS_ACTIONS') -and
+  ($optionsJs -notmatch 'chrome\.permissions') -and
+  ($optionsJs -notmatch 'roe:report')
 )
 
 # --- release plumbing ---------------------------------------------------------

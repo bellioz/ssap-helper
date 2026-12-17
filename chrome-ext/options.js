@@ -4,9 +4,14 @@
   'use strict';
 
   var SETTINGS = self.__ROE_SETTINGS;
+  var ACTIONS_MODULE = self.__ROE_OPTIONS_ACTIONS;
   var hint = document.getElementById('hint');
   if (!SETTINGS) {
     hint.textContent = 'settings.js не собран';
+    return;
+  }
+  if (!ACTIONS_MODULE) {
+    hint.textContent = 'options-actions.js не собран';
     return;
   }
 
@@ -24,6 +29,10 @@
   var siteMasterHints = {};
   var tabButtons = {};
   var tabPanels = {};
+  var actions = ACTIONS_MODULE.create({
+    root: panelsEl,
+    setHint: function (text) { hint.textContent = text; }
+  });
 
   for (var k in DEFAULTS) state[k] = DEFAULTS[k];
 
@@ -118,7 +127,7 @@
     if (action.id === 'report') button.id = 'report';
     if (action.id === 'croxy') button.id = 'croxy';
     button.addEventListener('click', function () {
-      var handler = ACTIONS[action.id];
+      var handler = actions.handlers[action.id];
       if (handler) handler(button);
     });
     if (!action.hint) return button;
@@ -337,142 +346,5 @@
     });
   }
 
-  /* ───────────────────────── croxy.org proxy (dec.vin) ───────────────────────── */
-
-  var PROXY_ORIGINS = ['*://*/*'];
-  var croxyEnabled = false;
-
-  function croxyButton() {
-    return panelsEl.querySelector('[data-action="croxy"]');
-  }
-
-  function hasPermissionsApi() {
-    return !!(chrome.permissions &&
-      typeof chrome.permissions.contains === 'function' &&
-      typeof chrome.permissions.request === 'function' &&
-      typeof chrome.permissions.remove === 'function');
-  }
-
-  function renderCroxy(enabled) {
-    croxyEnabled = !!enabled;
-    var button = croxyButton();
-    if (!button) return;
-    button.classList.toggle('is-on', croxyEnabled);
-    button.setAttribute('aria-pressed', croxyEnabled ? 'true' : 'false');
-    var labelOn = button.getAttribute('data-label-on');
-    if (labelOn) {
-      if (!button.getAttribute('data-label-off')) {
-        button.setAttribute('data-label-off', button.textContent);
-      }
-      button.textContent = croxyEnabled ? labelOn : button.getAttribute('data-label-off');
-    }
-  }
-
-  function refreshCroxy() {
-    if (!hasPermissionsApi()) return;
-    chrome.permissions.contains({ origins: PROXY_ORIGINS }, function (granted) {
-      if (chrome.runtime.lastError) granted = false;
-      renderCroxy(granted);
-    });
-  }
-
-  function toggleCroxy() {
-    var button = croxyButton();
-    if (!button) return;
-    if (!hasPermissionsApi()) {
-      hint.textContent = 'Разрешения недоступны в этом браузере';
-      return;
-    }
-    if (croxyEnabled) {
-      chrome.permissions.remove({ origins: PROXY_ORIGINS }, function (removed) {
-        var failed = !!chrome.runtime.lastError || !removed;
-        renderCroxy(failed);
-        hint.textContent = failed
-          ? 'Не удалось отключить работу через web-proxy'
-          : 'Работа через web-proxy отключена';
-      });
-      return;
-    }
-    chrome.permissions.request({ origins: PROXY_ORIGINS }, function (granted) {
-      var ok = !!granted && !chrome.runtime.lastError;
-      renderCroxy(ok);
-      hint.textContent = ok
-        ? 'Работа через web-proxy включена'
-        : 'Разрешение не выдано';
-    });
-  }
-
-  function initCroxy() {
-    var button = croxyButton();
-    if (!button) return;
-    if (!hasPermissionsApi()) {
-      button.disabled = true;
-      return;
-    }
-    refreshCroxy();
-    if (chrome.permissions.onAdded && chrome.permissions.onAdded.addListener) {
-      chrome.permissions.onAdded.addListener(function () { refreshCroxy(); });
-    }
-    if (chrome.permissions.onRemoved && chrome.permissions.onRemoved.addListener) {
-      chrome.permissions.onRemoved.addListener(function () { refreshCroxy(); });
-    }
-  }
-
-  initCroxy();
-
-  /* ───────────────────────── ad report (realoem.com) ───────────────────────── */
-
-  function fallbackCopy(text) {
-    var area = document.createElement('textarea');
-    area.value = text;
-    area.setAttribute('readonly', '');
-    area.style.cssText = 'position:fixed;top:-1000px;left:-1000px';
-    document.body.appendChild(area);
-    area.select();
-    var ok = false;
-    try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
-    area.remove();
-    return ok;
-  }
-
-  function copyText(text, done) {
-    if (navigator.clipboard && navigator.clipboard.writeText) {
-      navigator.clipboard.writeText(text).then(
-        function () { done(true); },
-        function () { done(fallbackCopy(text)); }
-      );
-    } else {
-      done(fallbackCopy(text));
-    }
-  }
-
-  function runAdReport(button) {
-    button.disabled = true;
-    hint.textContent = 'Собираю отчёт…';
-
-    function finish(text) {
-      button.disabled = false;
-      hint.textContent = text;
-    }
-
-    chrome.tabs.query({ active: true, currentWindow: true }, function (tabs) {
-      var tab = tabs && tabs[0];
-      if (!tab) { finish('Нет активной вкладки'); return; }
-
-      chrome.tabs.sendMessage(tab.id, { type: 'roe:report' }, { frameId: 0 }, function (response) {
-        if (chrome.runtime.lastError || !response || !response.text) {
-          finish('Откройте страницу realoem.com');
-          return;
-        }
-        copyText(response.text, function (ok) {
-          finish(ok ? 'Отчёт скопирован в буфер обмена' : 'Не удалось скопировать отчёт');
-        });
-      });
-    });
-  }
-
-  var ACTIONS = {
-    report: runAdReport,
-    croxy: toggleCroxy
-  };
+  actions.initCroxy();
 })();

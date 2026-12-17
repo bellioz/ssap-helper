@@ -312,7 +312,8 @@ chrome-ext/
   styles.js              сгенерированный CSS для gate.js
   theme.js               светлая/тёмная тема: localStorage + chrome.storage.sync
   popup.*                popup: мастер-переключатель, «Поколения BMW», «Настройки»
-  options.*              настройки: вкладки площадок, переключатели, действия
+  options.*              настройки: вкладки площадок, переключатели
+  options-actions.js     действия настроек: отчёт о рекламе и web-proxy
   filters/               realoem.txt, extra.txt, filters.css, site.css
   rules/ads.json         статический ruleset declarativeNetRequest
   icons/                 иконка 16/32/48/128 + исходный SVG

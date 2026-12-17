@@ -27,8 +27,9 @@ chrome-ext/
   settings.js            сгенерированная копия для gate.js, popup.js и options.js
   styles.js              текст CSS для gate.js (генерируется)
   theme.js               светлая/тёмная тема: localStorage + chrome.storage.sync
-  popup.html/.css/.js    меню по клику: мастер-переключатель и кнопка «Настройки»
-  options.html/.css/.js  страница настроек: вкладки по сайтам, переключатели, отчёт
+  popup.html/.css/.js    меню по клику: мастер-переключатель, «Поколения BMW», «Настройки»
+  options.html/.css/.js  страница настроек: вкладки по сайтам, переключатели
+  options-actions.js     действия настроек: отчёт о рекламе и web-proxy (Chrome API)
   icons/                 иконка 16/32/48/128 + исходный SVG
   filters/realoem.txt    экспорт косметических правил uBlock (источник)
   filters/extra.txt      ручные правила: слоты AdThrive, рейлы .gad-*
