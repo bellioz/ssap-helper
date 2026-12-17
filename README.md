@@ -254,6 +254,8 @@ powershell -ExecutionPolicy Bypass -File chrome-ext/tests/run.ps1
 
 - `tests/content.test.html` — парсинг и форматирование опций, кнопки и
   копирование, `partxref`, динамическая подгрузка, защита от повторного init;
+- `tests/showparts-no-yes.test.html` — блоки «For vehicles with» только с
+  `=No` не дают кнопок и не пишут ошибок в консоль;
 - `tests/option-search.test.html` — юнит-тесты чистых функций поиска опций
   (`normalize`, `digits`, `rank`, `best`);
 - `tests/toggles.test.html` — CSS-переключатели, `ads.js`, восстановление

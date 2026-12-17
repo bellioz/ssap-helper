@@ -737,7 +737,7 @@ function initShowparts() {
     } catch (e) {
       txt = '';
     }
-    var m = String(txt).replace(/^[\s\u00a0]+/, '').match(/^=\s*(Yes|No)/i);
+    var m = String(txt).replace(/^[\s\u00a0]+/, '').match(/^(?:=\s*)?(Yes|No)\b/i);
     return m ? m[1].toLowerCase() : '';
   }
 
@@ -1218,11 +1218,27 @@ function initShowparts() {
     var added = rebuild();
     watch();
 
-    if (added === 0 && collectHeaderTextNodes().length) {
-      try {
-        console.warn('[ssap-helper] Блоки «For vehicles with» найдены, но опции с Yes не распознаны.',
-          window.SSAP && window.SSAP.options && window.SSAP.options.debug());
-      } catch (e) { /* ignore */ }
+    // Нет кнопок — это нормально, если все опции в блоках =No. Сообщаем
+    // только о настоящем сбое разбора (коды или состояния не распознаны),
+    // и только в debug-канал, чтобы не засорять «Ошибки» расширения.
+    if (added === 0) {
+      var blocks = eachBlock();
+      if (blocks.length) {
+        var totalCodes = 0;
+        var knownStates = 0;
+        blocks.forEach(function (block) {
+          parseCodesAndNames(block).codes.forEach(function (item) {
+            totalCodes++;
+            if (item.state) knownStates++;
+          });
+        });
+        if (totalCodes === 0 || knownStates === 0) {
+          try {
+            console.debug('[ssap-helper] Не удалось распознать коды или состояния опций в блоках «For vehicles with».',
+              window.SSAP && window.SSAP.options && window.SSAP.options.debug());
+          } catch (e) { /* ignore */ }
+        }
+      }
     }
   }
 

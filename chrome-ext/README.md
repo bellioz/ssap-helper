@@ -71,7 +71,8 @@ powershell -ExecutionPolicy Bypass -File build.ps1
 powershell -ExecutionPolicy Bypass -File tests\run.ps1
 ```
 
-Проверяется: тестовая страница контент-скрипта, юнит-тесты чистых функций
+Проверяется: тестовая страница контент-скрипта, сценарий showparts с блоками
+только `=No` (нет кнопок и нет предупреждений), юнит-тесты чистых функций
 поиска опций (`tests/option-search.test.html`), справочник поколений BMW
 (`tests/generations.test.html`: 105 поколений / 376 версий, поиск, год, серии,
 единицы, CSV), переключатели (CSS и `ads.js`,

@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>SSAP Helper — showparts all-No blocks test</title>
+<style>
+  body { font: 13px Arial, sans-serif; margin: 16px; }
+  table { border-collapse: collapse; }
+  td, th { border: 1px solid #ddd; padding: 3px 6px; vertical-align: top; }
+  #out { white-space: pre-wrap; background: #f6f6f6; padding: 8px; }
+</style>
+<script>
+  window.__warnings = [];
+  window.__debugs = [];
+  var nativeWarn = console.warn;
+  console.warn = function () { window.__warnings.push(Array.prototype.join.call(arguments, ' ')); nativeWarn.apply(console, arguments); };
+  console.debug = function () { window.__debugs.push(Array.prototype.join.call(arguments, ' ')); };
+</script>
+</head>
+<body>
+<table id="partsList">
+  <tbody>
+    <tr class="r1 pos01">
+      <td><b>For vehicles with</b><br>M Sports package</td>
+      <td><a class="opt-code" href="/bmw/enUS/options?code=P337A">P337A</a>=No</td>
+    </tr>
+    <tr class="r0 pos01"><td>01</td><td>Brake pad wear sensor</td><td>34356792289</td></tr>
+  </tbody>
+</table>
+<pre id="out">выполняется…</pre>
+<script src="../content.js"></script>
+<script>
+(function () {
+  'use strict';
+  function run() {
+    window.SSAP.showparts();
+    var results = [];
+    function check(name, cond) { results.push((cond ? 'PASS ' : 'FAIL ') + name); }
+    check('no copy buttons for all-No blocks', document.querySelectorAll('.roec-btn').length === 0);
+    check('No state highlighted', document.querySelectorAll('.roec-state-no').length === 1);
+    check('no extension warning logged', window.__warnings.length === 0);
+    check('no debug parse failure logged', window.__debugs.length === 0);
+    var failed = results.filter(function (r) { return r.indexOf('FAIL') === 0; }).length;
+    document.getElementById('out').textContent = results.join('\n') + '\nRESULT ' + (failed ? 'FAIL (' + failed + ')' : 'PASS');
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', run, { once: true });
+  else run();
+})();
+</script>
+</body>
+</html>
