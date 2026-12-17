@@ -6,8 +6,9 @@
  * your vehicle!» — рекламу платного отчёта, строку с призывом
  * «Donate to bimmer.work, to keep this service online!» и строку Mileage
  * «Show mileage of this vehicle» (ссылка на EpicVIN); во вкладке Options
- * убирает баннер OEM NAVIGATIONS (oemnavigations.com) и строку-ссылку
- * «Get a detailed car report instantly!» (carvertical.deal). Стиль
+ * убирает баннер OEM NAVIGATIONS (oemnavigations.com), строку-ссылку
+ * «Get a detailed car report instantly!» (carvertical.deal) и картинки
+ * опций (/image/options/…). Стиль
  * вставляется/убирается по настройкам (как «Блокировка рекламы» на dec.vin),
  * поэтому переключатель работает на открытой вкладке сразу. tr:has(...)
  * убирает и пустые строки таблицы вокруг этих элементов.
@@ -39,7 +40,8 @@
     'tr:has(a[href*="paypal.com/donate"]),' +
     'tr:has(a[href*="epicvin.com"]),' +
     'a[href*="oemnavigations.com"],tr:has(a[href*="oemnavigations.com"]),' +
-    'a[href*="carvertical"],tr:has(a[href*="carvertical"]){display:none!important;}';
+    'a[href*="carvertical"],tr:has(a[href*="carvertical"]),' +
+    'img[src*="/image/options/"],td:has(> img[src*="/image/options/"]){display:none!important;}';
 
   function setClean(on) {
     var style = document.getElementById(STYLE_ID);

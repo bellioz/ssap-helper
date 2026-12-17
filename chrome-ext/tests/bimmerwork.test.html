@@ -61,6 +61,10 @@
       <td><a href="https://www.carvertical.deal/TTL56T/CWHBWK/?uid=323&source_id=AFF&sub1=bimmerwork">Get a detailed car report instantly!</a></td>
     </tr>
     <tr><td><b>5DS</b><br>Luggage-compartment Emerg. Release</td></tr>
+    <tr id="option-photo-row">
+      <td width="100px"><img id="option-photo" src="/image/options/b/f30/3a53/534.jpg" alt="534" width="120" height="68"></td>
+      <td><b>534</b><br>Automatic Air Conditioning</td>
+    </tr>
     <tr id="oem-row">
       <td colspan="2">
         <a href="https://oemnavigations.com/?ref=bimmerwork" target="_blank"><img src="/img/oemn.png" alt="OEM NAVIGATIONS"></a>
@@ -97,6 +101,8 @@
     var marketRow = document.getElementById('market-row');
     var oemRow = document.getElementById('oem-row');
     var carverticalRow = document.getElementById('carvertical-row');
+    var optionPhotoCell = document.querySelector('#option-photo-row td');
+    var optionTextCell = document.querySelector('#option-photo-row td + td');
 
     check('style injected initially', !!style);
     check('epic report hidden initially', hidden(report));
@@ -105,6 +111,8 @@
     check('mileage row hidden initially', hidden(mileageRow));
     check('OEM NAVIGATIONS banner hidden initially', hidden(oemRow));
     check('carvertical report row hidden initially', hidden(carverticalRow));
+    check('option photo cell hidden initially', hidden(optionPhotoCell));
+    check('option text stays visible', !hidden(optionTextCell));
     check('market row stays visible', !hidden(marketRow));
 
     applySettings({ bimmerwork_clean: false });
@@ -116,6 +124,7 @@
     check('clean off -> mileage row visible', !hidden(mileageRow));
     check('clean off -> OEM NAVIGATIONS banner visible', !hidden(oemRow));
     check('clean off -> carvertical report row visible', !hidden(carverticalRow));
+    check('clean off -> option photo cell visible', !hidden(optionPhotoCell));
 
     applySettings({ bimmerwork_clean: true });
     await sleep(40);
@@ -124,6 +133,8 @@
     check('clean on -> mileage row hidden again', hidden(mileageRow));
     check('clean on -> OEM NAVIGATIONS banner hidden again', hidden(oemRow));
     check('clean on -> carvertical report row hidden again', hidden(carverticalRow));
+    check('clean on -> option photo cell hidden again', hidden(optionPhotoCell));
+    check('clean on -> option text still visible', !hidden(optionTextCell));
     check('clean on -> market row still visible', !hidden(marketRow));
 
     applySettings({ bimmerwork_master: false });
