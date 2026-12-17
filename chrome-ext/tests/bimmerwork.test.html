@@ -121,6 +121,8 @@
     var inlineName = optionCodeEl && optionCodeEl.nextSibling;
     var directBr = optionCodeEl && optionCodeEl.nextElementSibling && optionCodeEl.nextElementSibling.tagName === 'BR';
     check('option code and english name share a line', !!optionCodeEl && !!inlineName && inlineName.nodeType === 3 && inlineName.nodeValue.trim() === 'Automatic Air Conditioning' && !directBr);
+    check('option code has gap before name', !!optionCodeEl && getComputedStyle(optionCodeEl).marginRight !== '0px' && !!document.getElementById('roe-bw-layout'));
+    check('option cell marked for layout', optionTextCell.classList.contains('roe-bw-option'));
     check('german option name wrapped', !!germanWrap && germanWrap.textContent.indexOf('Klimaautomatik') !== -1);
     check('english option name kept', optionTextCell.textContent.indexOf('Automatic Air Conditioning') !== -1);
     check('german option name hidden initially', hidden(germanWrap));
@@ -165,6 +167,7 @@
     check('english off -> english style removed', !document.getElementById('roe-bw-english'));
     check('english off -> german option name visible', !hidden(germanWrap));
     check('english off -> code and english name still share a line', !!optionCodeEl && optionCodeEl.nextSibling === inlineName);
+    check('english off -> code gap preserved', !!optionCodeEl && getComputedStyle(optionCodeEl).marginRight !== '0px');
     check('english off -> clean and image styles remain', !!document.getElementById('roe-bw-clean') && !!document.getElementById('roe-bw-images') && hidden(optionPhotoCell) && hidden(report));
 
     applySettings({ bimmerwork_english: true });

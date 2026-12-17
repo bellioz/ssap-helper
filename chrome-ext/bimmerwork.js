@@ -43,6 +43,7 @@
   var STYLE_ID = 'roe-bw-clean';
   var IMAGES_STYLE_ID = 'roe-bw-images';
   var ENGLISH_STYLE_ID = 'roe-bw-english';
+  var LAYOUT_STYLE_ID = 'roe-bw-layout';
   var CLEAN_CSS = '#epic_report,tr:has(#epic_report),' +
     'tr:has(a[href*="paypal.com/donate"]),' +
     'tr:has(a[href*="epicvin.com"]),' +
@@ -51,6 +52,7 @@
   var IMAGES_CSS = 'img[src*="/image/options/"],' +
     'td:has(> img[src*="/image/options/"]){display:none!important;}';
   var ENGLISH_CSS = '.roe-bw-de{display:none!important;}';
+  var LAYOUT_CSS = '.roe-bw-option > b{margin-right:0.45em;}';
   var OPTION_CODE = /^[0-9A-Z]{2,6}$/;
 
   function toggleStyle(id, css, on) {
@@ -79,16 +81,17 @@
     for (var i = 0; i < cell.childNodes.length; i++) {
       if (cell.childNodes[i].nodeType === 1) { firstEl = cell.childNodes[i]; break; }
     }
-    if (!firstEl || firstEl.tagName !== 'B') return;
-    if (!OPTION_CODE.test((firstEl.textContent || '').trim().toUpperCase())) return;
-    if (cell.querySelector('.roe-bw-de')) return;
+    if (!firstEl || firstEl.tagName !== 'B') return false;
+    if (!OPTION_CODE.test((firstEl.textContent || '').trim().toUpperCase())) return false;
+    if (cell.querySelector('.roe-bw-de')) return false;
 
     var brs = [];
     for (var j = 0; j < cell.childNodes.length; j++) {
       var child = cell.childNodes[j];
       if (child.nodeType === 1 && child.tagName === 'BR') brs.push(child);
     }
-    if (brs.length < 2) return;
+    if (brs.length < 2) return false;
+    cell.classList.add('roe-bw-option');
 
     // Код и английское название — в одной строке: первый <br> → пробел.
     var firstBr = brs[0];
@@ -109,12 +112,19 @@
       wrap.appendChild(node);
       node = next;
     }
+    return true;
   }
 
   function markOptions() {
     if (!document.body) return;
+    var marked = false;
     var cells = document.querySelectorAll('table td');
-    for (var i = 0; i < cells.length; i++) markCell(cells[i]);
+    for (var i = 0; i < cells.length; i++) {
+      if (markCell(cells[i])) marked = true;
+    }
+    if (marked || document.querySelector('.roe-bw-option')) {
+      toggleStyle(LAYOUT_STYLE_ID, LAYOUT_CSS, true);
+    }
   }
 
   function setEnglish(on) {
