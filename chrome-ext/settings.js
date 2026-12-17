@@ -153,8 +153,7 @@ self.__ROE_SETTINGS = {
           "rows": [
             {
               "key": "bimmerwork_clean",
-              "title": "Убрать рекламу",
-              "hint": "Great news: There may be additional records for your vehicle!"
+              "title": "Скрыть промо-блоки"
             }
           ]
         }
