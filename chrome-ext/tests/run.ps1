@@ -557,59 +557,18 @@ if (Test-Path $zipPath) {
   $names = @($archive.Entries | ForEach-Object { $_.FullName })
   $archive.Dispose()
 
-  $expected = New-Object 'System.Collections.Generic.List[string]'
-  $expected.Add('manifest.json')
-  foreach ($script in @($manifest.content_scripts)) {
-    foreach ($file in @($script.js)) { if ($file) { $expected.Add(($file -replace '\\', '/')) } }
-    foreach ($file in @($script.css)) { if ($file) { $expected.Add(($file -replace '\\', '/')) } }
-  }
-  if ($manifest.background -and $manifest.background.service_worker) {
-    $expected.Add($manifest.background.service_worker)
-  }
-  if ($manifest.action -and $manifest.action.default_popup) {
-    $expected.Add($manifest.action.default_popup)
+  . (Join-Path $root 'tools\runtime-files.ps1')
+  $expected = @(Get-ExtensionRuntimeFiles -Root $root -Manifest $manifest -Encoding $utf8)
 
-    # popup assets are referenced from HTML, not from the manifest
-    $popupHtml = [System.IO.File]::ReadAllText((Join-Path $root 'popup.html'), $utf8)
-    foreach ($match in [regex]::Matches($popupHtml, '(?:src|href)="([^"]+)"')) {
-      $reference = $match.Groups[1].Value
-      if ($reference -match '^(?:[a-z][a-z0-9+.-]*:|//|#)') { continue }
-      $reference = ($reference.Split('?')[0]).Split('#')[0]
-      $expected.Add($reference)
-    }
-  }
-  if ($optionsPage) {
-    $expected.Add($optionsPage)
-
-    # options page assets are referenced from HTML too
-    foreach ($match in [regex]::Matches($optionsHtml, '(?:src|href)="([^"]+)"')) {
-      $reference = $match.Groups[1].Value
-      if ($reference -match '^(?:[a-z][a-z0-9+.-]*:|//|#)') { continue }
-      $reference = ($reference.Split('?')[0]).Split('#')[0]
-      $expected.Add($reference)
-    }
-  }
-  $generationsHtmlPath = Join-Path $root 'generations.html'
-  if (Test-Path $generationsHtmlPath) {
-    $expected.Add('generations.html')
-    $generationsHtml = [System.IO.File]::ReadAllText($generationsHtmlPath, $utf8)
-    foreach ($match in [regex]::Matches($generationsHtml, '(?:src|href)="([^"]+)"')) {
-      $reference = $match.Groups[1].Value
-      if ($reference -match '^(?:[a-z][a-z0-9+.-]*:|//|#)') { continue }
-      $reference = ($reference.Split('?')[0]).Split('#')[0]
-      $expected.Add($reference)
-    }
-  }
-  foreach ($property in @($manifest.icons.PSObject.Properties)) { $expected.Add($property.Value) }
-  if ($manifest.action -and $manifest.action.default_icon) {
-    foreach ($property in @($manifest.action.default_icon.PSObject.Properties)) { $expected.Add($property.Value) }
-  }
-  if ($manifest.declarative_net_request -and $manifest.declarative_net_request.rule_resources) {
-    foreach ($resource in @($manifest.declarative_net_request.rule_resources)) {
-      $expected.Add(($resource.path -replace '\\', '/'))
-    }
-  }
-  $expected = @($expected | Select-Object -Unique)
+  $requiredRuntime = @(
+    'manifest.json',
+    'popup.html', 'options.html', 'generations.html',
+    'popup.js', 'options.js', 'options-actions.js',
+    'settings.js', 'content-style.js', 'option-search.js',
+    'generations-data.js', 'generations.js', 'rules/ads.json'
+  )
+  $missingRequired = @($requiredRuntime | Where-Object { $expected -notcontains $_ })
+  Check 'pack: runtime file collector covers HTML/assets' ($missingRequired.Count -eq 0) ($missingRequired -join ', ')
 
   $missing = @($expected | Where-Object { $names -notcontains $_ })
   Check 'pack: every manifest file inside' ($missing.Count -eq 0) ($missing -join ', ')

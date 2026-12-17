@@ -23,6 +23,7 @@ chrome-ext/
   generations.html/.css/.js  страница справочника поколений BMW
   generations-data.js    сгенерированные данные из SSAP-Tools bmw_generations
   tools/generate_generations.py  генератор generations-data.js
+  tools/runtime-files.ps1        общий сборщик runtime-файлов для pack.ps1 и тестов
   background.js          service worker: регистрация скрипта для web-proxy
   settings.json          схема настроек и список функций каталога (источник)
   settings.js            сгенерированная копия для gate.js, popup.js и options.js

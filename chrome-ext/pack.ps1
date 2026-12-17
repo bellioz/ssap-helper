@@ -37,79 +37,9 @@ $version = $manifest.version
 $dist = Join-Path (Split-Path -Parent $root) 'dist'
 New-Item -ItemType Directory -Force $dist | Out-Null
 
-# --- runtime files: everything manifest.json references ------------------------
-$seen = New-Object 'System.Collections.Generic.HashSet[string]' ([System.StringComparer]::OrdinalIgnoreCase)
-$files = New-Object 'System.Collections.Generic.List[string]'
-
-function Add-RuntimeFile {
-  param([string]$Relative)
-  if (-not $Relative) { return }
-  $normalized = $Relative -replace '\\', '/'
-  if ($seen.Add($normalized)) { $files.Add($normalized) }
-}
-
-# HTML-страницы расширения (popup, options) подключают css/js/icons сами;
-# в манифесте перечислена только страница, поэтому её ссылки собираются здесь.
-function Add-HtmlAssets {
-  param([string]$Relative)
-  if (-not $Relative) { return }
-  Add-RuntimeFile $Relative
-  $source = Join-Path $root $Relative
-  if (-not (Test-Path $source)) { return }
-  $html = [System.IO.File]::ReadAllText($source, $utf8)
-  $dir = Split-Path -Parent $Relative
-  foreach ($match in [regex]::Matches($html, '(?:src|href)="([^"]+)"')) {
-    $reference = $match.Groups[1].Value
-    if ($reference -match '^(?:[a-z][a-z0-9+.-]*:|//|#)') { continue }
-    $reference = ($reference.Split('?')[0]).Split('#')[0]
-    $combined = if ($dir) { ($dir -replace '\\', '/') + '/' + $reference } else { $reference }
-    Add-RuntimeFile $combined
-  }
-}
-
-Add-RuntimeFile 'manifest.json'
-
-foreach ($script in @($manifest.content_scripts)) {
-  foreach ($file in @($script.js)) { Add-RuntimeFile $file }
-  foreach ($file in @($script.css)) { Add-RuntimeFile $file }
-}
-
-if ($manifest.background -and $manifest.background.service_worker) {
-  Add-RuntimeFile $manifest.background.service_worker
-}
-
-if ($manifest.action -and $manifest.action.default_popup) {
-  Add-HtmlAssets $manifest.action.default_popup
-}
-
-$optionsRelative = if ($manifest.options_ui -and $manifest.options_ui.page) {
-  $manifest.options_ui.page
-} elseif ($manifest.options_page) {
-  $manifest.options_page
-} else {
-  $null
-}
-if ($optionsRelative) {
-  Add-HtmlAssets $optionsRelative
-}
-
-Add-HtmlAssets 'generations.html'
-
-foreach ($property in @($manifest.icons.PSObject.Properties)) {
-  Add-RuntimeFile $property.Value
-}
-
-if ($manifest.action -and $manifest.action.default_icon) {
-  foreach ($property in @($manifest.action.default_icon.PSObject.Properties)) {
-    Add-RuntimeFile $property.Value
-  }
-}
-
-if ($manifest.declarative_net_request -and $manifest.declarative_net_request.rule_resources) {
-  foreach ($resource in @($manifest.declarative_net_request.rule_resources)) {
-    Add-RuntimeFile $resource.path
-  }
-}
+# --- runtime files: everything manifest.json and its HTML pages reference ------
+. (Join-Path $root 'tools\runtime-files.ps1')
+$files = @(Get-ExtensionRuntimeFiles -Root $root -Manifest $manifest -Encoding $utf8)
 
 # --- staging ------------------------------------------------------------------
 $stage = Join-Path $env:TEMP "realoem-enhancer-pack-$version"
