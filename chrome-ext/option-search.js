@@ -96,7 +96,7 @@
     opts = opts || {};
     var wrap = document.createElement('div');
     wrap.className = 'roe-dv-panel';
-    wrap.setAttribute('data-roe-decvin', '');
+    wrap.setAttribute('data-roe-search', '');
 
     var row = document.createElement('div');
     row.className = 'roe-dv-row';
@@ -169,12 +169,105 @@
     };
   }
 
+  /* ───────────────────────── search controller ───────────────────────── */
+
+  // Owns the panel/query/style lifecycle shared by dec.vin and bimmer.work.
+  // Site code only filters its own rows and calls update(visible, total).
+  function createSearch(opts) {
+    opts = opts || {};
+    var query = '';
+    var panel = null;
+    var input = null;
+    var clearButton = null;
+    var countNode = null;
+    var emptyNode = null;
+
+    function ensureStyle() {
+      if (!opts.styleId || document.getElementById(opts.styleId)) return;
+      var style = document.createElement('style');
+      style.id = opts.styleId;
+      style.textContent = opts.styleCss || '';
+      (document.head || document.documentElement).appendChild(style);
+    }
+
+    function removeStyle() {
+      if (!opts.styleId) return;
+      var style = document.getElementById(opts.styleId);
+      if (style && style.parentNode) style.parentNode.removeChild(style);
+    }
+
+    function notify() {
+      if (opts.onFilter) opts.onFilter(query);
+    }
+
+    function clear() {
+      query = '';
+      if (input) input.value = '';
+      notify();
+    }
+
+    function buildPanel() {
+      ensureStyle();
+      var parts = createPanel({
+        initialQuery: query,
+        onInput: function (value) {
+          query = value;
+          notify();
+        },
+        onEscape: clear,
+        onClear: clear
+      });
+      panel = parts.el;
+      input = parts.input;
+      clearButton = parts.clearButton;
+      countNode = parts.countNode;
+      emptyNode = parts.emptyNode;
+      return panel;
+    }
+
+    function removePanel() {
+      if (panel && panel.parentNode) panel.parentNode.removeChild(panel);
+      panel = null;
+      input = null;
+      clearButton = null;
+      countNode = null;
+      emptyNode = null;
+    }
+
+    function destroy() {
+      removePanel();
+      removeStyle();
+      query = '';
+    }
+
+    function update(visible, total) {
+      if (countNode) {
+        var text = 'Показано: ' + visible + ' из ' + total;
+        if (countNode.textContent !== text) countNode.textContent = text;
+      }
+      if (emptyNode) emptyNode.hidden = visible !== 0;
+      if (clearButton) clearButton.hidden = !input || input.value.length === 0;
+    }
+
+    return {
+      query: function () { return query; },
+      panel: function () { return panel; },
+      ensureStyle: ensureStyle,
+      buildPanel: buildPanel,
+      removePanel: removePanel,
+      destroy: destroy,
+      clear: clear,
+      update: update
+    };
+  }
+
   global.__ROE_OPTION_SEARCH = {
     normalize: normalizeOptionText,
     digits: optionDigits,
     rank: optionMatchRank,
     best: hasConsecutiveMatch,
     panelCss: PANEL_CSS,
-    createPanel: createPanel
+    createPanel: createPanel,
+    createSearch: createSearch
   };
 })(self);

@@ -146,12 +146,11 @@
   /* ───────────────────────── option search ───────────────────────── */
 
   var searchEnabled = false;
-  var panel = null;
-  var searchInput = null;
-  var clearButton = null;
-  var countNode = null;
-  var emptyNode = null;
-  var query = '';
+  var search = SEARCH.createSearch({
+    styleId: SEARCH_STYLE_ID,
+    styleCss: SEARCH_CSS,
+    onFilter: function () { applyFilter(); }
+  });
 
   function cellNameText(cell) {
     var parts = [];
@@ -191,34 +190,9 @@
     return itemCache;
   }
 
-  function ensureSearchStyles() {
-    if (document.getElementById(SEARCH_STYLE_ID)) return;
-    var style = document.createElement('style');
-    style.id = SEARCH_STYLE_ID;
-    style.textContent = SEARCH_CSS;
-    (document.head || document.documentElement).appendChild(style);
-  }
-
-  function createPanel() {
-    var parts = SEARCH.createPanel({
-      initialQuery: query,
-      onInput: function (value) {
-        query = value;
-        applyFilter();
-      },
-      onEscape: clearSearch,
-      onClear: clearSearch
-    });
-    searchInput = parts.input;
-    clearButton = parts.clearButton;
-    countNode = parts.countNode;
-    emptyNode = parts.emptyNode;
-    return parts.el;
-  }
-
   function applyFilter() {
-    if (!panel) return;
-    var queryNorm = SEARCH.normalize(query.trim());
+    if (!search.panel()) return;
+    var queryNorm = SEARCH.normalize(search.query().trim());
     var queryDigits = SEARCH.digits(queryNorm);
     var items = getItems();
     var total = items.length;
@@ -244,18 +218,7 @@
       }
     }
 
-    if (countNode) {
-      var text = 'Показано: ' + visible + ' из ' + total;
-      if (countNode.textContent !== text) countNode.textContent = text;
-    }
-    if (emptyNode) emptyNode.hidden = visible !== 0;
-    if (clearButton) clearButton.hidden = !searchInput || searchInput.value.length === 0;
-  }
-
-  function clearSearch() {
-    query = '';
-    if (searchInput) searchInput.value = '';
-    applyFilter();
+    search.update(visible, total);
   }
 
   function attachPanel() {
@@ -267,37 +230,28 @@
     if (!table) return;
     var anchor = table.closest('.table-responsive') || table;
     if (!anchor.parentNode) return;
+    var panel = search.panel();
     if (panel && panel.parentNode && panel.nextSibling === anchor) {
       applyFilter();
       return;
     }
     if (panel && panel.parentNode) panel.parentNode.removeChild(panel);
-    ensureSearchStyles();
-    panel = createPanel();
-    anchor.parentNode.insertBefore(panel, anchor);
+    anchor.parentNode.insertBefore(search.buildPanel(), anchor);
     applyFilter();
   }
 
   function detachPanel() {
-    if (panel && panel.parentNode) panel.parentNode.removeChild(panel);
-    panel = null;
-    searchInput = null;
-    clearButton = null;
-    countNode = null;
-    emptyNode = null;
-    query = '';
+    search.destroy();
     var hidden = document.querySelectorAll('.' + HIDDEN_CLASS);
     for (var i = 0; i < hidden.length; i++) hidden[i].classList.remove(HIDDEN_CLASS);
     var best = document.querySelectorAll('.' + BEST_CLASS);
     for (var j = 0; j < best.length; j++) best[j].classList.remove(BEST_CLASS);
-    var style = document.getElementById(SEARCH_STYLE_ID);
-    if (style && style.parentNode) style.parentNode.removeChild(style);
   }
 
   function setSearch(on) {
     on = !!on;
     if (on === searchEnabled) {
-      if (on && !panel) attachPanel();
+      if (on && !search.panel()) attachPanel();
       return;
     }
     searchEnabled = on;
@@ -337,7 +291,7 @@
     isCleanEnabled: function () { return !!document.getElementById(STYLE_ID); },
     isCompactEnabled: function () { return !!document.getElementById(LAYOUT_STYLE_ID); },
     isSearchEnabled: function () { return searchEnabled; },
-    query: function () { return query; }
+    query: function () { return search.query(); }
   };
 
   function onReady() {

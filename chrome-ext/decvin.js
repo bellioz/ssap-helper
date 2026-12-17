@@ -117,12 +117,11 @@
   var enabled = false;
   var cleanEnabled = false;
   var observer = null;
-  var panel = null;
-  var input = null;
-  var clearButton = null;
-  var countNode = null;
-  var emptyNode = null;
-  var query = '';
+  var search = SEARCH.createSearch({
+    styleId: STYLE_ID,
+    styleCss: STYLES,
+    onFilter: function () { applyFilter(); }
+  });
 
   var normalizeOptionText = SEARCH.normalize;
   var optionDigits = SEARCH.digits;
@@ -194,19 +193,11 @@
     return first.closest('.eq-kind') || first.closest('.section') || first.parentElement;
   }
 
-  function ensureStyles() {
-    if (document.getElementById(STYLE_ID)) return;
-    var style = document.createElement('style');
-    style.id = STYLE_ID;
-    style.textContent = STYLES;
-    (document.head || document.documentElement).appendChild(style);
-  }
-
   /* ───────────────────────── filtering ───────────────────────── */
 
   function applyFilter() {
-    if (!panel) return;
-    var queryNorm = normalizeOptionText(query.trim());
+    if (!search.panel()) return;
+    var queryNorm = normalizeOptionText(search.query().trim());
     var queryDigits = optionDigits(queryNorm);
     var rows = collectRows();
     var total = rows.length;
@@ -244,56 +235,28 @@
       kind.classList.toggle(HIDDEN_CLASS, !kindVisible);
     }
 
-    if (countNode) {
-      var text = 'Показано: ' + visible + ' из ' + total;
-      if (countNode.textContent !== text) countNode.textContent = text;
-    }
-    if (emptyNode) emptyNode.hidden = visible !== 0;
-    if (clearButton) clearButton.hidden = !input || input.value.length === 0;
-  }
-
-  function clearSearch() {
-    query = '';
-    if (input) input.value = '';
-    applyFilter();
+    search.update(visible, total);
   }
 
   /* ───────────────────────── panel lifecycle ───────────────────────── */
-
-  function createPanel() {
-    var parts = SEARCH.createPanel({
-      initialQuery: query,
-      onInput: function (value) {
-        query = value;
-        applyFilter();
-      },
-      onEscape: clearSearch,
-      onClear: clearSearch
-    });
-    input = parts.input;
-    clearButton = parts.clearButton;
-    countNode = parts.countNode;
-    emptyNode = parts.emptyNode;
-    return parts.el;
-  }
 
   function attach() {
     if (!enabled) return;
     var host = findHost();
     if (!host) return;
+    var panel = search.panel();
     if (panel && panel.parentNode === host) {
       applyFilter();
       return;
     }
     if (panel && panel.parentNode) panel.parentNode.removeChild(panel);
-    panel = createPanel();
-    ensureStyles();
-    host.insertBefore(panel, host.firstChild);
+    host.insertBefore(search.buildPanel(), host.firstChild);
     applyFilter();
   }
 
   function isOwnNode(node) {
     if (!node) return false;
+    var panel = search.panel();
     if (node === panel) return true;
     return !!(panel && panel.contains(node));
   }
@@ -359,20 +322,12 @@
       observer.disconnect();
       observer = null;
     }
-    if (panel && panel.parentNode) panel.parentNode.removeChild(panel);
-    panel = null;
-    input = null;
-    clearButton = null;
-    countNode = null;
-    emptyNode = null;
-    query = '';
+    search.destroy();
     rowInfoCache = new WeakMap();
     var hidden = document.querySelectorAll('.' + HIDDEN_CLASS);
     for (var i = 0; i < hidden.length; i++) hidden[i].classList.remove(HIDDEN_CLASS);
     var best = document.querySelectorAll('.' + BEST_CLASS);
     for (var j = 0; j < best.length; j++) best[j].classList.remove(BEST_CLASS);
-    var style = document.getElementById(STYLE_ID);
-    if (style && style.parentNode) style.parentNode.removeChild(style);
   }
 
   /* ───────────────────────── promo cleanup ───────────────────────── */
@@ -424,7 +379,7 @@
     isEnabled: function () { return enabled; },
     isCleanEnabled: function () { return cleanEnabled; },
     isProxyPage: isProxyPage,
-    query: function () { return query; }
+    query: function () { return search.query(); }
   };
 
   init();
