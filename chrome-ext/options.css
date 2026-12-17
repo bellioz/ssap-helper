@@ -69,7 +69,7 @@ body.options .tabs {
   flex-wrap: wrap;
   gap: 4px;
   max-width: calc(100% - 4px);
-  margin: 14px 2px 6px;
+  margin: 14px 2px 0;
   padding: 4px;
   border: 1px solid var(--line);
   border-radius: 10px;
@@ -113,7 +113,9 @@ body.options .tab:focus-visible {
 }
 
 body.options .tab-panels {
+  margin-top: 10px;
   padding-top: 6px;
+  border-top: 1px solid var(--line);
 }
 
 body.options .tab-panel[hidden] {
