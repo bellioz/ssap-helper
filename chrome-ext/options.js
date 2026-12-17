@@ -91,9 +91,6 @@
     var heading = document.createElement('b');
     heading.textContent = 'Включено на ' + title;
     text.appendChild(heading);
-    var hint = document.createElement('small');
-    hint.textContent = 'Все функции на этом сайте';
-    text.appendChild(hint);
 
     var input = document.createElement('input');
     input.type = 'checkbox';

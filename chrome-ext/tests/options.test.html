@@ -142,6 +142,7 @@
     check('bimmerwork row has no promo hint text', !!q('#panel-bimmerwork #bimmerwork_clean') && !q('#panel-bimmerwork #bimmerwork_clean').closest('.row').querySelector('small'));
     check('bimmerwork compact row rendered without hint', !!q('#panel-bimmerwork #bimmerwork_compact') && !q('#panel-bimmerwork #bimmerwork_compact').closest('.row').querySelector('small'));
     check('bimmerwork search row rendered without hint', !!q('#panel-bimmerwork #bimmerwork_search') && !q('#panel-bimmerwork #bimmerwork_search').closest('.row').querySelector('small'));
+    check('no switch rows have hint text', qa('#panels .row small').length === 0);
     check('decvin clean row has no promo hint text', !!q('#panel-decvin #decvin_clean') && !q('#panel-decvin #decvin_clean').closest('.row').querySelector('small'));
     check('realoem clean row has no hint text', !!q('#panel-realoem #clean') && !q('#panel-realoem #clean').closest('.row').querySelector('small'));
     check('realoem delink row has no hint text', !!q('#panel-realoem #delink') && !q('#panel-realoem #delink').closest('.row').querySelector('small'));

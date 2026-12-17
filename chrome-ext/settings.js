@@ -39,8 +39,7 @@ self.__ROE_SETTINGS = {
           "rows": [
             {
               "key": "xref",
-              "title": "Группировка по рынку",
-              "hint": "США и остальные рынки"
+              "title": "Группировка по рынку"
             },
             {
               "key": "delink",
@@ -48,13 +47,11 @@ self.__ROE_SETTINGS = {
             },
             {
               "key": "copy",
-              "title": "Копирование «For vehicles with»",
-              "hint": "Кнопка для копирования опций"
+              "title": "Копирование «For vehicles with»"
             },
             {
               "key": "highlight",
-              "title": "Подсветка Yes / No",
-              "hint": "Зелёный и красный в таблице"
+              "title": "Подсветка Yes / No"
             }
           ]
         }
@@ -78,8 +75,7 @@ self.__ROE_SETTINGS = {
           "rows": [
             {
               "key": "decvin_search",
-              "title": "Поиск по опциям",
-              "hint": "Поле поиска в списке оборудования на dec.vin"
+              "title": "Поиск по опциям"
             },
             {
               "key": "decvin_clean",
