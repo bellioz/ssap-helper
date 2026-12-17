@@ -52,7 +52,7 @@
   var IMAGES_CSS = 'img[src*="/image/options/"],' +
     'td:has(> img[src*="/image/options/"]){display:none!important;}';
   var ENGLISH_CSS = '.roe-bw-de{display:none!important;}';
-  var LAYOUT_CSS = '.roe-bw-option > b{margin-right:0.45em;}';
+  var LAYOUT_CSS = '.roe-bw-option > b{margin-right:0.75em;}';
   var OPTION_CODE = /^[0-9A-Z]{2,6}$/;
 
   function toggleStyle(id, css, on) {
