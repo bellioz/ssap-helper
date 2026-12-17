@@ -127,9 +127,11 @@ powershell -ExecutionPolicy Bypass -File pack.ps1 -Crx   # zip + crx
 - **dec.vin** — «Поиск по опциям», «Скрыть промо-блоки» (BMW / MINI service
   history и EpicVIN), кнопка «Включить работу через web-proxy» и спойлер
   «Веб-прокси, с которыми работает расширение» со ссылками;
-- **bimmer.work** — «Скрыть блок дополнительных отчётов»: убирает
+- **bimmer.work** — «Убрать рекламу»: убирает
   `#epic_report` и его строку таблицы с «Great news: There may be additional
-  records for your vehicle!» на странице декодера.
+  records for your vehicle!», строку «Donate to bimmer.work, to keep this
+  service online!» и строку Mileage «Show mileage of this vehicle» (EpicVIN)
+  на странице декодера.
 
 Мастер-переключатель «Включено» общий и остаётся над вкладками. В начале
 каждой вкладки есть собственный мастер-переключатель **«Включено на <сайт>»**

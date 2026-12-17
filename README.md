@@ -89,9 +89,12 @@ For vehicles with "Adaptive Headlights (S524)" and "LED light elements (S5AK)" o
 
 На странице декодера (`/vin/<hash>/`, вкладка Vehicle) bimmer.work вставляет
 в таблицу блок `#epic_report` с заголовком «Great news: There may be
-additional records for your vehicle!» — рекламу платного отчёта. Расширение
-скрывает блок и его строку таблицы (`#epic_report, tr:has(#epic_report)`),
-переключатель «Скрыть блок дополнительных отчётов» применяется на лету.
+additional records for your vehicle!» — рекламу платного отчёта, — строку
+«Donate to bimmer.work, to keep this service online!» и строку Mileage
+«Show mileage of this vehicle» (ссылка на EpicVIN). Расширение скрывает
+блок и эти строки таблицы (`#epic_report, tr:has(#epic_report),
+tr:has(a[href*="paypal.com/donate"]), tr:has(a[href*="epicvin.com"])`),
+переключатель «Убрать рекламу» применяется на лету.
 На вкладке **bimmer.work** страницы настроек есть свой мастер-переключатель
 `bimmerwork_master`.
 
@@ -176,8 +179,9 @@ ZIP/CRX тем же ключом → `updates.xml` → GitHub Release в это�
 - **Поиск по опциям** — поле поиска на странице результата dec.vin;
 - **Скрыть промо-блоки** — убирает BMW / MINI service history и EpicVIN на
   dec.vin;
-- **Скрыть блок дополнительных отчётов** — убирает `#epic_report` с «Great
-  news: There may be additional records for your vehicle!» на bimmer.work;
+- **Убрать рекламу** — убирает `#epic_report` с «Great
+  news: There may be additional records for your vehicle!», строки Donate to
+  bimmer.work и Show mileage of this vehicle на bimmer.work;
 - **Включить работу через web-proxy** — поиск и скрытие промо-блоков на
   dec.vin, открытом через CroxyProxy и его зеркала, Reflect4-прокси, ProxFree
   и другие (запрашивает доступ ко всем сайтам); под кнопкой — спойлер со

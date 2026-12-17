@@ -3,10 +3,12 @@
  *
  * На странице декодера (вкладка Vehicle: /vin/<hash>/) bimmer.work вставляет
  * в таблицу блок #epic_report «Great news: There may be additional records for
- * your vehicle!» — рекламу платного отчёта. Стиль вставляется/убирается по
- * настройкам (как «Скрыть промо-блоки» на dec.vin), поэтому переключатель
- * работает на открытой вкладке сразу. tr:has(#epic_report) убирает и пустую
- * строку таблицы вокруг блока.
+ * your vehicle!» — рекламу платного отчёта, строку с призывом
+ * «Donate to bimmer.work, to keep this service online!» и строку Mileage
+ * «Show mileage of this vehicle» (ссылка на EpicVIN). Стиль
+ * вставляется/убирается по настройкам (как «Скрыть промо-блоки» на dec.vin),
+ * поэтому переключатель работает на открытой вкладке сразу. tr:has(...)
+ * убирает и пустые строки таблицы вокруг этих элементов.
  */
 
 (function () {
@@ -31,7 +33,9 @@
   }
 
   var STYLE_ID = 'roe-bw-clean';
-  var CLEAN_CSS = '#epic_report,tr:has(#epic_report){display:none!important;}';
+  var CLEAN_CSS = '#epic_report,tr:has(#epic_report),' +
+    'tr:has(a[href*="paypal.com/donate"]),' +
+    'tr:has(a[href*="epicvin.com"]){display:none!important;}';
 
   function setClean(on) {
     var style = document.getElementById(STYLE_ID);

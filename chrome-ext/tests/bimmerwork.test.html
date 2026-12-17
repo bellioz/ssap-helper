@@ -43,6 +43,14 @@
         </div>
       </td>
     </tr>
+    <tr id="donate-row">
+      <th><a href="https://www.paypal.com/donate/?hosted_button_id=73H39GJKE6Z5J" target="_blank"><img src="/img/paypal.png" alt=""></a></th>
+      <td><a href="https://www.paypal.com/donate/?hosted_button_id=73H39GJKE6Z5J" target="_blank">Donate to bimmer.work, to keep this service online!</a></td>
+    </tr>
+    <tr id="mileage-row">
+      <th>Mileage</th>
+      <td><a href="https://epicvin.com/check-vin-number-and-get-the-vehicle-history-report/checkout/WBA3A5C51DF453297?a_aid=test" target="_blank">Show mileage of this vehicle</a></td>
+    </tr>
     <tr id="market-row"><th>Market</th><td>USA (left Steering)</td></tr>
   </tbody>
 </table>
@@ -69,11 +77,15 @@
     var style = document.getElementById('roe-bw-clean');
     var report = document.getElementById('epic_report');
     var promoRow = document.getElementById('promo-row');
+    var donateRow = document.getElementById('donate-row');
+    var mileageRow = document.getElementById('mileage-row');
     var marketRow = document.getElementById('market-row');
 
     check('style injected initially', !!style);
     check('epic report hidden initially', hidden(report));
     check('promo table row hidden initially', hidden(promoRow));
+    check('donate row hidden initially', hidden(donateRow));
+    check('mileage row hidden initially', hidden(mileageRow));
     check('market row stays visible', !hidden(marketRow));
 
     applySettings({ bimmerwork_clean: false });
@@ -81,10 +93,14 @@
     check('clean off -> style removed', !document.getElementById('roe-bw-clean'));
     check('clean off -> epic report visible', !hidden(report));
     check('clean off -> promo row visible', !hidden(promoRow));
+    check('clean off -> donate row visible', !hidden(donateRow));
+    check('clean off -> mileage row visible', !hidden(mileageRow));
 
     applySettings({ bimmerwork_clean: true });
     await sleep(40);
     check('clean on -> report hidden again', hidden(report) && hidden(promoRow));
+    check('clean on -> donate row hidden again', hidden(donateRow));
+    check('clean on -> mileage row hidden again', hidden(mileageRow));
     check('clean on -> market row still visible', !hidden(marketRow));
 
     applySettings({ bimmerwork_master: false });
