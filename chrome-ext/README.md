@@ -81,8 +81,9 @@ powershell -ExecutionPolicy Bypass -File tests\run.ps1
 изменение, спойлер со ссылками на прокси), согласованность
 `settings.json` ↔ `manifest.json` ↔ `popup.html` ↔ `options.html` ↔
 `content.js`, наличие `background.js`, правила регистрации `decvin-proxy`
-и проверки `pageSupported()` в `decvin.js`, а также состав ZIP. При ошибке
-скрипт возвращает ненулевой код.
+и проверки `pageSupported()` в `decvin.js`, а также состав ZIP. Независимые
+DOM-фикстуры и catalog-кейсы запускаются параллельно в отдельных профилях
+Chrome. При ошибке скрипт возвращает ненулевой код.
 Те же тесты запускает GitHub Actions (`.github/workflows/tests.yml`) на
 `windows-latest`.
 
