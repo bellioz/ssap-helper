@@ -39,6 +39,8 @@
   <div id="slot" class="adthrive-ad probe" style="min-height:250px;background:#fafafa">ad slot</div>
   <div id="site-banner" class="probe" style="height:40px;background:#fff8e6">support banner</div>
   <div id="keep" class="probe" style="height:30px">catalog content</div>
+  <h2 id="home-enter" style="height:24px"><a href="/bmw/enUS/select">Click here to enter RealOEM</a></h2>
+  <h2 id="site-promo-heading" style="height:24px">Promo heading</h2>
 
   <!-- AdThrive-style cloaked placeholder: random class, standard 300x250 -->
   <div id="cloaked" class="harzsgqwhvabc probe" style="width:300px;height:250px;background:rgb(250,250,250)"></div>
@@ -77,6 +79,8 @@
     check('site style injected', !!document.getElementById('roe-style-site'));
     check('ad slot hidden', hidden(slot));
     check('banner hidden', hidden(banner));
+    check('homepage enter link visible', !hidden(document.getElementById('home-enter')) && !hidden(document.querySelector('#home-enter a')));
+    check('promo heading still hidden', hidden(document.getElementById('site-promo-heading')));
     check('cloaked placeholder hidden', hidden(cloaked));
     check('mixed wrapper visible', !hidden(mixed));
     check('mixed ad iframe hidden', hidden(mixedFrame));

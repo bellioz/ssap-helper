@@ -222,10 +222,52 @@ function initMarketGroup() {
       status.setAttribute('role', 'status');
       status.setAttribute('aria-live', 'polite');
 
+      orig.addEventListener('click', e => {
+          e.preventDefault();
+          e.stopPropagation();
+          toggleOriginalView(div, orig);
+      });
+      copyBtn.addEventListener('click', e => {
+          e.preventDefault();
+          e.stopPropagation();
+          copyTable(div, copyBtn, status);
+      });
+
       bar.append(orig, copyBtn, status);
       div.insertBefore(bar, ul);
       div.insertBefore(wrap, ul);
       ul.style.display = 'none';
+  }
+
+  function toggleOriginalView(div, button) {
+      const rgw = div.querySelector('.rgw');
+      const ul = div.querySelector('ul');
+      if (!ul) return;
+      const isHidden = ul.style.display === 'none';
+      ul.style.display = isHidden ? '' : 'none';
+      if (rgw) rgw.style.display = isHidden ? 'none' : '';
+      button.textContent = isHidden ? 'show grouped' : 'show original';
+      button.setAttribute('aria-pressed', isHidden ? 'true' : 'false');
+  }
+
+  function copyTable(div, button, status) {
+      const table = div.querySelector('.rgw table');
+      if (!table) return;
+      const text = extractTableData(table);
+      const origLabel = button.textContent;
+      const restore = () => setTimeout(() => {
+          button.textContent = origLabel;
+          if (status) status.textContent = '';
+      }, 1500);
+      copyToClipboard(text).then(() => {
+          button.textContent = 'copied!';
+          if (status) status.textContent = 'copied!';
+          restore();
+      }, () => {
+          button.textContent = 'copy failed';
+          if (status) status.textContent = 'copy failed';
+          restore();
+      });
   }
 
   /* ========== Events ========== */
@@ -234,44 +276,6 @@ function initMarketGroup() {
       const t = e.target;
       const div = document.querySelector('div.partSearchResults');
       if (!div || !t.closest) return;
-
-      const origButton = t.closest('button[data-og]');
-      if (origButton) {
-          e.preventDefault();
-          const rgw = div.querySelector('.rgw');
-          const ul = div.querySelector('ul');
-          if (!ul) return;
-          const isHidden = ul.style.display === 'none';
-          ul.style.display = isHidden ? '' : 'none';
-          if (rgw) rgw.style.display = isHidden ? 'none' : '';
-          origButton.textContent = isHidden ? 'show grouped' : 'show original';
-          origButton.setAttribute('aria-pressed', isHidden ? 'true' : 'false');
-          return;
-      }
-
-      const copyButton = t.closest('button[data-copy]');
-      if (copyButton) {
-          const table = div.querySelector('.rgw table');
-          if (!table) return;
-          const text = extractTableData(table);
-          const origLabel = copyButton.textContent;
-          const bar = copyButton.closest('.rgw-bar');
-          const status = bar && bar.querySelector('.rgw-status');
-          const restore = () => setTimeout(() => {
-              copyButton.textContent = origLabel;
-              if (status) status.textContent = '';
-          }, 1500);
-          copyToClipboard(text).then(() => {
-              copyButton.textContent = 'copied!';
-              if (status) status.textContent = 'copied!';
-              restore();
-          }, () => {
-              copyButton.textContent = 'copy failed';
-              if (status) status.textContent = 'copy failed';
-              restore();
-          });
-          return;
-      }
 
       const th = t.closest('th[data-sort]');
       if (th) {
