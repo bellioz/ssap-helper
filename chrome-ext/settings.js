@@ -13,8 +13,7 @@ self.__ROE_SETTINGS = {
     "decvin_clean": true,
     "bimmerwork_master": true,
     "bimmerwork_clean": true,
-    "bimmerwork_images": true,
-    "bimmerwork_english": true
+    "bimmerwork_compact": true
   },
   "catalog": ["xref", "delink", "copy", "highlight"],
   "cssKey": "clean",
@@ -155,12 +154,8 @@ self.__ROE_SETTINGS = {
               "title": "Блокировка рекламы"
             },
             {
-              "key": "bimmerwork_images",
-              "title": "Скрыть картинки у опций"
-            },
-            {
-              "key": "bimmerwork_english",
-              "title": "Только английские названия опций"
+              "key": "bimmerwork_compact",
+              "title": "Компактное отображение опций"
             }
           ]
         }
