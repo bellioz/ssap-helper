@@ -14,7 +14,7 @@
     master: true, realoem_master: true, clean: true, xref: true, delink: true,
     copy: true, highlight: true, decvin_master: true, decvin_search: true,
     decvin_clean: true, bimmerwork_master: true, bimmerwork_clean: true,
-    bimmerwork_images: true
+    bimmerwork_images: true, bimmerwork_english: true
   };
   window.chrome = {
     storage: {
@@ -64,7 +64,7 @@
     <tr><td><b>5DS</b><br>Luggage-compartment Emerg. Release</td></tr>
     <tr id="option-photo-row">
       <td width="100px"><img id="option-photo" src="/image/options/b/f30/3a53/534.jpg" alt="534" width="120" height="68"></td>
-      <td><b>534</b><br>Automatic Air Conditioning</td>
+      <td><b>534</b><br>Automatic Air Conditioning<br>Klimaautomatik</td>
     </tr>
     <tr id="oem-row">
       <td colspan="2">
@@ -104,9 +104,11 @@
     var carverticalRow = document.getElementById('carvertical-row');
     var optionPhotoCell = document.querySelector('#option-photo-row td');
     var optionTextCell = document.querySelector('#option-photo-row td + td');
+    var germanWrap = optionTextCell && optionTextCell.querySelector('.roe-bw-de');
 
     check('style injected initially', !!style);
     check('images style injected initially', !!document.getElementById('roe-bw-images'));
+    check('english style injected initially', !!document.getElementById('roe-bw-english'));
     check('epic report hidden initially', hidden(report));
     check('promo table row hidden initially', hidden(promoRow));
     check('donate row hidden initially', hidden(donateRow));
@@ -115,6 +117,9 @@
     check('carvertical report row hidden initially', hidden(carverticalRow));
     check('option photo cell hidden initially', hidden(optionPhotoCell));
     check('option text stays visible', !hidden(optionTextCell));
+    check('german option name wrapped', !!germanWrap && germanWrap.textContent.indexOf('Klimaautomatik') !== -1);
+    check('english option name kept', optionTextCell.textContent.indexOf('Automatic Air Conditioning') !== -1);
+    check('german option name hidden initially', hidden(germanWrap));
     check('market row stays visible', !hidden(marketRow));
 
     applySettings({ bimmerwork_clean: false });
@@ -151,27 +156,42 @@
     check('images on -> images style restored', !!document.getElementById('roe-bw-images'));
     check('images on -> option photo cell hidden again', hidden(optionPhotoCell));
 
+    applySettings({ bimmerwork_english: false });
+    await sleep(40);
+    check('english off -> english style removed', !document.getElementById('roe-bw-english'));
+    check('english off -> german option name visible', !hidden(germanWrap));
+    check('english off -> clean and image styles remain', !!document.getElementById('roe-bw-clean') && !!document.getElementById('roe-bw-images') && hidden(optionPhotoCell) && hidden(report));
+
+    applySettings({ bimmerwork_english: true });
+    await sleep(40);
+    check('english on -> english style restored', !!document.getElementById('roe-bw-english'));
+    check('english on -> german option name hidden again', hidden(germanWrap));
+
     applySettings({ bimmerwork_master: false });
     await sleep(40);
-    check('site master off -> styles removed', !document.getElementById('roe-bw-clean') && !document.getElementById('roe-bw-images'));
+    check('site master off -> styles removed', !document.getElementById('roe-bw-clean') && !document.getElementById('roe-bw-images') && !document.getElementById('roe-bw-english'));
     check('site master off -> report visible', !hidden(report));
     check('site master off -> option photo visible', !hidden(optionPhotoCell));
+    check('site master off -> german option name visible', !hidden(germanWrap));
 
     applySettings({ bimmerwork_master: true });
     await sleep(40);
     check('site master on -> report hidden', hidden(report) && !!document.getElementById('roe-bw-clean'));
     check('site master on -> option photo hidden again', hidden(optionPhotoCell) && !!document.getElementById('roe-bw-images'));
+    check('site master on -> german option name hidden again', hidden(germanWrap) && !!document.getElementById('roe-bw-english'));
 
     applySettings({ master: false });
     await sleep(40);
-    check('global master off -> styles removed', !document.getElementById('roe-bw-clean') && !document.getElementById('roe-bw-images'));
+    check('global master off -> styles removed', !document.getElementById('roe-bw-clean') && !document.getElementById('roe-bw-images') && !document.getElementById('roe-bw-english'));
     check('global master off -> report visible', !hidden(report));
     check('global master off -> option photo visible', !hidden(optionPhotoCell));
+    check('global master off -> german option name visible', !hidden(germanWrap));
 
     applySettings({ master: true });
     await sleep(40);
     check('global master on -> report hidden', hidden(report) && !!document.getElementById('roe-bw-clean'));
     check('global master on -> option photo hidden', hidden(optionPhotoCell) && !!document.getElementById('roe-bw-images'));
+    check('global master on -> german option name hidden', hidden(germanWrap) && !!document.getElementById('roe-bw-english'));
 
     var failed = results.filter(function (r) { return r.indexOf('FAIL') === 0; }).length;
     document.getElementById('out').textContent = results.join('\n') + '\nRESULT ' + (failed ? 'FAIL (' + failed + ')' : 'PASS');

@@ -9,8 +9,10 @@
  * убирает баннер OEM NAVIGATIONS (oemnavigations.com) и строку-ссылку
  * «Get a detailed car report instantly!» (carvertical.deal). Отдельный
  * переключатель bimmerwork_images скрывает картинки опций (/image/options/…).
- * Стили вставляются/убираются по настройкам (как «Блокировка рекламы» на
- * dec.vin), поэтому переключатели работают на открытой вкладке сразу.
+ * bimmerwork_english оставляет у опций только английское название: немецкая
+ * строка (после второго <br>) оборачивается в span.roe-bw-de и скрывается
+ * стилем. Стили вставляются/убираются по настройкам (как «Блокировка рекламы»
+ * на dec.vin), поэтому переключатели работают на открытой вкладке сразу.
  * tr:has(...) убирает и пустые строки таблицы вокруг этих элементов.
  */
 
@@ -28,6 +30,7 @@
   var DEFAULTS = SETTINGS.defaults;
   var FEATURE_CLEAN = 'bimmerwork_clean';
   var FEATURE_IMAGES = 'bimmerwork_images';
+  var FEATURE_ENGLISH = 'bimmerwork_english';
   var SITE_KEY = '';
   for (var i = 0; i < (SETTINGS.tabs || []).length; i++) {
     if (SETTINGS.tabs[i].id === 'bimmerwork') {
@@ -38,6 +41,7 @@
 
   var STYLE_ID = 'roe-bw-clean';
   var IMAGES_STYLE_ID = 'roe-bw-images';
+  var ENGLISH_STYLE_ID = 'roe-bw-english';
   var CLEAN_CSS = '#epic_report,tr:has(#epic_report),' +
     'tr:has(a[href*="paypal.com/donate"]),' +
     'tr:has(a[href*="epicvin.com"]),' +
@@ -45,6 +49,8 @@
     'a[href*="carvertical"],tr:has(a[href*="carvertical"]){display:none!important;}';
   var IMAGES_CSS = 'img[src*="/image/options/"],' +
     'td:has(> img[src*="/image/options/"]){display:none!important;}';
+  var ENGLISH_CSS = '.roe-bw-de{display:none!important;}';
+  var OPTION_CODE = /^[0-9A-Z]{2,6}$/;
 
   function toggleStyle(id, css, on) {
     var style = document.getElementById(id);
@@ -67,11 +73,50 @@
     toggleStyle(IMAGES_STYLE_ID, IMAGES_CSS, on);
   }
 
+  function markCell(cell) {
+    var firstEl = null;
+    for (var i = 0; i < cell.childNodes.length; i++) {
+      if (cell.childNodes[i].nodeType === 1) { firstEl = cell.childNodes[i]; break; }
+    }
+    if (!firstEl || firstEl.tagName !== 'B') return;
+    if (!OPTION_CODE.test((firstEl.textContent || '').trim().toUpperCase())) return;
+    if (cell.querySelector('.roe-bw-de')) return;
+
+    var brs = [];
+    for (var j = 0; j < cell.childNodes.length; j++) {
+      var child = cell.childNodes[j];
+      if (child.nodeType === 1 && child.tagName === 'BR') brs.push(child);
+    }
+    if (brs.length < 2) return;
+
+    var node = brs[1];
+    var wrap = document.createElement('span');
+    wrap.className = 'roe-bw-de';
+    cell.insertBefore(wrap, node);
+    while (node) {
+      var next = node.nextSibling;
+      wrap.appendChild(node);
+      node = next;
+    }
+  }
+
+  function markOptions() {
+    if (!document.body) return;
+    var cells = document.querySelectorAll('table td');
+    for (var i = 0; i < cells.length; i++) markCell(cells[i]);
+  }
+
+  function setEnglish(on) {
+    if (on) markOptions();
+    toggleStyle(ENGLISH_STYLE_ID, ENGLISH_CSS, on);
+  }
+
   function applySettings(settings) {
     var master = !!(settings && settings.master) &&
       (!SITE_KEY || !!settings[SITE_KEY]);
     setClean(master && !!settings[FEATURE_CLEAN]);
     setImages(master && !!settings[FEATURE_IMAGES]);
+    setEnglish(master && !!settings[FEATURE_ENGLISH]);
   }
 
   function init() {
@@ -91,9 +136,17 @@
   window.SSAP_BIMMERWORK = {
     setClean: setClean,
     setImages: setImages,
+    setEnglish: setEnglish,
     isCleanEnabled: function () { return !!document.getElementById(STYLE_ID); },
-    isImagesEnabled: function () { return !!document.getElementById(IMAGES_STYLE_ID); }
+    isImagesEnabled: function () { return !!document.getElementById(IMAGES_STYLE_ID); },
+    isEnglishEnabled: function () { return !!document.getElementById(ENGLISH_STYLE_ID); }
   };
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', markOptions, { once: true });
+  } else {
+    markOptions();
+  }
 
   init();
 })();

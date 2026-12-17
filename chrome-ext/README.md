@@ -134,7 +134,10 @@ powershell -ExecutionPolicy Bypass -File pack.ps1 -Crx   # zip + crx
   на странице декодера, а во вкладке Options — баннер OEM NAVIGATIONS и
   ссылку «Get a detailed car report instantly!» (carvertical.deal);
 - **bimmer.work — «Скрыть картинки у опций»** (`bimmerwork_images`): отдельно
-  скрывает картинки опций (`/image/options/…`) вместе с их ячейками.
+  скрывает картинки опций (`/image/options/…`) вместе с их ячейками;
+- **bimmer.work — «Только английские названия опций»** (`bimmerwork_english`):
+  оборачивает немецкую строку названия (после второго `<br>`) в
+  `span.roe-bw-de` и скрывает её стилем `roe-bw-english`, оставляя английскую.
 
 Мастер-переключатель «Включено» общий и остаётся над вкладками. В начале
 каждой вкладки есть собственный мастер-переключатель **«Включено на <сайт>»**

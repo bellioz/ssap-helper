@@ -13,7 +13,8 @@ self.__ROE_SETTINGS = {
     "decvin_clean": true,
     "bimmerwork_master": true,
     "bimmerwork_clean": true,
-    "bimmerwork_images": true
+    "bimmerwork_images": true,
+    "bimmerwork_english": true
   },
   "catalog": ["xref", "delink", "copy", "highlight"],
   "cssKey": "clean",
@@ -156,6 +157,10 @@ self.__ROE_SETTINGS = {
             {
               "key": "bimmerwork_images",
               "title": "Скрыть картинки у опций"
+            },
+            {
+              "key": "bimmerwork_english",
+              "title": "Только английские названия опций"
             }
           ]
         }
