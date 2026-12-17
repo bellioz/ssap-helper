@@ -118,6 +118,12 @@ function Invoke-CatalogCase {
 & (Join-Path $root 'build.ps1') | Out-Host
 
 # --- content script tests -----------------------------------------------------
+Check 'content: source split into common/market/showparts modules' (
+  (Test-Path (Join-Path $root 'src\common.js')) -and
+  (Test-Path (Join-Path $root 'src\market.js')) -and
+  (Test-Path (Join-Path $root 'src\showparts.js')) -and
+  (-not (Test-Path (Join-Path $root 'src\content.js')))
+)
 $dom = Invoke-Dom ('file:///' + ((Join-Path $testsRoot 'content.test.html') -replace '\\', '/')) 'content' 3000
 Check 'content: test page passes' ($dom -match '<title>PASS')
 

@@ -9,8 +9,10 @@ bimmer.work.
 ```
 chrome-ext/
   manifest.json          манифест MV3
-  src/content.js         исходник контент-скрипта (без гейта)
-  content.js             сгенерирован из src/content.js + гейт
+  src/common.js          общие хелперы и VERSION (без гейта)
+  src/market.js          partxref: группировка по рынкам
+  src/showparts.js       showparts: опции, коды, копирование; точка входа
+  content.js             сгенерирован из модулей src/*.js + гейт
   ads.js                 реклама: слоты, плейсхолдеры, поздние вставки
   gate.js                настройки -> CSS + атрибуты data-roe-*
   ad-sizes.js            общий список рекламных размеров для gate.js и ads.js
@@ -47,13 +49,14 @@ chrome-ext/
 powershell -ExecutionPolicy Bypass -File build.ps1
 ```
 
-Скрипт собирает `content.js` из `src/content.js` (UTF-8 без BOM), оборачивает
-его проверкой `data-roe-catalog`, собирает `settings.js` из `settings.json`,
+Скрипт собирает `content.js` из модулей `src/common.js`, `src/market.js`,
+`src/showparts.js` (UTF-8 без BOM): склеивает их в один IIFE и оборачивает
+проверкой `data-roe-catalog`, собирает `settings.js` из `settings.json`,
 `filters.css` (только рекламные правила) и `styles.js` с текстом `filters.css`
 + `site.css` для `gate.js`. Править `content.js`, `settings.js`, `filters.css`
 и `styles.js` руками не нужно — они перезаписываются. Версия расширения
 задаётся в `manifest.json` и сборкой не меняется; `build.ps1` проверяет, что
-`VERSION` в `src/content.js` и `decvin.js` совпадает с манифестом.
+`VERSION` в `src/common.js` и `decvin.js` совпадает с манифестом.
 
 ## Тесты
 

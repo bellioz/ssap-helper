@@ -2,8 +2,9 @@
 <#
   Builds the extension payload:
 
-    1. src/content.js          -> content.js   (UTF-8, no BOM; wrapped with
-                                                catalog on/off gates)
+    1. src/{common,market,showparts}.js -> content.js (UTF-8, no BOM; modules
+                                                concatenated in one IIFE and
+                                                wrapped with catalog on/off gates)
     2. settings.json           -> settings.js  (single settings schema)
     3. filters/*.txt           -> filters.css  (uBlock cosmetic rules)
     4. filters.css + site.css  -> styles.js    (CSS text for the settings gate)
@@ -23,7 +24,7 @@ if (-not (Test-Path $manifestPath)) { throw "manifest.json not found: $manifestP
 $manifest = [System.IO.File]::ReadAllText($manifestPath, $utf8) | ConvertFrom-Json
 $version = $manifest.version
 if (-not $version) { throw "manifest.json: version is required" }
-foreach ($relative in @('src\content.js', 'decvin.js')) {
+foreach ($relative in @('src\common.js', 'decvin.js')) {
   $file = Join-Path $root $relative
   $code = [System.IO.File]::ReadAllText($file, $utf8)
   if (-not $code.Contains("var VERSION = '$version';")) {
@@ -31,12 +32,18 @@ foreach ($relative in @('src\content.js', 'decvin.js')) {
   }
 }
 
-# --- src/content.js -> content.js ---------------------------------------------
-$src = Join-Path $root 'src\content.js'
+# --- src/{common,market,showparts}.js -> content.js ---------------------------
+$srcDir = Join-Path $root 'src'
 $dst = Join-Path $root 'content.js'
-if (-not (Test-Path $src)) { throw "Content source not found: $src" }
-
-$text = [System.IO.File]::ReadAllText($src, $utf8)
+$moduleFiles = @('common.js', 'market.js', 'showparts.js')
+$moduleTexts = @()
+foreach ($name in $moduleFiles) {
+  $file = Join-Path $srcDir $name
+  if (-not (Test-Path $file)) { throw "Content source module not found: $file" }
+  $moduleTexts += [System.IO.File]::ReadAllText($file, $utf8).TrimEnd()
+}
+$text = "(function () {`n  'use strict';`n`n" +
+  ($moduleTexts -join "`n`n") + "`n})();`n"
 
 # --- settings.json -> settings.js (single source for gate/popup/build) --------
 $settingsPath = Join-Path $root 'settings.json'

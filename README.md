@@ -220,8 +220,9 @@ powershell -ExecutionPolicy Bypass -File chrome-ext/build.ps1
 
 Скрипт собирает:
 
-- `content.js` из `chrome-ext/src/content.js` (оборачивает проверкой
-  `data-roe-catalog` и публикует `data-roe-*` флаги);
+- `content.js` из модулей `chrome-ext/src/common.js`, `src/market.js`,
+  `src/showparts.js` (склеивает в один IIFE и оборачивает проверкой
+  `data-roe-catalog`, публикуя `data-roe-*` флаги);
 - `settings.js` из `settings.json` (единый источник схемы, вкладок и
   `masterKey`);
 - `filters.css` из `filters/*.txt` (только рекламные косметические правила);
@@ -229,7 +230,7 @@ powershell -ExecutionPolicy Bypass -File chrome-ext/build.ps1
 
 `build.ps1` проверяет схему `settings.json` (обязательные `master`, `cssKey`,
 `catalog`, уникальные вкладки и `masterKey`, каждый ключ ровно в одной вкладке)
-и сверяет константы `VERSION` в `src/content.js` и `decvin.js` с версией из
+и сверяет константы `VERSION` в `src/common.js` и `decvin.js` с версией из
 `manifest.json`. Подробности — в [`chrome-ext/README.md`](chrome-ext/README.md).
 
 Данные справочника поколений перегенерируются из SSAP Tools:
@@ -291,8 +292,10 @@ SSAP.options.debug()
 
 ```
 chrome-ext/
-  src/content.js         исходник контент-скрипта realoem.com
-  content.js             сгенерированная обёртка с гейтом
+  src/common.js          общие хелперы и VERSION контент-скрипта realoem.com
+  src/market.js          partxref: группировка по рынкам
+  src/showparts.js       showparts: опции, коды, копирование; точка входа
+  content.js             сгенерированная склейка модулей + гейт
   manifest.json          манифест MV3
   ads.js                 реклама: слоты, плейсхолдеры, поздние вставки (MAIN)
   ad-sizes.js            общий список рекламных размеров для gate.js и ads.js
