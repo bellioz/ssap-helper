@@ -7,7 +7,9 @@
 автомобиля) и `partxref` (применимость детали), убирает рекламу и промо и
 добавляет удобства при работе с каталогом. На dec.vin добавляет поле поиска
 по заводским опциям на странице результата, а на bimmer.work скрывает блок
-«Great news: There may be additional records for your vehicle!».
+«Great news: There may be additional records for your vehicle!». Также в
+расширении есть автономный справочник поколений и версий BMW для рынка США
+(перенесён из SSAP Tools).
 
 Расширение не отправляет данные наружу: настройки лежат в `chrome.storage.sync`,
 реклама блокируется локально (`declarativeNetRequest` + CSS/JS).
@@ -85,6 +87,21 @@ For vehicles with "Adaptive Headlights (S524)" and "LED light elements (S5AK)" o
   видимых рекламных блоков (URL, размеры, `min-height`, фон, `src` iframe),
   чтобы сообщить о пропуске.
 
+### Поколения BMW — справочник версий для рынка США
+
+Кнопка **«Поколения BMW»** в popup открывает отдельную страницу расширения
+`generations.html` — перенос справочника из SSAP Tools (`tools/bmw_generations`).
+Данные генерируются скриптом `chrome-ext/tools/generate_generations.py` в
+`chrome-ext/generations-data.js` (105 поколений, 376 версий, 174 группы,
+модельные годы США 1975–2026) и лежат внутри расширения — сеть не нужна.
+
+На странице есть поиск по модели, двигателю, шасси и примечаниям; фильтр по
+модельному году США и чипы серий (1–8, X, XM, Z4, i, M); шкала Pre-LCI / LCI;
+переключатель метрических/имперских единиц момента (выбор запоминается в
+`localStorage`); экспорт отфильтрованного списка в CSV (`;`, UTF-8 с BOM) и
+печать. Тема (светлая/тёмная) синхронизируется с настройками расширения через
+`theme.js`.
+
 ### bimmer.work — скрытие блока дополнительных отчётов
 
 На странице декодера (`/vin/<hash>/`, вкладка Vehicle) bimmer.work вставляет
@@ -155,7 +172,10 @@ ProxFree и другие.
 Можно собрать один файл: `chrome-ext/pack.ps1` (ZIP) или
 `chrome-ext/pack.ps1 -Crx` (дополнительно подписанный CRX) — результат в
 `dist/`. Для Web Store папку `chrome-ext` пакуют без `build.ps1`, `pack.ps1`,
-`src/`, `tests/` и README; `pack.ps1` делает это автоматически по манифесту.
+`src/`, `tests/`, `tools/` и README; `pack.ps1` делает это автоматически по
+манифесту и ссылкам HTML, включая `generations.html`. Данные справочника
+поколений перегенерируются из SSAP Tools командой
+`python chrome-ext/tools/generate_generations.py`.
 
 ## Релизы
 
@@ -174,7 +194,8 @@ ZIP/CRX тем же ключом → `updates.xml` → GitHub Release в это�
 ## Меню
 
 Клик по иконке открывает popup — там только мастер-переключатель
-**«Включено»** (все функции расширения) и кнопка **«Настройки»**, открывающая
+**«Включено»** (все функции расширения), кнопка **«Поколения BMW»**
+(справочник поколений) и кнопка **«Настройки»**, открывающая
 страницу параметров. Если активна вкладка `realoem.com`, `dec.vin` или
 `bimmer.work`, «Настройки» сразу открывают соответствующую вкладку
 (`options.html?tab=…`).
@@ -235,7 +256,9 @@ powershell -ExecutionPolicy Bypass -File chrome-ext/tests/run.ps1
 ```
 
 Проверяется тестовая страница контент-скрипта, переключатели (CSS и `ads.js`,
-восстановление скрытого), флаги каталога на `showparts`/`partxref`,
+восстановление скрытого), справочник поколений BMW
+(`tests/generations.test.html`: 105 поколений / 376 версий, поиск, год, серии,
+единицы, CSV), флаги каталога на `showparts`/`partxref`,
 согласованность `settings.json` ↔ `manifest.json` ↔ `popup.html` ↔
 `options.html` ↔ `content.js`, кнопка «Включить работу через web-proxy»
 (запрос и отзыв разрешения, отказ, внешнее изменение), спойлер прокси,
@@ -272,6 +295,9 @@ chrome-ext/
   decvin.js              поиск по опциям и промо-блоки на dec.vin и через web-proxy
   option-search.js       общая логика поиска по опциям и панель для dec.vin и bimmer.work
   bimmerwork.js          поиск опций, компактный вид и чистка промо на bimmer.work
+  generations.html/.css/.js  страница справочника поколений BMW
+  generations-data.js    сгенерированные данные поколений из SSAP Tools
+  tools/generate_generations.py  генератор generations-data.js
   background.js          service worker: регистрация скрипта для web-proxy
   settings.json          схема настроек
   settings.js            сгенерированная копия для gate/popup/options

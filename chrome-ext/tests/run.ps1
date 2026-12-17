@@ -145,6 +145,12 @@ $pre = Get-Pre $dom 'out'
 Check 'bimmerwork: RESULT PASS' ($pre -match 'RESULT PASS')
 if ($pre -and $pre -notmatch 'RESULT PASS') { Write-Host $pre }
 
+# --- BMW generations reference -------------------------------------------------
+$dom = Invoke-Dom ('file:///' + ((Join-Path $testsRoot 'generations.test.html') -replace '\\', '/')) 'generations' 6000
+$pre = Get-Pre $dom 'out'
+Check 'generations: RESULT PASS' ($pre -match 'RESULT PASS')
+if ($pre -and $pre -notmatch 'RESULT PASS') { Write-Host $pre }
+
 # --- options page tabs --------------------------------------------------------
 $dom = Invoke-Dom ('file:///' + ((Join-Path $testsRoot 'options.test.html') -replace '\\', '/')) 'options' 6000
 $pre = Get-Pre $dom 'out'
@@ -545,6 +551,17 @@ if (Test-Path $zipPath) {
 
     # options page assets are referenced from HTML too
     foreach ($match in [regex]::Matches($optionsHtml, '(?:src|href)="([^"]+)"')) {
+      $reference = $match.Groups[1].Value
+      if ($reference -match '^(?:[a-z][a-z0-9+.-]*:|//|#)') { continue }
+      $reference = ($reference.Split('?')[0]).Split('#')[0]
+      $expected.Add($reference)
+    }
+  }
+  $generationsHtmlPath = Join-Path $root 'generations.html'
+  if (Test-Path $generationsHtmlPath) {
+    $expected.Add('generations.html')
+    $generationsHtml = [System.IO.File]::ReadAllText($generationsHtmlPath, $utf8)
+    foreach ($match in [regex]::Matches($generationsHtml, '(?:src|href)="([^"]+)"')) {
       $reference = $match.Groups[1].Value
       if ($reference -match '^(?:[a-z][a-z0-9+.-]*:|//|#)') { continue }
       $reference = ($reference.Split('?')[0]).Split('#')[0]

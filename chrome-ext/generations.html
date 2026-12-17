@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Поколения BMW — SSAP Helper</title>
+<script src="theme.js"></script>
+<link rel="stylesheet" href="popup.css">
+<link rel="stylesheet" href="generations.css">
+</head>
+<body class="generations">
+<main class="gen-page">
+  <header class="head gen-head">
+    <img class="logo" src="icons/icon-48.png" alt="">
+    <div class="titles">
+      <h1>Поколения и версии BMW</h1>
+      <p>Справочник для рынка США · <span id="gen-ver"></span></p>
+    </div>
+    <label class="theme-control" title="Тёмная тема">
+      <span class="theme-label">Тёмная тема</span>
+      <input class="switch" type="checkbox" id="theme">
+    </label>
+  </header>
+
+  <section class="gen-card">
+    <div class="gen-toolbar">
+      <div class="gen-search">
+        <label class="sr-only" for="gen-search">Поиск по модели, двигателю или шасси</label>
+        <input id="gen-search" type="search" placeholder="Например: X5, N55, G05"
+               autocomplete="off" spellcheck="false"
+               aria-label="Поиск по модели, двигателю или шасси">
+        <button type="button" id="gen-search-clear" aria-label="Очистить поиск" title="Очистить поиск" hidden>×</button>
+      </div>
+      <label class="sr-only" for="gen-year">Модельный год США</label>
+      <select id="gen-year" aria-label="Модельный год США">
+        <option value="">Все годы</option>
+      </select>
+      <button type="button" class="gen-btn" id="gen-export">Экспорт CSV</button>
+      <button type="button" class="gen-btn" id="gen-print">Печать</button>
+      <button type="button" class="gen-btn" id="gen-units" aria-pressed="false">Метрические</button>
+    </div>
+
+    <p class="gen-hint">Выберите модельный год или серию, чтобы отфильтровать версии.
+      Поиск работает по модели, двигателю, шасси и примечанию.</p>
+
+    <div class="gen-chips" role="group" aria-label="Фильтр по серии">
+      <button type="button" class="gen-chip is-active" data-series="all" aria-pressed="true">Все серии</button>
+      <button type="button" class="gen-chip" data-series="1" aria-pressed="false">1</button>
+      <button type="button" class="gen-chip" data-series="2" aria-pressed="false">2</button>
+      <button type="button" class="gen-chip" data-series="3" aria-pressed="false">3</button>
+      <button type="button" class="gen-chip" data-series="4" aria-pressed="false">4</button>
+      <button type="button" class="gen-chip" data-series="5" aria-pressed="false">5</button>
+      <button type="button" class="gen-chip" data-series="6" aria-pressed="false">6</button>
+      <button type="button" class="gen-chip" data-series="7" aria-pressed="false">7</button>
+      <button type="button" class="gen-chip" data-series="8" aria-pressed="false">8</button>
+      <button type="button" class="gen-chip" data-series="X" aria-pressed="false">X</button>
+      <button type="button" class="gen-chip" data-series="XM" aria-pressed="false">XM</button>
+      <button type="button" class="gen-chip" data-series="Z4" aria-pressed="false">Z4</button>
+      <button type="button" class="gen-chip" data-series="i" aria-pressed="false">i</button>
+      <button type="button" class="gen-chip" data-series="M" aria-pressed="false">M</button>
+    </div>
+
+    <div class="gen-legend">
+      <span class="gen-badge gen-badge-pre">Pre-LCI</span>
+      <span class="gen-badge gen-badge-lci">LCI</span>
+      <span class="gen-badge gen-badge-all">Все годы</span>
+    </div>
+
+    <div class="gen-scroll">
+      <table class="gen-table">
+        <caption class="sr-only">Поколения и версии BMW для рынка США</caption>
+        <thead>
+          <tr>
+            <th scope="col">Модель / версия</th>
+            <th scope="col">Годы выпуска</th>
+            <th scope="col">Двигатель</th>
+            <th scope="col">Мощность</th>
+            <th scope="col">Трансмиссия</th>
+            <th scope="col">Основные особенности и примечания</th>
+          </tr>
+        </thead>
+        <tbody id="gen-rows"></tbody>
+      </table>
+    </div>
+
+    <p class="gen-count" id="gen-count" role="status" aria-live="polite"></p>
+    <p class="gen-disclaimer">Годы — модельные годы США, а не даты производства; набор версий
+      и момент LCI могут отличаться по кузову и рынку. Мощность указана для рынка США.
+      Данные справочные: перед заказом запчастей проверяйте VIN и каталог BMW.</p>
+  </section>
+</main>
+
+<script src="generations-data.js"></script>
+<script src="generations.js"></script>
+</body>
+</html>

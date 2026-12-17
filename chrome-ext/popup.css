@@ -231,6 +231,20 @@ body {
   border-color: var(--settings-border-hover);
 }
 
+.button-row {
+  display: flex;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.button-row .settings {
+  flex: 1;
+  margin-top: 0;
+  padding-left: 6px;
+  padding-right: 6px;
+  white-space: nowrap;
+}
+
 .report:disabled {
   opacity: 0.6;
   cursor: default;

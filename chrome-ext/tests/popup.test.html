@@ -45,7 +45,10 @@
 </head>
 <body>
 <input type="checkbox" id="master">
-<button id="settings" type="button">Настройки</button>
+<div class="button-row">
+  <button class="settings" id="generations" type="button">Поколения BMW</button>
+  <button class="settings" id="settings" type="button">Настройки</button>
+</div>
 <p id="hint"></p>
 <span id="ver"></span>
 <pre id="out">выполняется…</pre>
@@ -88,6 +91,12 @@
     await sleep(30);
     check('other site opens default options page',
       window.__created.length === createdBeforeOther && window.__openOptionsCalls === 1);
+
+    document.getElementById('generations').click();
+    await sleep(30);
+    check('generations button opens generations page',
+      lastCreated() === 'chrome-extension://testid/generations.html' &&
+      window.__created.length === createdBeforeOther + 1);
 
     var failed = results.filter(function (r) { return r.indexOf('FAIL') === 0; }).length;
     document.getElementById('out').textContent = results.join('\n') + '\nRESULT ' + (failed ? 'FAIL (' + failed + ')' : 'PASS');

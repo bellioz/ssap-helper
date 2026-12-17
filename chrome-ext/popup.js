@@ -13,6 +13,7 @@
   var DEFAULTS = SETTINGS.defaults;
   var master = document.getElementById('master');
   var settingsButton = document.getElementById('settings');
+  var generationsButton = document.getElementById('generations');
 
   var version = '';
   try {
@@ -83,4 +84,12 @@
     }
     openOptions('');
   });
+
+  if (generationsButton) {
+    generationsButton.addEventListener('click', function () {
+      if (chrome.tabs && chrome.tabs.create) {
+        chrome.tabs.create({ url: chrome.runtime.getURL('generations.html') });
+      }
+    });
+  }
 })();

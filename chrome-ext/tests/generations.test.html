@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>SSAP Helper — BMW generations test</title>
+<style>
+  [hidden] { display: none !important; }
+  #out { white-space: pre-wrap; background: #f6f6f6; padding: 8px; }
+</style>
+<script>
+  try { localStorage.removeItem('ssap.bmw.units'); } catch (e) { /* ignore */ }
+  window.chrome = {
+    runtime: {
+      getManifest: function () { return { version: 'test' }; }
+    }
+  };
+</script>
+</head>
+<body>
+<div class="gen-toolbar">
+  <input id="gen-search" type="search" placeholder="Например: X5, N55, G05">
+  <button type="button" id="gen-search-clear" hidden>×</button>
+  <select id="gen-year"><option value="">Все годы</option></select>
+  <button type="button" class="gen-btn" id="gen-export">Экспорт CSV</button>
+  <button type="button" class="gen-btn" id="gen-print">Печать</button>
+  <button type="button" class="gen-btn" id="gen-units" aria-pressed="false">Метрические</button>
+</div>
+<div class="gen-chips">
+  <button type="button" class="gen-chip is-active" data-series="all" aria-pressed="true">Все серии</button>
+  <button type="button" class="gen-chip" data-series="1" aria-pressed="false">1</button>
+  <button type="button" class="gen-chip" data-series="2" aria-pressed="false">2</button>
+  <button type="button" class="gen-chip" data-series="3" aria-pressed="false">3</button>
+  <button type="button" class="gen-chip" data-series="4" aria-pressed="false">4</button>
+  <button type="button" class="gen-chip" data-series="5" aria-pressed="false">5</button>
+  <button type="button" class="gen-chip" data-series="6" aria-pressed="false">6</button>
+  <button type="button" class="gen-chip" data-series="7" aria-pressed="false">7</button>
+  <button type="button" class="gen-chip" data-series="8" aria-pressed="false">8</button>
+  <button type="button" class="gen-chip" data-series="X" aria-pressed="false">X</button>
+  <button type="button" class="gen-chip" data-series="XM" aria-pressed="false">XM</button>
+  <button type="button" class="gen-chip" data-series="Z4" aria-pressed="false">Z4</button>
+  <button type="button" class="gen-chip" data-series="i" aria-pressed="false">i</button>
+  <button type="button" class="gen-chip" data-series="M" aria-pressed="false">M</button>
+</div>
+<table>
+  <tbody id="gen-rows"></tbody>
+</table>
+<p id="gen-count"></p>
+<span id="gen-ver"></span>
+<pre id="out">выполняется…</pre>
+
+<script src="../generations-data.js"></script>
+<script src="../generations.js"></script>
+<script>
+(function () {
+  'use strict';
+
+  var api = window.SSAP_GENERATIONS;
+  var data = api && api.data;
+  var results = [];
+  function check(name, cond) { results.push((cond ? 'PASS ' : 'FAIL ') + name); }
+  function allTrims(callback) {
+    var out = [];
+    data.generations.forEach(function (gen) {
+      gen.groups.forEach(function (grp) {
+        grp.trims.forEach(function (trim) { out.push({ gen: gen, trim: trim }); });
+      });
+    });
+    return out.filter(callback || function () { return true; });
+  }
+  function countYear(year) {
+    return allTrims(function (item) {
+      return item.trim.startYear <= year && year <= item.trim.endYear;
+    }).length;
+  }
+  function countSeries(series) {
+    return allTrims(function (item) {
+      if (series === 'X') return /^X\d+$/.test(item.gen.series);
+      return item.gen.series === series;
+    }).length;
+  }
+  function input(el, value) {
+    el.value = value;
+    el.dispatchEvent(new Event('input', { bubbles: true }));
+  }
+  function change(el, value) {
+    el.value = value;
+    el.dispatchEvent(new Event('change', { bubbles: true }));
+  }
+  function chip(name) {
+    return document.querySelector('.gen-chip[data-series="' + name + '"]');
+  }
+
+  window.setTimeout(function () {
+    var search = document.getElementById('gen-search');
+    var clear = document.getElementById('gen-search-clear');
+    var year = document.getElementById('gen-year');
+    var unitsBtn = document.getElementById('gen-units');
+    var count = document.getElementById('gen-count');
+    var empty = document.getElementById('gen-empty');
+    var rows = document.querySelectorAll('.gen-row');
+    var groups = document.querySelectorAll('.gen-group');
+    var expectedGroups = data.generations.reduce(function (n, g) { return n + g.groups.length; }, 0);
+
+    check('data metadata', !!data && data.generationCount === 105 && data.trimCount === 376 && data.minYear === 1975 && data.maxYear === 2026);
+    check('version label', document.getElementById('gen-ver').textContent === 'vtest');
+    check('year select populated', year.options.length === (data.maxYear - data.minYear + 1) + 1 && year.options[1].value === String(data.maxYear) && year.options[year.options.length - 1].value === String(data.minYear));
+    check('all trims rendered', rows.length === 376 && api.rowCount() === 376 && api.total === 376);
+    check('all groups rendered', groups.length === expectedGroups && expectedGroups === 174);
+    check('initial count text', count.textContent === 'Показано версий: 376 из 376');
+    check('empty row hidden initially', empty.hidden === true);
+    check('clear button hidden initially', clear.hidden === true);
+    check('first group header', groups[0].textContent.indexOf('Pre-LCI (2008–2010)') !== -1 && groups[0].textContent.indexOf('1 серия') !== -1 && groups[0].textContent.indexOf('E82 / E88') !== -1);
+    check('lci group badge styled', !!document.querySelector('.gen-group .gen-phase.is-lci'));
+    check('first power metric', document.querySelector('.gen-power').textContent.indexOf('230 л.с.') !== -1 && document.querySelector('.gen-power').textContent.indexOf('271 Н·м') !== -1);
+
+    input(search, 'G05');
+    var g05Count = api.visibleCount();
+    check('search G05 finds rows', g05Count > 0 && g05Count < 376);
+    check('search G05 count text', count.textContent === 'Показано версий: ' + g05Count + ' из 376');
+    check('search clear shown', clear.hidden === false);
+    check('search G05 hides unrelated groups', document.querySelector('.gen-group').hidden === true);
+
+    input(search, 'N55');
+    check('search N55 finds rows', api.visibleCount() > 0 && api.visibleCount() < 376);
+
+    input(search, 'zzzz');
+    check('no matches hides all rows', api.visibleCount() === 0 && Array.prototype.every.call(rows, function (r) { return r.hidden; }));
+    check('no matches hides all groups', Array.prototype.every.call(groups, function (g) { return g.hidden; }));
+    check('no matches shows empty row', empty.hidden === false && count.textContent === 'Показано версий: 0 из 376');
+
+    document.getElementById('gen-reset').click();
+    check('empty reset restores all', api.visibleCount() === 376 && search.value === '' && year.value === '' && chip('all').classList.contains('is-active') && empty.hidden === true);
+
+    input(search, 'x5');
+    check('clear button clears search', (clear.click(), search.value === '' && api.visibleCount() === 376 && clear.hidden === true));
+
+    change(year, '2010');
+    var expected2010 = countYear(2010);
+    check('year filter 2010 count', expected2010 > 0 && api.visibleCount() === expected2010);
+    check('year filter count text', count.textContent === 'Показано версий: ' + expected2010 + ' из 376');
+    change(year, '');
+    check('year cleared restores all', api.visibleCount() === 376);
+
+    chip('3').click();
+    var expected3 = countSeries('3');
+    check('series 3 filter', chip('3').classList.contains('is-active') && chip('3').getAttribute('aria-pressed') === 'true' && chip('all').classList.contains('is-active') === false && api.visibleCount() === expected3);
+    chip('X').click();
+    check('series X filter', api.visibleCount() === countSeries('X') && document.querySelector('.gen-group').hidden === true);
+    chip('all').click();
+    check('series all restores', api.visibleCount() === 376 && chip('all').classList.contains('is-active'));
+
+    check('units default metric button', unitsBtn.textContent === 'Метрические' && unitsBtn.getAttribute('aria-pressed') === 'false');
+    unitsBtn.click();
+    check('units imperial button', unitsBtn.textContent === 'Имперские' && unitsBtn.getAttribute('aria-pressed') === 'true');
+    check('units imperial power text', document.querySelector('.gen-power').textContent.indexOf('lb-ft') !== -1 && document.querySelector('.gen-power').textContent.indexOf('Н·м') === -1);
+    check('units imperial in CSV', api.buildCsv().indexOf('lb-ft') !== -1);
+    unitsBtn.click();
+    check('units metric again', unitsBtn.textContent === 'Метрические' && document.querySelector('.gen-power').textContent.indexOf('Н·м') !== -1);
+
+    var csv = api.buildCsv();
+    var lines = csv.split('\r\n').filter(Boolean);
+    check('CSV header', csv.indexOf('Поколение;Фаза;Модель;Годы выпуска;Двигатель;Мощность;Трансмиссия;Примечание\r\n') === 0);
+    check('CSV all rows', lines.length === 1 + 376);
+    check('CSV first row', lines[1].indexOf('1 серия · купе / кабриолет · E82 / E88;Pre-LCI;128i;2008–2010;') === 0);
+    check('CSV quotes semicolon note', lines[1].indexOf('"Базовый 128i; 6-МКПП в стандарте."') !== -1);
+
+    input(search, 'G05');
+    var g05Lines = api.buildCsv().split('\r\n').filter(Boolean);
+    check('CSV follows filters', g05Lines.length === 1 + api.visibleCount());
+    input(search, '');
+
+    check('export and print buttons present', !!document.getElementById('gen-export') && !!document.getElementById('gen-print'));
+
+    var failed = results.filter(function (r) { return r.indexOf('FAIL') === 0; }).length;
+    document.getElementById('out').textContent = results.join('\n') + '\nRESULT ' + (failed ? 'FAIL (' + failed + ')' : 'PASS');
+  }, 60);
+})();
+</script>
+</body>
+</html>

@@ -17,6 +17,9 @@ chrome-ext/
   decvin.js              поиск по опциям на dec.vin (изолированный мир)
   option-search.js       общая логика поиска по опциям и панель для dec.vin и bimmer.work
   bimmerwork.js          поиск опций, компактный вид и чистка промо на bimmer.work
+  generations.html/.css/.js  страница справочника поколений BMW
+  generations-data.js    сгенерированные данные из SSAP-Tools bmw_generations
+  tools/generate_generations.py  генератор generations-data.js
   background.js          service worker: регистрация скрипта для web-proxy
   settings.json          схема настроек и список функций каталога (источник)
   settings.js            сгенерированная копия для gate.js, popup.js и options.js
@@ -58,7 +61,9 @@ powershell -ExecutionPolicy Bypass -File build.ps1
 powershell -ExecutionPolicy Bypass -File tests\run.ps1
 ```
 
-Проверяется: тестовая страница контент-скрипта, переключатели (CSS и `ads.js`,
+Проверяется: тестовая страница контент-скрипта, справочник поколений BMW
+(`tests/generations.test.html`: 105 поколений / 376 версий, поиск, год, серии,
+единицы, CSV), переключатели (CSS и `ads.js`,
 восстановление скрытого), флаги каталога на `showparts`/`partxref`, поиск
 опций на dec.vin (`tests/decvin.test.html`: фильтр, счётчик, очистка,
 перерисовка списка, скрытие промо-блоков и его независимое выключение,
@@ -113,7 +118,8 @@ powershell -ExecutionPolicy Bypass -File pack.ps1 -Crx   # zip + crx
 ## Меню и настройки
 
 Клик по иконке открывает `popup.html` — там только мастер-переключатель
-«Включено» (все функции расширения) и кнопка «Настройки». Кнопка смотрит
+«Включено» (все функции расширения), кнопка «Поколения BMW» (открывает
+`generations.html`) и кнопка «Настройки». Кнопка «Настройки» смотрит
 активную вкладку через `chrome.tabs.query` (разрешение `activeTab`) и открывает
 `options.html?tab=realoem`, `?tab=decvin` или `?tab=bimmerwork`; на остальных
 страницах — `options.html` через `chrome.runtime.openOptionsPage()`. Остальные настройки
@@ -185,6 +191,17 @@ powershell -ExecutionPolicy Bypass -File pack.ps1 -Crx   # zip + crx
 
 Мастер-переключатель не стирает значения отдельных функций: при выключении он
 гасит их все, при включении возвращает прежний набор.
+
+## Поколения BMW
+
+`generations.html` — автономная страница-справочник, перенесённая из
+`SSAP-Tools/tools/bmw_generations`: поиск по модели/двигателю/шасси/примечанию,
+фильтр по модельному году США, чипы серий, шкала Pre-LCI / LCI,
+метрические/имперские единицы момента, экспорт CSV и печать. Данные лежат в
+`generations-data.js` (генерируется `tools/generate_generations.py` из
+`SSAP-Tools/src/ssap_tools/tools/bmw_generations/data.py`; при изменении
+справочника в SSAP Tools файл нужно перегенерировать). Страница не делает
+сетевых запросов; тема берётся из общего `theme.js`.
 
 ## Поиск опций на dec.vin
 

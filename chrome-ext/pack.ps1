@@ -93,6 +93,8 @@ if ($optionsRelative) {
   Add-HtmlAssets $optionsRelative
 }
 
+Add-HtmlAssets 'generations.html'
+
 foreach ($property in @($manifest.icons.PSObject.Properties)) {
   Add-RuntimeFile $property.Value
 }
