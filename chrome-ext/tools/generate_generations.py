@@ -42,15 +42,12 @@ def build_payload(source: str | Path) -> dict:
                         "endYear": trim.end_year,
                         "search": trim.search_text,
                         "engineRu": trim.engine_text("ru"),
-                        "engineEn": trim.engine_text("en"),
                         "transRu": trim.trans_text("ru"),
-                        "transEn": trim.trans_text("en"),
                         "hp": trim.hp,
                         "kw": trim.kw,
                         "torqueNm": trim.torque_nm,
                         "torqueLbft": trim.torque_lbft,
                         "noteRu": trim.note_ru,
-                        "noteEn": trim.note_en,
                     }
                 )
                 total_trims += 1
@@ -63,12 +60,7 @@ def build_payload(source: str | Path) -> dict:
                 "bodyRu": gen.body_ru,
                 "bodyEn": gen.body_en,
                 "chassis": gen.chassis,
-                "firstYear": gen.first_year,
-                "lastYear": gen.last_year,
-                "lciYear": gen.lci_year,
                 "usYears": gen.us_years,
-                "noteRu": gen.note_ru,
-                "noteEn": gen.note_en,
                 "groups": groups,
             }
         )
