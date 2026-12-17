@@ -12,8 +12,9 @@
 </style>
 <script>
   window.__settings = {
-    master: true, clean: true, xref: true, delink: true, copy: true, highlight: true,
-    decvin_search: true, decvin_clean: true
+    master: true, realoem_master: true, clean: true, xref: true, delink: true,
+    copy: true, highlight: true, decvin_master: true, decvin_search: true,
+    decvin_clean: true
   };
   window.chrome = {
     storage: {
@@ -242,6 +243,21 @@
     check('enabled again -> count 2 of 2', panelCount() === 'Показано: 2 из 2');
     check('enabled again -> input empty', panelInput().value === '');
     check('enabled again -> promos hidden', isHiddenEl('mileagePromo') && isHiddenEl('epicvinPromo'));
+
+    applySettings({ decvin_master: false });
+    await sleep(150);
+    check('site master off -> panel removed', !document.querySelector('.roe-dv-panel'));
+    check('site master off -> search style removed', !document.getElementById('roe-dv-style'));
+    check('site master off -> no hidden elements left', document.querySelectorAll('.roe-dv-hidden').length === 0);
+    check('site master off -> no highlights left', bestCount() === 0);
+    check('site master off -> rows visible', visibleOptionRows().length === 2);
+    check('site master off -> promo cleanup off', !isHiddenEl('mileagePromo') && !isHiddenEl('epicvinPromo') && !document.getElementById('roe-dv-clean'));
+
+    applySettings({ decvin_master: true });
+    await sleep(150);
+    check('site master on again -> panel attached', !!panelInput());
+    check('site master on again -> count 2 of 2', panelCount() === 'Показано: 2 из 2');
+    check('site master on again -> promos hidden', isHiddenEl('mileagePromo') && isHiddenEl('epicvinPromo'));
 
     var failed = results.filter(function (r) { return r.indexOf('FAIL') === 0; }).length;
     var pre = document.getElementById('out');

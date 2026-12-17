@@ -21,6 +21,7 @@
   var state = {};
   var inputs = { master: master };
   var changeHints = {};
+  var siteMasterHints = {};
   var tabButtons = {};
   var tabPanels = {};
 
@@ -75,6 +76,38 @@
 
     inputs[row.key] = input;
     changeHints[row.key] = tab.changeHint || '';
+    return label;
+  }
+
+  function makeSiteMaster(tab) {
+    var key = tab.masterKey;
+    var title = tab.title || tab.id;
+
+    var label = document.createElement('label');
+    label.className = 'row master site-master';
+
+    var text = document.createElement('span');
+    text.className = 'text';
+    var heading = document.createElement('b');
+    heading.textContent = 'Включено на ' + title;
+    text.appendChild(heading);
+    var hint = document.createElement('small');
+    hint.textContent = 'Все функции на этом сайте';
+    text.appendChild(hint);
+
+    var input = document.createElement('input');
+    input.type = 'checkbox';
+    input.className = 'switch';
+    input.id = key;
+
+    label.appendChild(text);
+    label.appendChild(input);
+
+    inputs[key] = input;
+    siteMasterHints[key] = {
+      on: tab.masterChangeHint || tab.changeHint || 'Изменения применяются сразу',
+      off: 'Функции на ' + title + ' выключены'
+    };
     return label;
   }
 
@@ -177,23 +210,28 @@
       panel.setAttribute('aria-labelledby', 'tab-' + tab.id);
       panel.hidden = index !== 0;
 
+      if (tab.masterKey) panel.appendChild(makeSiteMaster(tab));
+
+      var features = document.createElement('div');
+      features.className = 'site-features';
       (tab.sections || []).forEach(function (section) {
         if (section.title) {
           var heading = document.createElement('p');
           heading.className = 'section';
           heading.textContent = section.title;
-          panel.appendChild(heading);
+          features.appendChild(heading);
         }
         (section.rows || []).forEach(function (row) {
-          panel.appendChild(makeRow(row, tab));
+          features.appendChild(makeRow(row, tab));
         });
       });
       (tab.actions || []).forEach(function (action) {
-        panel.appendChild(makeAction(action));
+        features.appendChild(makeAction(action));
       });
       if (tab.spoiler) {
-        panel.appendChild(makeSpoiler(tab.spoiler));
+        features.appendChild(makeSpoiler(tab.spoiler));
       }
+      panel.appendChild(features);
 
       panelsEl.appendChild(panel);
       tabPanels[tab.id] = panel;
@@ -213,13 +251,25 @@
       themeToggle.checked = window.SSAP_THEME.isDark();
     }
 
-    var off = !state.master;
-    panelsEl.classList.toggle('is-off', off);
-    Array.prototype.forEach.call(panelsEl.querySelectorAll('input'), function (input) {
-      input.disabled = off;
+    var globalOff = !state.master;
+    panelsEl.classList.toggle('is-off', globalOff);
+    TABS.forEach(function (tab) {
+      var panel = tabPanels[tab.id];
+      if (!panel) return;
+      var siteOff = globalOff || (!!tab.masterKey && !state[tab.masterKey]);
+      var features = panel.querySelector('.site-features');
+      if (features) {
+        features.classList.toggle('is-off', siteOff);
+        Array.prototype.forEach.call(features.querySelectorAll('input'), function (input) {
+          input.disabled = siteOff;
+        });
+      }
+      if (tab.masterKey && inputs[tab.masterKey]) {
+        inputs[tab.masterKey].disabled = globalOff;
+      }
     });
 
-    hint.textContent = off
+    hint.textContent = globalOff
       ? 'Все функции выключены'
       : 'Изменения применяются сразу';
   }
@@ -239,6 +289,10 @@
           hint.textContent = state.master
             ? 'Страница каталога перезагрузится'
             : 'Все функции выключены';
+        } else if (siteMasterHints[key]) {
+          hint.textContent = state[key]
+            ? siteMasterHints[key].on
+            : siteMasterHints[key].off;
         } else if (CATALOG.indexOf(key) !== -1) {
           hint.textContent = 'Страница каталога перезагрузится';
         } else if (changeHints[key]) {

@@ -118,6 +118,14 @@ body.options .tab-panels {
   border-top: 1px solid var(--line);
 }
 
+body.options .site-master {
+  margin-bottom: 4px;
+}
+
+body.options .site-features {
+  padding-top: 2px;
+}
+
 body.options .tab-panel[hidden] {
   display: none;
 }

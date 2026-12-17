@@ -127,6 +127,12 @@ $pre = Get-Pre $dom 'out'
 Check 'toggles: RESULT PASS' ($pre -match 'RESULT PASS')
 if ($pre -and $pre -notmatch 'RESULT PASS') { Write-Host $pre }
 
+# --- realoem.com site master switch (gate) ------------------------------------
+$dom = Invoke-Dom ('file:///' + ((Join-Path $testsRoot 'gate-site.test.html') -replace '\\', '/')) 'gate-site' 4000
+$pre = Get-Pre $dom 'out'
+Check 'gate-site: RESULT PASS' ($pre -match 'RESULT PASS')
+if ($pre -and $pre -notmatch 'RESULT PASS') { Write-Host $pre }
+
 # --- dec.vin option search ----------------------------------------------------
 $dom = Invoke-Dom ('file:///' + ((Join-Path $testsRoot 'decvin.test.html') -replace '\\', '/')) 'decvin' 8000
 $pre = Get-Pre $dom 'out'
@@ -247,20 +253,38 @@ if ($settings) {
   $tabKeys = @()
   $tabIds = @()
   $tabActions = @()
+  $tabMasterKeys = @()
+  $tabMasterByTab = @{}
   if ($settings.tabs) {
     foreach ($tab in @($settings.tabs)) {
       $tabIds += $tab.id
+      if ($tab.masterKey) {
+        $tabMasterKeys += $tab.masterKey
+        $tabMasterByTab[$tab.id] = $tab.masterKey
+      }
       foreach ($section in @($tab.sections)) {
         foreach ($row in @($section.rows)) { if ($row.key) { $tabKeys += $row.key } }
       }
       foreach ($action in @($tab.actions)) { if ($action.id) { $tabActions += $action.id } }
     }
   }
-  $missingTabKeys = @($keys | Where-Object { $_ -ne 'master' -and $tabKeys -notcontains $_ })
+  $missingTabKeys = @($keys | Where-Object { $_ -ne 'master' -and $tabMasterKeys -notcontains $_ -and $tabKeys -notcontains $_ })
   $dupTabKeys = @($tabKeys | Group-Object | Where-Object { $_.Count -gt 1 } | ForEach-Object { $_.Name })
+  $tabsWithoutMaster = @($settings.tabs | Where-Object { -not $_.masterKey } | ForEach-Object { $_.id })
+  $unknownMasterKeys = @($tabMasterKeys | Where-Object { $keys -notcontains $_ })
+  $dupMasterKeys = @($tabMasterKeys | Group-Object | Where-Object { $_.Count -gt 1 } | ForEach-Object { $_.Name })
+  $rowMasterCollisions = @($tabKeys | Where-Object { $tabMasterKeys -contains $_ })
   Check 'settings: every feature key is placed in a tab' ($missingTabKeys.Count -eq 0) ($missingTabKeys -join ', ')
   Check 'settings: no feature key is duplicated across tabs' ($dupTabKeys.Count -eq 0) ($dupTabKeys -join ', ')
   Check 'settings: realoem and dec.vin tabs declared' (($tabIds -contains 'realoem') -and ($tabIds -contains 'decvin'))
+  Check 'settings: every tab has a site master key' ($tabsWithoutMaster.Count -eq 0) ($tabsWithoutMaster -join ', ')
+  Check 'settings: site master keys have defaults' ($unknownMasterKeys.Count -eq 0) ($unknownMasterKeys -join ', ')
+  Check 'settings: site master keys are unique' ($dupMasterKeys.Count -eq 0) ($dupMasterKeys -join ', ')
+  Check 'settings: site master keys are not feature rows' ($rowMasterCollisions.Count -eq 0) ($rowMasterCollisions -join ', ')
+  Check 'settings: realoem and decvin site master keys' (
+    ($tabMasterByTab['realoem'] -eq 'realoem_master') -and
+    ($tabMasterByTab['decvin'] -eq 'decvin_master')
+  )
   Check 'settings: report action lives in realoem tab' ($tabActions -contains 'report')
   Check 'settings: croxy action lives in decvin tab' ($tabActions -contains 'croxy')
 
@@ -289,6 +313,13 @@ if ($settings) {
   Check 'settings: options page loads its css' ($optionsHtml -match 'href="options\.css"')
   Check 'settings: options.js waits for the settings' ($optionsJs -match '__ROE_SETTINGS')
   Check 'settings: options.js renders tabs from settings' ($optionsJs -match 'SETTINGS\.tabs')
+  Check 'settings: options.js renders per-site master switches' (
+    ($optionsJs -match 'makeSiteMaster') -and
+    ($optionsJs -match 'site-master') -and
+    ($optionsJs -match 'site-features') -and
+    ($optionsJs -match 'siteMasterHints') -and
+    ($optionsJs -match 'masterKey')
+  )
   Check 'settings: options.js renders proxy spoiler' (
     ($optionsJs -match 'tab\.spoiler') -and
     ($optionsJs -match 'makeSpoiler') -and
@@ -327,6 +358,21 @@ if ($settings) {
   $content = [System.IO.File]::ReadAllText((Join-Path $root 'content.js'), $utf8)
   $missingAttrs = @($settings.catalog | Where-Object { $content -notmatch ('data-roe-' + [regex]::Escape($_)) })
   Check 'settings: content wrapper has catalog attrs' ($missingAttrs.Count -eq 0) ($missingAttrs -join ', ')
+
+  $gateJsPath = Join-Path $root 'gate.js'
+  $gateJs = if (Test-Path $gateJsPath) { [System.IO.File]::ReadAllText($gateJsPath, $utf8) } else { '' }
+  Check 'settings: gate.js honors realoem site master' (
+    ($gateJs -match 'SETTINGS\.tabs') -and
+    ($gateJs -match 'id === ''realoem''') -and
+    ($gateJs -match 'masterKey') -and
+    ($gateJs -match 'settings\[SITE_KEY\]')
+  )
+  Check 'settings: decvin.js honors decvin site master' (
+    ($decvinSrc -match 'SETTINGS\.tabs') -and
+    ($decvinSrc -match 'id === ''decvin''') -and
+    ($decvinSrc -match 'masterKey') -and
+    ($decvinSrc -match 'settings\[SITE_KEY\]')
+  )
 }
 
 # --- catalog gating -----------------------------------------------------------

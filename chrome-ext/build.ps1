@@ -60,22 +60,49 @@ foreach ($key in $catalogKeys) {
 }
 
 # Вкладки страницы настроек: каждый ключ (кроме master) должен жить ровно
-# в одной вкладке; новая площадка добавляется записью в tabs.
+# в одной вкладке; у каждой площадки свой мастер-переключатель masterKey.
+# Новая площадка добавляется записью в tabs.
 if (-not $settings.tabs) { throw "settings.json: tabs is required" }
+$tabs = @($settings.tabs)
 $tabIds = New-Object 'System.Collections.Generic.HashSet[string]'
-$tabKeys = New-Object 'System.Collections.Generic.HashSet[string]'
-foreach ($tab in @($settings.tabs)) {
+$siteMasterKeys = New-Object 'System.Collections.Generic.HashSet[string]'
+foreach ($tab in $tabs) {
   if (-not $tab.id -or $tab.id -notmatch '^[a-z0-9_-]+$') {
     throw "settings.json: tab id must match [a-z0-9_-]+"
   }
   if (-not $tabIds.Add($tab.id)) { throw "settings.json: duplicate tab id '$($tab.id)'" }
   if (-not $tab.title) { throw "settings.json: tab '$($tab.id)' has no title" }
+  if (-not $tab.masterKey) { throw "settings.json: tab '$($tab.id)' has no masterKey" }
+  if ($tab.masterKey -notmatch '^[a-z][a-z0-9_]*$') {
+    throw "settings.json: tab '$($tab.id)' masterKey must match [a-z][a-z0-9_]*"
+  }
+  if ($tab.masterKey -eq 'master') { throw "settings.json: master cannot be a tab masterKey" }
+  if ($tab.masterKey -eq $settings.cssKey) {
+    throw "settings.json: cssKey cannot be a tab masterKey"
+  }
+  if ($defaultNames -notcontains $tab.masterKey) {
+    throw "settings.json: tab '$($tab.id)' masterKey '$($tab.masterKey)' has no default"
+  }
+  if (-not $siteMasterKeys.Add($tab.masterKey)) {
+    throw "settings.json: duplicate tab masterKey '$($tab.masterKey)'"
+  }
+}
+foreach ($key in $catalogKeys) {
+  if ($siteMasterKeys.Contains($key)) {
+    throw "settings.json: site master '$key' cannot be a catalog feature"
+  }
+}
+
+$tabKeys = New-Object 'System.Collections.Generic.HashSet[string]'
+foreach ($tab in $tabs) {
   $sections = @($tab.sections)
   if ($sections.Count -eq 0) { throw "settings.json: tab '$($tab.id)' has no sections" }
   foreach ($section in $sections) {
     foreach ($row in @($section.rows)) {
       if (-not $row.key) { throw "settings.json: tab '$($tab.id)' has a row without key" }
-      if ($row.key -eq 'master') { throw "settings.json: master cannot be a tab row" }
+      if ($row.key -eq 'master' -or $siteMasterKeys.Contains($row.key)) {
+        throw "settings.json: master cannot be a tab row"
+      }
       if ($defaultNames -notcontains $row.key) {
         throw "settings.json: tab '$($tab.id)' key '$($row.key)' has no default"
       }
@@ -117,6 +144,7 @@ foreach ($tab in @($settings.tabs)) {
 }
 foreach ($name in $defaultNames) {
   if ($name -eq 'master') { continue }
+  if ($siteMasterKeys.Contains($name)) { continue }
   if (-not $tabKeys.Contains($name)) {
     throw "settings.json: default '$name' is not placed in any tab"
   }

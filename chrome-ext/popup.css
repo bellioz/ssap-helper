@@ -172,15 +172,18 @@ body {
   color: var(--muted);
 }
 
-.rows.is-off {
+.rows.is-off,
+.site-features.is-off {
   opacity: 0.45;
 }
 
-.rows.is-off .row {
+.rows.is-off .row,
+.site-features.is-off .row {
   cursor: default;
 }
 
-.rows.is-off .row:hover {
+.rows.is-off .row:hover,
+.site-features.is-off .row:hover {
   background: transparent;
 }
 

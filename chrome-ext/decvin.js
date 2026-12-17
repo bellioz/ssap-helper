@@ -91,6 +91,13 @@
   var DEFAULTS = SETTINGS.defaults;
   var FEATURE_SEARCH = 'decvin_search';
   var FEATURE_CLEAN = 'decvin_clean';
+  var SITE_KEY = '';
+  for (var tabIndex = 0; tabIndex < (SETTINGS.tabs || []).length; tabIndex++) {
+    if (SETTINGS.tabs[tabIndex].id === 'decvin') {
+      SITE_KEY = SETTINGS.tabs[tabIndex].masterKey || '';
+      break;
+    }
+  }
 
   var VERSION = '6.2.0';
   var STYLE_ID = 'roe-dv-style';
@@ -504,7 +511,8 @@
   /* ───────────────────────── settings ───────────────────────── */
 
   function applySettings(settings) {
-    var master = !!(settings && settings.master);
+    var master = !!(settings && settings.master) &&
+      (!SITE_KEY || !!settings[SITE_KEY]);
     if (master && settings[FEATURE_SEARCH]) enable();
     else disable();
     setClean(master && !!settings[FEATURE_CLEAN]);

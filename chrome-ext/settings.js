@@ -2,11 +2,13 @@
 self.__ROE_SETTINGS = {
   "defaults": {
     "master": true,
+    "realoem_master": true,
     "clean": true,
     "xref": true,
     "delink": true,
     "copy": true,
     "highlight": true,
+    "decvin_master": true,
     "decvin_search": true,
     "decvin_clean": true
   },
@@ -16,6 +18,8 @@ self.__ROE_SETTINGS = {
     {
       "id": "realoem",
       "title": "realoem.com",
+      "masterKey": "realoem_master",
+      "masterChangeHint": "Страница каталога перезагрузится",
       "sections": [
         {
           "title": "",
@@ -63,6 +67,8 @@ self.__ROE_SETTINGS = {
     {
       "id": "decvin",
       "title": "dec.vin",
+      "masterKey": "decvin_master",
+      "masterChangeHint": "Изменение применится на вкладке dec.vin",
       "changeHint": "Изменение применится на вкладке dec.vin",
       "sections": [
         {

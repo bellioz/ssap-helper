@@ -10,8 +10,9 @@
 </style>
 <script>
   window.__settings = {
-    master: true, clean: true, xref: true, delink: true, copy: true,
-    highlight: true, decvin_search: true, decvin_clean: true
+    master: true, realoem_master: true, clean: true, xref: true, delink: true,
+    copy: true, highlight: true, decvin_master: true, decvin_search: true,
+    decvin_clean: true
   };
   window.__copied = '';
   window.__changes = [];
@@ -103,7 +104,10 @@
 
     var TABS = self.__ROE_SETTINGS.tabs;
     var DEFAULTS = self.__ROE_SETTINGS.defaults;
-    var featureKeys = Object.keys(DEFAULTS).filter(function (k) { return k !== 'master'; });
+    var siteMasterKeys = TABS.map(function (t) { return t.masterKey; });
+    var featureKeys = Object.keys(DEFAULTS).filter(function (k) {
+      return k !== 'master' && siteMasterKeys.indexOf(k) === -1;
+    });
 
     check('version label', q('#ver').textContent === 'vtest');
     check('theme starts light', document.documentElement.getAttribute('data-theme') === 'light' && q('#theme').checked === false);
@@ -122,8 +126,15 @@
     check('first tab active', q('#tab-realoem').classList.contains('is-active') && q('#tab-realoem').getAttribute('aria-selected') === 'true');
     check('first panel visible', q('#panel-realoem').hidden === false && q('#panel-decvin').hidden === true);
     var missing = featureKeys.filter(function (key) { return !q('#panels #' + key); });
-    check('every feature switch rendered', missing.length === 0 && qa('#panels input.switch').length === featureKeys.length);
+    check('every feature switch rendered', missing.length === 0 && qa('#panels input.switch').length === featureKeys.length + TABS.length);
     check('master checked', q('#master').checked === true);
+    check('per-site master switches rendered', TABS.every(function (tab) {
+      var input = q('#panels #' + tab.masterKey);
+      return !!input && input.closest('.tab-panel').id === 'panel-' + tab.id && input.checked;
+    }));
+    check('site master rows inside panels', TABS.every(function (tab) {
+      return !!q('#panel-' + tab.id + ' .site-master') && !!q('#panel-' + tab.id + ' .site-features');
+    }));
     check('all switches enabled', qa('#panels input.switch').every(function (i) { return !i.disabled && i.checked; }));
     check('decvin rows inside decvin panel', !!q('#panel-decvin #decvin_search') && !!q('#panel-decvin #decvin_clean') && !q('#panel-realoem #decvin_search'));
     check('report action inside realoem panel', !!q('#panel-realoem #report') && q('#panel-realoem #report').textContent.indexOf('отчёт') !== -1);
@@ -163,6 +174,32 @@
     check('decvin toggle persisted', window.__settings.decvin_search === false);
     check('decvin hint', q('#hint').textContent === 'Изменение применится на вкладке dec.vin');
 
+    q('#decvin_master').click();
+    await sleep(30);
+    check('decvin site master persisted', window.__settings.decvin_master === false);
+    check('decvin site master off hint', q('#hint').textContent === 'Функции на dec.vin выключены');
+    check('decvin site master dims only its features', q('#panel-decvin .site-features').classList.contains('is-off') && !q('#panel-realoem .site-features').classList.contains('is-off'));
+    check('decvin site master disables its features', q('#decvin_search').disabled && q('#decvin_clean').disabled);
+    check('decvin site master leaves realoem enabled', !q('#xref').disabled && !q('#clean').disabled && !q('#realoem_master').disabled);
+    q('#decvin_master').click();
+    await sleep(30);
+    check('decvin site master back on', window.__settings.decvin_master === true && q('#decvin_master').checked === true);
+    check('decvin site master on hint', q('#hint').textContent === 'Изменение применится на вкладке dec.vin');
+    check('decvin features enabled again', !q('#decvin_search').disabled && !q('#decvin_clean').disabled && !q('#panel-decvin .site-features').classList.contains('is-off'));
+
+    q('#realoem_master').click();
+    await sleep(30);
+    check('realoem site master persisted', window.__settings.realoem_master === false);
+    check('realoem site master off hint', q('#hint').textContent === 'Функции на realoem.com выключены');
+    check('realoem site master dims only its features', q('#panel-realoem .site-features').classList.contains('is-off') && !q('#panel-decvin .site-features').classList.contains('is-off'));
+    check('realoem site master disables its features', q('#xref').disabled && q('#clean').disabled && q('#delink').disabled && q('#copy').disabled && q('#highlight').disabled);
+    check('realoem site master leaves decvin enabled', !q('#decvin_search').disabled && !q('#decvin_clean').disabled && !q('#decvin_master').disabled);
+    q('#realoem_master').click();
+    await sleep(30);
+    check('realoem site master back on', window.__settings.realoem_master === true && q('#realoem_master').checked === true);
+    check('realoem site master on hint', q('#hint').textContent === 'Страница каталога перезагрузится');
+    check('realoem features enabled again', !q('#xref').disabled && !q('#clean').disabled && !q('#delink').disabled && !q('#panel-realoem .site-features').classList.contains('is-off'));
+
     q('#xref').click();
     await sleep(30);
     check('xref toggle persisted', window.__settings.xref === false);
@@ -193,6 +230,7 @@
     await sleep(80);
     check('external master on re-rendered', q('#master').checked === true && !q('#panels').classList.contains('is-off'));
     check('feature switches enabled again', qa('#panels input.switch').every(function (i) { return !i.disabled; }));
+    check('site master dimming cleared after global on', !q('#panel-realoem .site-features').classList.contains('is-off') && !q('#panel-decvin .site-features').classList.contains('is-off'));
     check('theme toggle stays enabled with master off', q('#theme').disabled === false);
 
     window.__settings.theme = 'dark';

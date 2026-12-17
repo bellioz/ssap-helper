@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>SSAP Helper — realoem site master test</title>
+<script>
+  window.__settings = {
+    master: true, realoem_master: true, clean: true, xref: false, delink: false,
+    copy: false, highlight: false, decvin_master: true, decvin_search: true,
+    decvin_clean: true
+  };
+  window.chrome = {
+    runtime: {
+      getManifest: function () { return { version: 'test' }; },
+      onMessage: { addListener: function (fn) { window.__roeMessage = fn; } }
+    },
+    storage: {
+      sync: {
+        get: function (defaults, cb) {
+          var out = {};
+          for (var k in defaults) out[k] = defaults[k];
+          for (var k2 in window.__settings) out[k2] = window.__settings[k2];
+          setTimeout(function () { cb(out); }, 0);
+        }
+      },
+      onChanged: { addListener: function (fn) { window.__onChanged = fn; } }
+    }
+  };
+</script>
+<script src="../settings.js"></script>
+<script src="../styles.js"></script>
+<script src="../ad-sizes.js"></script>
+<script src="../gate.js"></script>
+</head>
+<body>
+  <div id="slot" class="adthrive-ad">ad slot</div>
+  <pre id="out">выполняется…</pre>
+  <script>
+    (function () {
+      'use strict';
+
+      function sleep(ms) { return new Promise(function (resolve) { setTimeout(resolve, ms); }); }
+      function applySettings(patch) {
+        for (var k in patch) window.__settings[k] = patch[k];
+        window.__onChanged([{ name: 'settings' }], 'sync');
+      }
+
+      async function run() {
+        var results = [];
+        function check(name, cond) { results.push((cond ? 'PASS ' : 'FAIL ') + name); }
+        await sleep(250);
+
+        var root = document.documentElement;
+        check('initial css on', root.getAttribute('data-roe-css') === 'on');
+        check('initial styles injected', !!document.getElementById('roe-style-filters') && !!document.getElementById('roe-style-site'));
+        check('initial catalog off', root.getAttribute('data-roe-catalog') === 'off');
+        check('initial xref off', root.getAttribute('data-roe-xref') === 'off');
+
+        applySettings({ realoem_master: false });
+        await sleep(250);
+        check('site master off -> css off', root.getAttribute('data-roe-css') === 'off');
+        check('site master off -> styles removed', !document.getElementById('roe-style-filters') && !document.getElementById('roe-style-site'));
+        check('site master off -> catalog off', root.getAttribute('data-roe-catalog') === 'off');
+
+        applySettings({ realoem_master: true });
+        await sleep(250);
+        check('site master on -> css on', root.getAttribute('data-roe-css') === 'on');
+        check('site master on -> styles injected', !!document.getElementById('roe-style-filters') && !!document.getElementById('roe-style-site'));
+
+        var failed = results.filter(function (r) { return r.indexOf('FAIL') === 0; }).length;
+        var pre = document.getElementById('out');
+        pre.textContent = results.join('\n') + '\nRESULT ' + (failed ? 'FAIL (' + failed + ')' : 'PASS');
+      }
+
+      run();
+    })();
+  </script>
+</body>
+</html>

@@ -25,6 +25,13 @@
   var CATALOG = SETTINGS.catalog;
   var CSS_KEY = SETTINGS.cssKey;
   var STYLES = self.__RO_STYLES || { filters: '', site: '' };
+  var SITE_KEY = '';
+  for (var t = 0; t < (SETTINGS.tabs || []).length; t++) {
+    if (SETTINGS.tabs[t].id === 'realoem') {
+      SITE_KEY = SETTINGS.tabs[t].masterKey || '';
+      break;
+    }
+  }
   var lastCatalog = null;
 
   function ensureStyle(id, css) {
@@ -49,7 +56,7 @@
       return;
     }
 
-    var master = !!settings.master;
+    var master = !!settings.master && (!SITE_KEY || !!settings[SITE_KEY]);
     var cleanOn = master && !!settings[CSS_KEY];
 
     root.setAttribute('data-roe-css', cleanOn ? 'on' : 'off');
