@@ -7,7 +7,7 @@
   window.__settings = {
     master: true, realoem_master: true, clean: true, xref: true, delink: true,
     copy: true, highlight: true, decvin_master: true, decvin_search: true,
-    decvin_clean: true
+    decvin_clean: true, bimmerwork_master: true, bimmerwork_clean: true
   };
   window.__activeUrl = 'https://www.realoem.com/bmw/enUS/showparts?id=test';
   window.__created = [];
@@ -74,6 +74,13 @@
     check('dec.vin tab opens decvin options tab',
       lastCreated() === 'chrome-extension://testid/options.html?tab=decvin' &&
       window.__created.length === 2);
+
+    window.__activeUrl = 'https://bimmer.work/vin/ffbc9f780aab187782b89e82daf606e5c/';
+    document.getElementById('settings').click();
+    await sleep(30);
+    check('bimmer.work tab opens bimmerwork options tab',
+      lastCreated() === 'chrome-extension://testid/options.html?tab=bimmerwork' &&
+      window.__created.length === 3);
 
     var createdBeforeOther = window.__created.length;
     window.__activeUrl = 'https://example.com/';

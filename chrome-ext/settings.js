@@ -10,7 +10,9 @@ self.__ROE_SETTINGS = {
     "highlight": true,
     "decvin_master": true,
     "decvin_search": true,
-    "decvin_clean": true
+    "decvin_clean": true,
+    "bimmerwork_master": true,
+    "bimmerwork_clean": true
   },
   "catalog": ["xref", "delink", "copy", "highlight"],
   "cssKey": "clean",
@@ -138,6 +140,25 @@ self.__ROE_SETTINGS = {
           }
         ]
       }
+    },
+    {
+      "id": "bimmerwork",
+      "title": "bimmer.work",
+      "masterKey": "bimmerwork_master",
+      "masterChangeHint": "Изменение применится на вкладке bimmer.work",
+      "changeHint": "Изменение применится на вкладке bimmer.work",
+      "sections": [
+        {
+          "title": "",
+          "rows": [
+            {
+              "key": "bimmerwork_clean",
+              "title": "Скрыть блок дополнительных отчётов",
+              "hint": "Great news: There may be additional records for your vehicle!"
+            }
+          ]
+        }
+      ]
     }
   ]
 };

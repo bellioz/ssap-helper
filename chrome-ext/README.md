@@ -1,9 +1,10 @@
 # SSAP Helper — расширение для Chrome
 
-Расширение Manifest V3 для realoem.com и dec.vin: улучшения каталога, блокировка
-рекламы, минималистичный режим и поиск по опциям на dec.vin (в том числе на
-dec.vin, открытом через web-proxy (croxy.org, CroxyProxy, Reflect4-хосты,
-ProxFree и другие).
+Расширение Manifest V3 для realoem.com, dec.vin и bimmer.work: улучшения
+каталога, блокировка рекламы, минималистичный режим, поиск по опциям на dec.vin
+(в том числе на dec.vin, открытом через web-proxy (croxy.org, CroxyProxy,
+Reflect4-хосты, ProxFree и другие) и скрытие блока дополнительных отчётов на
+bimmer.work.
 
 ```
 chrome-ext/
@@ -14,6 +15,7 @@ chrome-ext/
   gate.js                настройки -> CSS + атрибуты data-roe-*
   ad-sizes.js            общий список рекламных размеров для gate.js и ads.js
   decvin.js              поиск по опциям на dec.vin (изолированный мир)
+  bimmerwork.js          скрытие блока дополнительных отчётов на bimmer.work
   background.js          service worker: регистрация скрипта для web-proxy
   settings.json          схема настроек и список функций каталога (источник)
   settings.js            сгенерированная копия для gate.js, popup.js и options.js
@@ -112,8 +114,8 @@ powershell -ExecutionPolicy Bypass -File pack.ps1 -Crx   # zip + crx
 Клик по иконке открывает `popup.html` — там только мастер-переключатель
 «Включено» (все функции расширения) и кнопка «Настройки». Кнопка смотрит
 активную вкладку через `chrome.tabs.query` (разрешение `activeTab`) и открывает
-`options.html?tab=realoem` или `?tab=decvin`; на остальных страницах —
-`options.html` через `chrome.runtime.openOptionsPage()`. Остальные настройки
+`options.html?tab=realoem`, `?tab=decvin` или `?tab=bimmerwork`; на остальных
+страницах — `options.html` через `chrome.runtime.openOptionsPage()`. Остальные настройки
 вынесены на отдельную страницу `options.html` (она же доступна как
 «Параметры расширения» в `chrome://extensions/` или ПКМ по иконке →
 «Параметры») и сгруппированы по вкладкам площадок:
@@ -124,7 +126,10 @@ powershell -ExecutionPolicy Bypass -File pack.ps1 -Crx   # zip + crx
   рекламе»;
 - **dec.vin** — «Поиск по опциям», «Скрыть промо-блоки» (BMW / MINI service
   history и EpicVIN), кнопка «Включить работу через web-proxy» и спойлер
-  «Веб-прокси, с которыми работает расширение» со ссылками.
+  «Веб-прокси, с которыми работает расширение» со ссылками;
+- **bimmer.work** — «Скрыть блок дополнительных отчётов»: убирает
+  `#epic_report` и его строку таблицы с «Great news: There may be additional
+  records for your vehicle!» на странице декодера.
 
 Мастер-переключатель «Включено» общий и остаётся над вкладками. В начале
 каждой вкладки есть собственный мастер-переключатель **«Включено на <сайт>»**

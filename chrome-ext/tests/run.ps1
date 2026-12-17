@@ -139,6 +139,12 @@ $pre = Get-Pre $dom 'out'
 Check 'decvin: RESULT PASS' ($pre -match 'RESULT PASS')
 if ($pre -and $pre -notmatch 'RESULT PASS') { Write-Host $pre }
 
+# --- bimmer.work cleanup -------------------------------------------------------
+$dom = Invoke-Dom ('file:///' + ((Join-Path $testsRoot 'bimmerwork.test.html') -replace '\\', '/')) 'bimmerwork' 5000
+$pre = Get-Pre $dom 'out'
+Check 'bimmerwork: RESULT PASS' ($pre -match 'RESULT PASS')
+if ($pre -and $pre -notmatch 'RESULT PASS') { Write-Host $pre }
+
 # --- options page tabs --------------------------------------------------------
 $dom = Invoke-Dom ('file:///' + ((Join-Path $testsRoot 'options.test.html') -replace '\\', '/')) 'options' 6000
 $pre = Get-Pre $dom 'out'
@@ -196,6 +202,17 @@ if ($settings) {
     ($decvinMatches -match 'dec\.vin') -and
     ($decvinJs.IndexOf('settings.js') -ge 0) -and
     ($decvinJs.IndexOf('settings.js') -lt $decvinJs.IndexOf('decvin.js'))
+  )
+
+  $bimmerEntry = @($manifest.content_scripts | Where-Object { @($_.js) -contains 'bimmerwork.js' })[0]
+  $bimmerMatches = if ($bimmerEntry) { @($bimmerEntry.matches) -join ' ' } else { '' }
+  $bimmerJs = if ($bimmerEntry) { @($bimmerEntry.js) } else { @() }
+  Check 'settings: manifest injects settings.js + bimmerwork.js on bimmer.work' (
+    ($null -ne $bimmerEntry) -and
+    ($bimmerMatches -match 'bimmer\.work') -and
+    ($bimmerJs.IndexOf('settings.js') -ge 0) -and
+    ($bimmerJs.IndexOf('settings.js') -lt $bimmerJs.IndexOf('bimmerwork.js')) -and
+    (Test-Path (Join-Path $root 'bimmerwork.js'))
   )
 
   Check 'settings: settings.js exists' (Test-Path $settingsJsPath)
@@ -288,14 +305,19 @@ if ($settings) {
   $rowMasterCollisions = @($tabKeys | Where-Object { $tabMasterKeys -contains $_ })
   Check 'settings: every feature key is placed in a tab' ($missingTabKeys.Count -eq 0) ($missingTabKeys -join ', ')
   Check 'settings: no feature key is duplicated across tabs' ($dupTabKeys.Count -eq 0) ($dupTabKeys -join ', ')
-  Check 'settings: realoem and dec.vin tabs declared' (($tabIds -contains 'realoem') -and ($tabIds -contains 'decvin'))
+  Check 'settings: realoem, dec.vin and bimmer.work tabs declared' (
+    ($tabIds -contains 'realoem') -and
+    ($tabIds -contains 'decvin') -and
+    ($tabIds -contains 'bimmerwork')
+  )
   Check 'settings: every tab has a site master key' ($tabsWithoutMaster.Count -eq 0) ($tabsWithoutMaster -join ', ')
   Check 'settings: site master keys have defaults' ($unknownMasterKeys.Count -eq 0) ($unknownMasterKeys -join ', ')
   Check 'settings: site master keys are unique' ($dupMasterKeys.Count -eq 0) ($dupMasterKeys -join ', ')
   Check 'settings: site master keys are not feature rows' ($rowMasterCollisions.Count -eq 0) ($rowMasterCollisions -join ', ')
-  Check 'settings: realoem and decvin site master keys' (
+  Check 'settings: realoem, decvin and bimmerwork site master keys' (
     ($tabMasterByTab['realoem'] -eq 'realoem_master') -and
-    ($tabMasterByTab['decvin'] -eq 'decvin_master')
+    ($tabMasterByTab['decvin'] -eq 'decvin_master') -and
+    ($tabMasterByTab['bimmerwork'] -eq 'bimmerwork_master')
   )
   Check 'settings: report action lives in realoem tab' ($tabActions -contains 'report')
   Check 'settings: croxy action lives in decvin tab' ($tabActions -contains 'croxy')
@@ -371,6 +393,7 @@ if ($settings) {
     ($popupJs -match 'siteTabFromUrl') -and
     ($popupJs -match 'realoem') -and
     ($popupJs -match 'decvin') -and
+    ($popupJs -match 'bimmerwork') -and
     ($popupJs -match '\?tab=')
   )
   Check 'settings: activeTab permission declared for popup routing' (

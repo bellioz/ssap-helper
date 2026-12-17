@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>SSAP Helper — bimmer.work cleanup test</title>
+<style>
+  body { font: 13px Arial, sans-serif; margin: 16px; }
+  table { border-collapse: collapse; }
+  th, td { border: 1px solid #ddd; padding: 4px 8px; }
+  #out { white-space: pre-wrap; background: #f6f6f6; padding: 8px; }
+</style>
+<script>
+  window.__settings = {
+    master: true, realoem_master: true, clean: true, xref: true, delink: true,
+    copy: true, highlight: true, decvin_master: true, decvin_search: true,
+    decvin_clean: true, bimmerwork_master: true, bimmerwork_clean: true
+  };
+  window.chrome = {
+    storage: {
+      sync: {
+        get: function (defaults, cb) {
+          var out = {};
+          for (var k in defaults) out[k] = defaults[k];
+          for (var k2 in window.__settings) out[k2] = window.__settings[k2];
+          setTimeout(function () { cb(out); }, 0);
+        }
+      },
+      onChanged: { addListener: function (fn) { window.__onChanged = fn; } }
+    }
+  };
+</script>
+<script src="../settings.js"></script>
+<script src="../bimmerwork.js"></script>
+</head>
+<body>
+<table id="vehicle">
+  <tbody>
+    <tr><th>VIN</th><td>WBA3A5C51DF453297</td></tr>
+    <tr id="promo-row">
+      <td colspan="2">
+        <div id="epic_report">
+          <div class="epic-header"><h2><span>Great news:</span> There may be additional records for your vehicle!</h2></div>
+        </div>
+      </td>
+    </tr>
+    <tr id="market-row"><th>Market</th><td>USA (left Steering)</td></tr>
+  </tbody>
+</table>
+<pre id="out">выполняется…</pre>
+<script>
+(function () {
+  'use strict';
+
+  function sleep(ms) { return new Promise(function (resolve) { setTimeout(resolve, ms); }); }
+  function applySettings(patch) {
+    for (var k in patch) window.__settings[k] = patch[k];
+    window.__onChanged([{ name: 'settings' }], 'sync');
+  }
+  function hidden(el) {
+    if (!el) return false;
+    return getComputedStyle(el).display === 'none' || el.getBoundingClientRect().height === 0;
+  }
+
+  async function run() {
+    await sleep(120);
+    var results = [];
+    function check(name, cond) { results.push((cond ? 'PASS ' : 'FAIL ') + name); }
+
+    var style = document.getElementById('roe-bw-clean');
+    var report = document.getElementById('epic_report');
+    var promoRow = document.getElementById('promo-row');
+    var marketRow = document.getElementById('market-row');
+
+    check('style injected initially', !!style);
+    check('epic report hidden initially', hidden(report));
+    check('promo table row hidden initially', hidden(promoRow));
+    check('market row stays visible', !hidden(marketRow));
+
+    applySettings({ bimmerwork_clean: false });
+    await sleep(40);
+    check('clean off -> style removed', !document.getElementById('roe-bw-clean'));
+    check('clean off -> epic report visible', !hidden(report));
+    check('clean off -> promo row visible', !hidden(promoRow));
+
+    applySettings({ bimmerwork_clean: true });
+    await sleep(40);
+    check('clean on -> report hidden again', hidden(report) && hidden(promoRow));
+    check('clean on -> market row still visible', !hidden(marketRow));
+
+    applySettings({ bimmerwork_master: false });
+    await sleep(40);
+    check('site master off -> style removed', !document.getElementById('roe-bw-clean'));
+    check('site master off -> report visible', !hidden(report));
+
+    applySettings({ bimmerwork_master: true });
+    await sleep(40);
+    check('site master on -> report hidden', hidden(report) && !!document.getElementById('roe-bw-clean'));
+
+    applySettings({ master: false });
+    await sleep(40);
+    check('global master off -> style removed', !document.getElementById('roe-bw-clean'));
+    check('global master off -> report visible', !hidden(report));
+
+    applySettings({ master: true });
+    await sleep(40);
+    check('global master on -> report hidden', hidden(report) && !!document.getElementById('roe-bw-clean'));
+
+    var failed = results.filter(function (r) { return r.indexOf('FAIL') === 0; }).length;
+    document.getElementById('out').textContent = results.join('\n') + '\nRESULT ' + (failed ? 'FAIL (' + failed + ')' : 'PASS');
+  }
+
+  run();
+})();
+</script>
+</body>
+</html>

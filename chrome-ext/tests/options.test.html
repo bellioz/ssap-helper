@@ -12,7 +12,7 @@
   window.__settings = {
     master: true, realoem_master: true, clean: true, xref: true, delink: true,
     copy: true, highlight: true, decvin_master: true, decvin_search: true,
-    decvin_clean: true
+    decvin_clean: true, bimmerwork_master: true, bimmerwork_clean: true
   };
   window.__copied = '';
   window.__changes = [];
@@ -120,11 +120,11 @@
     q('#theme').click();
     await sleep(30);
     check('theme toggles light', document.documentElement.getAttribute('data-theme') === 'light' && q('#theme').checked === false && window.__settings.theme === 'light');
-    check('tab buttons built', qa('#tabs .tab').length === TABS.length && TABS.length === 2);
-    check('tab titles', qa('#tabs .tab').map(function (b) { return b.textContent; }).join('|') === 'realoem.com|dec.vin');
+    check('tab buttons built', qa('#tabs .tab').length === TABS.length && TABS.length === 3);
+    check('tab titles', qa('#tabs .tab').map(function (b) { return b.textContent; }).join('|') === 'realoem.com|dec.vin|bimmer.work');
     check('panels built', qa('#panels .tab-panel').length === TABS.length);
     check('first tab active', q('#tab-realoem').classList.contains('is-active') && q('#tab-realoem').getAttribute('aria-selected') === 'true');
-    check('first panel visible', q('#panel-realoem').hidden === false && q('#panel-decvin').hidden === true);
+    check('first panel visible', q('#panel-realoem').hidden === false && q('#panel-decvin').hidden === true && q('#panel-bimmerwork').hidden === true);
     var missing = featureKeys.filter(function (key) { return !q('#panels #' + key); });
     check('every feature switch rendered', missing.length === 0 && qa('#panels input.switch').length === featureKeys.length + TABS.length);
     check('master checked', q('#master').checked === true);
@@ -137,6 +137,8 @@
     }));
     check('all switches enabled', qa('#panels input.switch').every(function (i) { return !i.disabled && i.checked; }));
     check('decvin rows inside decvin panel', !!q('#panel-decvin #decvin_search') && !!q('#panel-decvin #decvin_clean') && !q('#panel-realoem #decvin_search'));
+    check('bimmerwork row inside bimmerwork panel', !!q('#panel-bimmerwork #bimmerwork_clean') && !q('#panel-realoem #bimmerwork_clean') && !q('#panel-decvin #bimmerwork_clean'));
+    check('bimmerwork hint rendered', !!q('#panel-bimmerwork #bimmerwork_clean') && q('#panel-bimmerwork #bimmerwork_clean').closest('.row').textContent.indexOf('Great news') !== -1);
     check('report action inside realoem panel', !!q('#panel-realoem #report') && q('#panel-realoem #report').textContent.indexOf('отчёт') !== -1);
     check('no report in decvin panel', !q('#panel-decvin #report'));
     check('croxy action inside decvin panel', !!q('#panel-decvin [data-action="croxy"]') && !q('#panel-realoem [data-action="croxy"]'));
@@ -147,6 +149,11 @@
     check('second tab selected', q('#tab-decvin').classList.contains('is-active') && q('#tab-decvin').getAttribute('aria-selected') === 'true');
     check('first tab unselected', !q('#tab-realoem').classList.contains('is-active') && q('#tab-realoem').getAttribute('aria-selected') === 'false');
     check('panels swapped', q('#panel-decvin').hidden === false && q('#panel-realoem').hidden === true);
+
+    q('#tab-bimmerwork').click();
+    check('third tab selected', q('#tab-bimmerwork').classList.contains('is-active') && q('#tab-bimmerwork').getAttribute('aria-selected') === 'true');
+    check('third panel visible only', q('#panel-bimmerwork').hidden === false && q('#panel-realoem').hidden === true && q('#panel-decvin').hidden === true);
+    q('#tab-decvin').click();
 
     q('#tab-decvin').dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowLeft', bubbles: true }));
     check('arrow left returns to realoem tab', q('#tab-realoem').classList.contains('is-active') && q('#panel-realoem').hidden === false);
