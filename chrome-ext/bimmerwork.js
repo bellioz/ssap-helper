@@ -63,8 +63,22 @@
   var ENGLISH_CSS = '.roe-bw-de{display:none!important;}';
   var LAYOUT_CSS = '.roe-bw-option > b{margin-right:0.75em;}' +
     '.roe-bw-option > br{display:none!important;}';
-  var SEARCH_CSS = SEARCH.panelCss + '\n' +
-    'tr.' + BEST_CLASS + ' td{background-color:rgba(63,169,245,.14)!important;}';
+  // Панель поиска в светлой теме Bootstrap/bimmer.work: системный шрифт,
+  // белое поле с рамкой #ced4da, синий фокус #47ABFF и серые подписи.
+  var BIMMERWORK_SEARCH_CSS = [
+    '.roe-dv-panel{margin:0 0 1rem;padding:.75rem 1rem;border:1px solid #dee2e6;border-radius:.5rem;background:#f8f9fa;color:#212529;font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;}',
+    '.roe-dv-label{font-family:inherit;font-size:.75rem;font-weight:700;letter-spacing:.04em;color:#6c757d;}',
+    '.roe-dv-field{background:#fff;border:1px solid #ced4da;border-radius:.375rem;transition:border-color .15s ease-in-out,box-shadow .15s ease-in-out;}',
+    '.roe-dv-field:focus-within{border-color:#47ABFF;background:#fff;box-shadow:0 0 0 .2rem rgba(71,171,255,.2);}',
+    '.roe-dv-input{font-family:inherit;font-size:1rem;color:#212529;letter-spacing:0;}',
+    '.roe-dv-input::placeholder{color:#6c757d;letter-spacing:0;}',
+    '.roe-dv-clear{border-left:1px solid #ced4da;color:#6c757d;font-family:inherit;font-size:1.25rem;}',
+    '.roe-dv-clear:hover{color:#212529;background:#e9ecef;}',
+    '.roe-dv-count{font-family:inherit;font-size:.875rem;letter-spacing:0;color:#6c757d;}',
+    '.roe-dv-empty{font-size:.875rem;color:#dc3545;}'
+  ].join('\n');
+  var SEARCH_CSS = SEARCH.panelCss + '\n' + BIMMERWORK_SEARCH_CSS + '\n' +
+    'tr.' + BEST_CLASS + ' td{background-color:rgba(71,171,255,.12)!important;}';
   var OPTION_CODE = /^[0-9A-Z]{2,6}$/;
 
   function toggleStyle(id, css, on) {

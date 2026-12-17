@@ -152,6 +152,13 @@
     check('search count initial 3 of 3', panelCount() === 'Показано: 3 из 3');
     check('search empty hidden initially', !!panelEmpty() && panelEmpty().hidden === true);
     check('search clear hidden initially', !!panelClear() && panelClear().hidden === true);
+    var searchPanelEl = document.querySelector('.roe-dv-panel');
+    var searchFieldEl = searchPanelEl && searchPanelEl.querySelector('.roe-dv-field');
+    check('search panel uses bimmer.work light style',
+      !!searchPanelEl && !!searchFieldEl &&
+      getComputedStyle(searchPanelEl).backgroundColor === 'rgb(248, 249, 250)' &&
+      getComputedStyle(searchFieldEl).backgroundColor === 'rgb(255, 255, 255)' &&
+      getComputedStyle(panelInput()).color === 'rgb(33, 37, 41)');
     check('all option rows visible initially',
       !rowFiltered('option-5ds-row') && !rowFiltered('option-photo-row') && !rowFiltered('option-645-row'));
 

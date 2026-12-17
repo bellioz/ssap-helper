@@ -128,8 +128,10 @@ powershell -ExecutionPolicy Bypass -File pack.ps1 -Crx   # zip + crx
 - **dec.vin** — «Поиск по опциям», «Блокировка рекламы» (BMW / MINI
   service history и EpicVIN), кнопка «Включить работу через web-proxy» и спойлер
   «Веб-прокси, с которыми работает расширение» со ссылками;
-- **bimmer.work** — «Поиск по опциям» (панель над таблицей опций, общая с
-  dec.vin логика из `option-search.js`), «Блокировка рекламы» и «Компактное
+- **bimmer.work** — «Поиск по опциям» (панель над таблицей опций в светлом
+  стиле Bootstrap/bimmer.work: `#f8f9fa`, поле `#fff` с рамкой `#ced4da`,
+  фокус `#47ABFF`; общая с dec.vin логика из `option-search.js`,
+  переопределение темы в `bimmerwork.js`), «Блокировка рекламы» и «Компактное
   отображение опций». «Блокировка рекламы» убирает
   `#epic_report` и его строку таблицы с «Great news: There may be additional
   records for your vehicle!», строку «Donate to bimmer.work, to keep this
