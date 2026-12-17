@@ -202,23 +202,50 @@
       'US Models — E92 335is 2 | Other Markets 2');
     eq('partxref: строки USA', document.querySelectorAll('#market .rgw tr.rgw-us').length, 2);
 
+    var barButtons = document.querySelectorAll('#market .rgw-bar button');
+    eq('partxref: кнопки управления — button', barButtons.length, 2);
+    ok('partxref: заголовки — кнопки с aria-expanded',
+      groupsEls.length === 2 &&
+      groupsEls[0].tagName === 'BUTTON' && groupsEls[0].getAttribute('aria-expanded') === 'true' &&
+      groupsEls[1].tagName === 'BUTTON' && groupsEls[1].getAttribute('aria-expanded') === 'false');
+    var otherGh = groupsEls[1];
+    var otherGc = otherGh ? otherGh.nextElementSibling : null;
+    if (otherGh) otherGh.click();
+    eq('partxref: раскрытие обновляет aria-expanded', otherGh.getAttribute('aria-expanded'), 'true');
+    eq('partxref: группа раскрывается', otherGc ? otherGc.style.display : '', '');
+    if (otherGh) otherGh.click();
+    eq('partxref: сворачивание возвращает aria-expanded', otherGh.getAttribute('aria-expanded'), 'false');
+    eq('partxref: группа сворачивается', otherGc ? otherGc.style.display : '', 'none');
+
+    var sortTh = document.querySelector('#market .rgw table th[data-sort="trim"]');
+    ok('partxref: сортировка доступна с клавиатуры',
+      !!sortTh && sortTh.tabIndex === 0 && sortTh.getAttribute('aria-sort') === 'none');
+    if (sortTh) sortTh.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+    eq('partxref: Enter сортирует по возрастанию', sortTh ? sortTh.getAttribute('aria-sort') : '', 'ascending');
+    if (sortTh) sortTh.dispatchEvent(new KeyboardEvent('keydown', { key: ' ', bubbles: true }));
+    eq('partxref: Space сортирует по убыванию', sortTh ? sortTh.getAttribute('aria-sort') : '', 'descending');
+
     var copyBtn = Array.prototype.find.call(
-      document.querySelectorAll('#market .rgw-bar a'),
-      function (a) { return a.textContent === 'copy table'; }
+      document.querySelectorAll('#market .rgw-bar button'),
+      function (b) { return b.textContent === 'copy table'; }
     );
     if (copyBtn) copyBtn.click();
     var tsv = copied[copied.length - 1] || '';
     ok('partxref: copy table отдаёт TSV', tsv.indexOf('\t') > -1 && tsv.indexOf('USA') > -1, tsv.slice(0, 60));
+    var copyStatus = copyBtn && copyBtn.closest('.rgw-bar') ? copyBtn.closest('.rgw-bar').querySelector('.rgw-status') : null;
+    ok('partxref: статус копирования — aria-live', !!copyStatus && copyStatus.getAttribute('aria-live') === 'polite');
 
     // show original / show grouped переключаются одним кликом даже после повторного init
-    var origBtn = document.querySelector('#market .rgw-bar a[data-og]');
+    var origBtn = document.querySelector('#market .rgw-bar button[data-og]');
     var marketDiv = document.querySelector('#market .partSearchResults');
     if (origBtn) origBtn.click();
     eq('partxref: show original показывает список', marketDiv.querySelector('ul').style.display, '');
     eq('partxref: show original прячет группировку', marketDiv.querySelector('.rgw').style.display, 'none');
+    eq('partxref: show original aria-pressed', origBtn ? origBtn.getAttribute('aria-pressed') : '', 'true');
     if (origBtn) origBtn.click();
     eq('partxref: show grouped возвращает таблицы', marketDiv.querySelector('ul').style.display, 'none');
     eq('partxref: show grouped показывает группировку', marketDiv.querySelector('.rgw').style.display, '');
+    eq('partxref: show grouped aria-pressed', origBtn ? origBtn.getAttribute('aria-pressed') : '', 'false');
 
     // --- динамическая подгрузка нового блока опций ---
     var buttonsBefore = document.querySelectorAll('.roec-btn').length;
@@ -242,6 +269,7 @@
       // copy table показывает «copied!» только после успешного копирования
       var copyLabel = copyBtn ? copyBtn.textContent : '';
       eq('copy table: фидбек после успеха', copyLabel, 'copied!');
+      eq('copy table: aria-live статус после успеха', copyStatus ? copyStatus.textContent : '', 'copied!');
 
       finish();
     }, 900);

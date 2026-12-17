@@ -105,7 +105,7 @@ function initMarketGroup() {
 
   const STYLES = `
       .rgw{margin:8px 0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;}
-      .rgw .gh{background:#1a73e8;color:#fff;padding:5px 12px;font-weight:700;font-size:15px;border-radius:4px;margin:8px 0 0 0;cursor:pointer;user-select:none;}
+      .rgw .gh{display:block;width:100%;box-sizing:border-box;border:0;text-align:left;font-family:inherit;line-height:1.35;background:#1a73e8;color:#fff;padding:5px 12px;font-weight:700;font-size:15px;border-radius:4px;margin:8px 0 0 0;cursor:pointer;user-select:none;}
       .rgw .gh:hover{opacity:0.9;}
       .rgw .gh.collapsed::before{content:"\\25B8 ";}.rgw .gh::before{content:"\\25BE ";}
       .rgw .gh .count{font-weight:400;font-size:12px;margin-left:6px;opacity:0.8;}
@@ -124,8 +124,11 @@ function initMarketGroup() {
       .rgw .c-link a{color:#1a73e8;text-decoration:none;}
       .rgw .c-link a:hover{text-decoration:underline;}
       .rgw-bar{display:flex;gap:8px;align-items:center;margin:6px 0;}
-      .rgw-bar a{display:inline-block;font-size:13px;font-weight:600;color:#1a73e8;text-decoration:none;padding:4px 10px;border:1px solid #1a73e8;border-radius:4px;cursor:pointer;}
-      .rgw-bar a:hover{background:#e8f0fe;}
+      .rgw-bar button{display:inline-block;font-family:inherit;font-size:13px;font-weight:600;color:#1a73e8;text-decoration:none;padding:4px 10px;border:1px solid #1a73e8;border-radius:4px;background:#fff;cursor:pointer;}
+      .rgw-bar button:hover{background:#e8f0fe;}
+      .rgw-bar button[aria-pressed="true"]{background:#e8f0fe;}
+      .rgw .gh:focus-visible,.rgw th:focus-visible,.rgw-bar button:focus-visible{outline:2px solid #1a73e8;outline-offset:2px;}
+      .rgw-status{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0;}
   `;
 
   /* ========== Helpers ========== */
@@ -183,15 +186,15 @@ function initMarketGroup() {
       const cls = isOther ? ' collapsed' : '';
       const disp = isOther ? ' style="display:none"' : '';
 
-      let h = `<div class="gh${cls}" data-gh="1">${label} <span class="count">${entries.length}</span></div>`;
+      let h = `<button type="button" class="gh${cls}" data-gh="1" aria-expanded="${isOther ? 'false' : 'true'}">${label} <span class="count">${entries.length}</span></button>`;
       h += `<div class="gc"${disp}><table>`;
       h += '<thead><tr>';
-      h += '<th data-sort="trim">Trim<span class="sort"></span></th>';
-      h += '<th data-sort="body">Body<span class="sort"></span></th>';
-      h += '<th data-sort="engine">Engine<span class="sort"></span></th>';
-      if (showTrans) h += '<th data-sort="trans">Trans<span class="sort"></span></th>';
-      h += '<th data-sort="market">Market<span class="sort"></span></th>';
-      h += '<th>Link</th></tr></thead><tbody>';
+      h += '<th scope="col" data-sort="trim" tabindex="0" aria-sort="none">Trim<span class="sort"></span></th>';
+      h += '<th scope="col" data-sort="body" tabindex="0" aria-sort="none">Body<span class="sort"></span></th>';
+      h += '<th scope="col" data-sort="engine" tabindex="0" aria-sort="none">Engine<span class="sort"></span></th>';
+      if (showTrans) h += '<th scope="col" data-sort="trans" tabindex="0" aria-sort="none">Trans<span class="sort"></span></th>';
+      h += '<th scope="col" data-sort="market" tabindex="0" aria-sort="none">Market<span class="sort"></span></th>';
+      h += '<th scope="col">Link</th></tr></thead><tbody>';
 
       for (const entry of entries) {
           const e = entry.p;
@@ -228,6 +231,23 @@ function initMarketGroup() {
       });
       const tbody = rows[0].parentNode;
       for (const item of items) tbody.appendChild(item.row);
+  }
+
+  function sortByHeader(th) {
+      const idx = Array.prototype.indexOf.call(th.parentNode.children, th);
+      const table = th.closest('table');
+      if (!table) return;
+      const dir = th.dataset.sortDir === 'asc' ? 'desc' : 'asc';
+      th.dataset.sortDir = dir;
+      table.querySelectorAll('th[data-sort]').forEach(h => {
+          const s = h.querySelector('.sort');
+          if (s) s.textContent = '';
+          h.setAttribute('aria-sort', 'none');
+      });
+      const indicator = th.querySelector('.sort');
+      if (indicator) indicator.textContent = dir === 'asc' ? '▲' : '▼';
+      th.setAttribute('aria-sort', dir === 'asc' ? 'ascending' : 'descending');
+      sortRows(table.querySelectorAll('tbody tr'), idx, dir);
   }
 
   function extractTableData(table) {
@@ -279,15 +299,23 @@ function initMarketGroup() {
       const bar = document.createElement('div');
       bar.className = 'rgw-bar';
 
-      const orig = document.createElement('a');
+      const orig = document.createElement('button');
+      orig.type = 'button';
       orig.textContent = 'show original';
       orig.dataset.og = '1';
+      orig.setAttribute('aria-pressed', 'false');
 
-      const copyBtn = document.createElement('a');
+      const copyBtn = document.createElement('button');
+      copyBtn.type = 'button';
       copyBtn.textContent = 'copy table';
       copyBtn.dataset.copy = '1';
 
-      bar.append(orig, copyBtn);
+      const status = document.createElement('span');
+      status.className = 'rgw-status';
+      status.setAttribute('role', 'status');
+      status.setAttribute('aria-live', 'polite');
+
+      bar.append(orig, copyBtn, status);
       div.insertBefore(bar, ul);
       div.insertBefore(wrap, ul);
       ul.style.display = 'none';
@@ -298,9 +326,10 @@ function initMarketGroup() {
   document.addEventListener('click', e => {
       const t = e.target;
       const div = document.querySelector('div.partSearchResults');
-      if (!div) return;
+      if (!div || !t.closest) return;
 
-      if (t.dataset.og === '1') {
+      const origButton = t.closest('button[data-og]');
+      if (origButton) {
           e.preventDefault();
           const rgw = div.querySelector('.rgw');
           const ul = div.querySelector('ul');
@@ -308,21 +337,30 @@ function initMarketGroup() {
           const isHidden = ul.style.display === 'none';
           ul.style.display = isHidden ? '' : 'none';
           if (rgw) rgw.style.display = isHidden ? 'none' : '';
-          t.textContent = isHidden ? 'show grouped' : 'show original';
+          origButton.textContent = isHidden ? 'show grouped' : 'show original';
+          origButton.setAttribute('aria-pressed', isHidden ? 'true' : 'false');
           return;
       }
 
-      if (t.dataset.copy === '1') {
+      const copyButton = t.closest('button[data-copy]');
+      if (copyButton) {
           const table = div.querySelector('.rgw table');
           if (!table) return;
           const text = extractTableData(table);
-          const orig = t.textContent;
-          const restore = () => setTimeout(() => { t.textContent = orig; }, 1500);
+          const origLabel = copyButton.textContent;
+          const bar = copyButton.closest('.rgw-bar');
+          const status = bar && bar.querySelector('.rgw-status');
+          const restore = () => setTimeout(() => {
+              copyButton.textContent = origLabel;
+              if (status) status.textContent = '';
+          }, 1500);
           copyToClipboard(text).then(() => {
-              t.textContent = 'copied!';
+              copyButton.textContent = 'copied!';
+              if (status) status.textContent = 'copied!';
               restore();
           }, () => {
-              t.textContent = 'copy failed';
+              copyButton.textContent = 'copy failed';
+              if (status) status.textContent = 'copy failed';
               restore();
           });
           return;
@@ -330,15 +368,7 @@ function initMarketGroup() {
 
       const th = t.closest('th[data-sort]');
       if (th) {
-          const key = th.dataset.sort;
-          const idx = Array.prototype.indexOf.call(th.parentNode.children, th);
-          const table = th.closest('table');
-          if (!table) return;
-          const dir = th.dataset.sortDir === 'asc' ? 'desc' : 'asc';
-          th.dataset.sortDir = dir;
-          table.querySelectorAll('th .sort').forEach(s => { s.textContent = ''; });
-          th.querySelector('.sort').textContent = dir === 'asc' ? '▲' : '▼';
-          sortRows(table.querySelectorAll('tbody tr'), idx, dir);
+          sortByHeader(th);
           return;
       }
 
@@ -349,6 +379,16 @@ function initMarketGroup() {
       const hidden = gc.style.display === 'none';
       gc.style.display = hidden ? '' : 'none';
       gh.classList.toggle('collapsed', !hidden);
+      gh.setAttribute('aria-expanded', hidden ? 'true' : 'false');
+  });
+
+  document.addEventListener('keydown', e => {
+      if (e.key !== 'Enter' && e.key !== ' ') return;
+      const t = e.target;
+      const th = t && t.closest ? t.closest('th[data-sort]') : null;
+      if (!th) return;
+      e.preventDefault();
+      sortByHeader(th);
   });
 
   /* ========== Init ========== */
