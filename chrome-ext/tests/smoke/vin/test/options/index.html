@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8"><title>smoke bimmer.work</title></head>
+<body>
+<table>
+  <tbody>
+    <tr><td colspan="2"><div id="epic_report">Great news: There may be additional records for your vehicle!</div></td></tr>
+    <tr id="oem-row"><td colspan="2"><a href="https://oemnavigations.com/?ref=bimmerwork"><img src="/img/oemn.png" alt="OEM NAVIGATIONS"></a></td></tr>
+    <tr id="cv-row"><td colspan="2"><a href="https://www.carvertical.deal/x">Get a detailed car report instantly!</a></td></tr>
+    <tr id="opt-row">
+      <td width="100px"><img src="/image/options/b/f30/3a53/534.jpg" alt="534"></td>
+      <td><b>534</b><br>Automatic Air Conditioning<br>Klimaautomatik</td>
+    </tr>
+    <tr id="opt-row2"><td><b>645</b><br>Radio Control Us<br>Radio-steuerung Us</td></tr>
+  </tbody>
+</table>
+<script>
+(function () {
+  var attempts = 0;
+  var retried = sessionStorage.getItem('smokeRetry') === '1';
+  function send(out) {
+    fetch('/result?name=bimmerwork&data=' + encodeURIComponent(JSON.stringify(out)));
+  }
+  function probe() {
+    var input = document.querySelector('.roe-dv-panel .roe-dv-input');
+    if (!input) {
+      if (!retried && attempts >= 15) {
+        sessionStorage.setItem('smokeRetry', '1');
+        location.reload();
+        return;
+      }
+      if (attempts++ < 60) { setTimeout(probe, 100); return; }
+    }
+    var out = {
+      panel: !!input,
+      epic: getComputedStyle(document.getElementById('epic_report')).display,
+      oem: getComputedStyle(document.getElementById('oem-row')).display,
+      cv: getComputedStyle(document.getElementById('cv-row')).display,
+      photoCell: getComputedStyle(document.querySelector('#opt-row td')).display,
+      german: getComputedStyle(document.querySelector('#opt-row .roe-bw-de') || document.body).display,
+      layout: !!document.getElementById('roe-bw-layout')
+    };
+    if (input) {
+      input.value = 'radio';
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+      var count = document.querySelector('.roe-dv-panel .roe-dv-count');
+      out.count = count ? count.textContent : '';
+      out.visible = Array.prototype.filter.call(document.querySelectorAll('td.roe-bw-option'), function (cell) {
+        var row = cell.closest('tr');
+        return row && !row.classList.contains('roe-dv-hidden');
+      }).length;
+    }
+    send(out);
+  }
+  setTimeout(probe, 100);
+})();
+</script>
+</body>
+</html>

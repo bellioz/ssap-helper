@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8"><title>smoke dec.vin</title></head>
+<body>
+<div id="mileagePromo">promo</div>
+<div id="epicvinPromo">promo</div>
+<div id="contentBottom">
+  <div class="section">
+    <div class="eq-kind">
+      <div class="eq-groups">
+        <details class="eq-group" open>
+          <summary>Comfort</summary>
+          <div class="eq-row"><div class="c icon-cell"></div><div class="c code">S522</div><div class="c">Xenon Light</div></div>
+          <div class="eq-row"><div class="c icon-cell"></div><div class="c code">S609</div><div class="c">Navigation system Professional</div></div>
+        </details>
+      </div>
+    </div>
+  </div>
+</div>
+<script>
+(function () {
+  var attempts = 0;
+  var retried = sessionStorage.getItem('smokeRetry') === '1';
+  function send(out) {
+    var port = location.port ? ':' + location.port : '';
+    var next = location.protocol + '//bimmer.work' + port + '/vin/test/options/';
+    fetch('/result?name=decvin&data=' + encodeURIComponent(JSON.stringify(out)))
+      .then(function () { location.href = next; }, function () { location.href = next; });
+  }
+  function probe() {
+    var input = document.querySelector('.roe-dv-panel .roe-dv-input');
+    if (!input) {
+      if (!retried && attempts >= 15) {
+        sessionStorage.setItem('smokeRetry', '1');
+        location.reload();
+        return;
+      }
+      if (attempts++ < 60) { setTimeout(probe, 100); return; }
+    }
+    var out = {
+      panel: !!input,
+      promo: getComputedStyle(document.getElementById('mileagePromo')).display,
+      promo2: getComputedStyle(document.getElementById('epicvinPromo')).display
+    };
+    if (input) {
+      input.value = 'xenon';
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+      var visible = 0;
+      Array.prototype.forEach.call(document.querySelectorAll('.eq-row'), function (row) {
+        if (getComputedStyle(row).display !== 'none') visible++;
+      });
+      var count = document.querySelector('.roe-dv-panel .roe-dv-count');
+      out.visible = visible;
+      out.count = count ? count.textContent : '';
+    }
+    send(out);
+  }
+  setTimeout(probe, 100);
+})();
+</script>
+</body>
+</html>

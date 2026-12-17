@@ -238,6 +238,13 @@ $pre = Get-Pre $dom 'out'
 Check 'popup: RESULT PASS' ($pre -match 'RESULT PASS')
 if ($pre -and $pre -notmatch 'RESULT PASS') { Write-Host $pre }
 
+# --- real unpacked extension smoke test ---------------------------------------
+$smokeScript = Join-Path $testsRoot 'extension-smoke.ps1'
+$smokeArgs = @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', $smokeScript)
+if ($KeepTemp) { $smokeArgs += '-KeepTemp' }
+& powershell @smokeArgs
+Check 'smoke: real extension loads in browser' ($LASTEXITCODE -eq 0)
+
 # --- settings schema ----------------------------------------------------------
 $settingsPath = Join-Path $root 'settings.json'
 $settingsJsPath = Join-Path $root 'settings.js'

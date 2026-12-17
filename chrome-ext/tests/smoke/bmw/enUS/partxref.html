@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8"><title>smoke partxref</title></head>
+<body>
+<div id="market">
+  <div class="partSearchResults">
+    <ul>
+      <li>E92 335is, Coupe, N54B30, 6MT, 09/2012, USA, (KG13) <a href="/bmw/enUS/part?q=1">63117271903</a></li>
+      <li>E92 320i, Coupe, N43B20, 6MT, 09/2012, EUR, (KG11) <a href="/bmw/enUS/part?q=3">63117271904</a></li>
+    </ul>
+  </div>
+</div>
+<script>
+(function () {
+  var attempts = 0;
+  var retried = sessionStorage.getItem('smokeRetry') === '1';
+  function send(out) {
+    var port = location.port ? ':' + location.port : '';
+    var next = location.protocol + '//dec.vin' + port + '/result.html';
+    fetch('/result?name=partxref&data=' + encodeURIComponent(JSON.stringify(out)))
+      .then(function () { location.href = next; }, function () { location.href = next; });
+  }
+  function probe() {
+    var div = document.querySelector('#market .partSearchResults');
+    var btn = document.querySelector('#market .rgw-bar button[data-og]');
+    var out = { rgw: document.querySelectorAll('#market .rgw').length, origTag: btn ? btn.tagName : '' };
+    if (!btn) {
+      if (!retried && attempts >= 15) {
+        sessionStorage.setItem('smokeRetry', '1');
+        location.reload();
+        return;
+      }
+      if (attempts++ < 60) { setTimeout(probe, 100); return; }
+    }
+    if (btn) {
+      btn.click();
+      out.firstUl = div.querySelector('ul').style.display;
+      out.firstRgw = div.querySelector('.rgw').style.display;
+      btn.click();
+      out.secondUl = div.querySelector('ul').style.display;
+      out.secondRgw = div.querySelector('.rgw').style.display;
+    }
+    send(out);
+  }
+  setTimeout(probe, 100);
+})();
+</script>
+</body>
+</html>

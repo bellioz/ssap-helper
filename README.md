@@ -269,6 +269,10 @@ powershell -ExecutionPolicy Bypass -File chrome-ext/tests/run.ps1
   переключатели, тема, web-proxy, отчёт, переход по `?tab=decvin`;
 - `tests/popup.test.html` — маршрутизация «Настройки» по активной вкладке и
   кнопка «Поколения BMW»;
+- `tests/extension-smoke.ps1` — smoke-тест настоящего unpacked-расширения в
+  Edge/Chromium: локальный сервер + подмена хостов, проверка обоих миров
+  (изолированного и MAIN), `gate`/`ads`/`content`, dec.vin и bimmer.work,
+  отсутствие ошибок расширения в консоли;
 - `tests/generations.test.html` — 105 поколений / 376 версий, поиск, год,
   серии, единицы, CSV, печать;
 - согласованность `settings.json` ↔ `manifest.json` ↔ `popup.html` ↔
