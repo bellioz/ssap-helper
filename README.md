@@ -266,7 +266,8 @@ powershell -ExecutionPolicy Bypass -File chrome-ext/tests/run.ps1
   `options.html` ↔ `content.js`, правила `declarativeNetRequest`, регистрация
   `decvin-proxy`, проверка `pageSupported()`, состав ZIP/распаковки.
 
-При ошибке скрипт возвращает ненулевой код. Те же тесты запускает GitHub
+DOM-фикстуры и catalog-кейсы запускаются параллельно в отдельных профилях
+Chrome. При ошибке скрипт возвращает ненулевой код. Те же тесты запускает GitHub
 Actions (`.github/workflows/tests.yml`) на `windows-latest` при push и pull
 request.
 

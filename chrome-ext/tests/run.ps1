@@ -48,8 +48,11 @@ function Check {
   }
 }
 
-function Invoke-Dom {
+$script:domJobs = @{}
+
+function Start-Dom {
   param([string]$Url, [string]$Name, [int]$Budget = 6000)
+  if ($script:domJobs.ContainsKey($Name)) { throw "DOM job already started: $Name" }
   $profile = Join-Path $temp "profile-$Name"
   $out = Join-Path $temp "dom-$Name.txt"
   $err = Join-Path $temp "err-$Name.txt"
@@ -57,9 +60,38 @@ function Invoke-Dom {
     '--headless=new', '--disable-gpu', '--no-first-run', '--allow-file-access-from-files',
     "--user-data-dir=$profile", "--virtual-time-budget=$Budget", '--dump-dom', $Url
   )
-  $p = Start-Process -FilePath $chrome -ArgumentList $args -NoNewWindow -Wait -PassThru -RedirectStandardOutput $out -RedirectStandardError $err
-  if ($p.ExitCode -ne 0) { throw "Chrome failed for $Name" }
-  return [System.IO.File]::ReadAllText($out, $utf8)
+  $p = Start-Process -FilePath $chrome -ArgumentList $args -NoNewWindow -PassThru -RedirectStandardOutput $out -RedirectStandardError $err
+  # Caching the handle makes Process.ExitCode available after WaitForExit().
+  $null = $p.Handle
+  $script:domJobs[$Name] = [pscustomobject]@{ Process = $p; Out = $out }
+}
+
+function Wait-Dom {
+  param([string]$Name)
+  if (-not $script:domJobs.ContainsKey($Name)) { throw "DOM job not started: $Name" }
+  $job = $script:domJobs[$Name]
+  $job.Process.WaitForExit()
+  $code = $job.Process.ExitCode
+  $script:domJobs.Remove($Name)
+  if ($code -ne 0) { throw "Chrome failed for $Name" }
+
+  # Chrome child processes can hold the redirected stdout handle slightly
+  # longer than the parent process; wait until the dump file is unlocked.
+  for ($attempt = 0; $attempt -lt 200; $attempt++) {
+    try {
+      $stream = [System.IO.File]::Open($job.Out, [System.IO.FileMode]::Open,
+        [System.IO.FileAccess]::Read, [System.IO.FileShare]::Read)
+      try {
+        $reader = New-Object System.IO.StreamReader($stream, $utf8)
+        return $reader.ReadToEnd()
+      } finally {
+        $stream.Dispose()
+      }
+    } catch [System.IO.IOException] {
+      Start-Sleep -Milliseconds 50
+    }
+  }
+  throw "Cannot read Chrome output for $Name"
 }
 
 function Get-Pre {
@@ -104,11 +136,16 @@ setTimeout(function () {
   return $file
 }
 
-function Invoke-CatalogCase {
+function Start-CatalogCase {
   param([string]$Name, [string]$Module, [string]$Attrs = '')
   $dir = Join-Path $temp "catalog\$Name\$Module"
   $file = New-CatalogHtml $dir $Attrs
-  $dom = Invoke-Dom ('file:///' + ($file -replace '\\', '/')) "cat-$Name-$Module" 4500
+  Start-Dom ('file:///' + ($file -replace '\\', '/')) "cat-$Name-$Module" 4500
+}
+
+function Wait-CatalogCase {
+  param([string]$Name, [string]$Module)
+  $dom = Wait-Dom "cat-$Name-$Module"
   $pre = Get-Pre $dom 'res'
   if (-not $pre) { throw "no catalog probe result for $Name" }
   return $pre | ConvertFrom-Json
@@ -117,6 +154,18 @@ function Invoke-CatalogCase {
 # --- build --------------------------------------------------------------------
 & (Join-Path $root 'build.ps1') | Out-Host
 
+# --- launch browser fixtures in parallel --------------------------------------
+$testsBaseUrl = 'file:///' + ($testsRoot -replace '\\', '/') + '/'
+Start-Dom ($testsBaseUrl + 'content.test.html') 'content' 3000
+Start-Dom ($testsBaseUrl + 'toggles.test.html') 'toggles' 7000
+Start-Dom ($testsBaseUrl + 'gate-site.test.html') 'gate-site' 4000
+Start-Dom ($testsBaseUrl + 'decvin.test.html') 'decvin' 8000
+Start-Dom ($testsBaseUrl + 'bimmerwork.test.html') 'bimmerwork' 5000
+Start-Dom ($testsBaseUrl + 'generations.test.html') 'generations' 6000
+Start-Dom ($testsBaseUrl + 'options.test.html') 'options' 6000
+Start-Dom ($testsBaseUrl + 'options-tab.test.html?tab=decvin') 'options-tab' 4000
+Start-Dom ($testsBaseUrl + 'popup.test.html') 'popup' 4000
+
 # --- content script tests -----------------------------------------------------
 Check 'content: source split into common/market/showparts modules' (
   (Test-Path (Join-Path $root 'src\common.js')) -and
@@ -124,53 +173,53 @@ Check 'content: source split into common/market/showparts modules' (
   (Test-Path (Join-Path $root 'src\showparts.js')) -and
   (-not (Test-Path (Join-Path $root 'src\content.js')))
 )
-$dom = Invoke-Dom ('file:///' + ((Join-Path $testsRoot 'content.test.html') -replace '\\', '/')) 'content' 3000
+$dom = Wait-Dom 'content'
 Check 'content: test page passes' ($dom -match '<title>PASS')
 
 # --- extension toggles --------------------------------------------------------
-$dom = Invoke-Dom ('file:///' + ((Join-Path $testsRoot 'toggles.test.html') -replace '\\', '/')) 'toggles' 7000
+$dom = Wait-Dom 'toggles'
 $pre = Get-Pre $dom 'out'
 Check 'toggles: RESULT PASS' ($pre -match 'RESULT PASS')
 if ($pre -and $pre -notmatch 'RESULT PASS') { Write-Host $pre }
 
 # --- realoem.com site master switch (gate) ------------------------------------
-$dom = Invoke-Dom ('file:///' + ((Join-Path $testsRoot 'gate-site.test.html') -replace '\\', '/')) 'gate-site' 4000
+$dom = Wait-Dom 'gate-site'
 $pre = Get-Pre $dom 'out'
 Check 'gate-site: RESULT PASS' ($pre -match 'RESULT PASS')
 if ($pre -and $pre -notmatch 'RESULT PASS') { Write-Host $pre }
 
 # --- dec.vin option search ----------------------------------------------------
-$dom = Invoke-Dom ('file:///' + ((Join-Path $testsRoot 'decvin.test.html') -replace '\\', '/')) 'decvin' 8000
+$dom = Wait-Dom 'decvin'
 $pre = Get-Pre $dom 'out'
 Check 'decvin: RESULT PASS' ($pre -match 'RESULT PASS')
 if ($pre -and $pre -notmatch 'RESULT PASS') { Write-Host $pre }
 
 # --- bimmer.work cleanup -------------------------------------------------------
-$dom = Invoke-Dom ('file:///' + ((Join-Path $testsRoot 'bimmerwork.test.html') -replace '\\', '/')) 'bimmerwork' 5000
+$dom = Wait-Dom 'bimmerwork'
 $pre = Get-Pre $dom 'out'
 Check 'bimmerwork: RESULT PASS' ($pre -match 'RESULT PASS')
 if ($pre -and $pre -notmatch 'RESULT PASS') { Write-Host $pre }
 
 # --- BMW generations reference -------------------------------------------------
-$dom = Invoke-Dom ('file:///' + ((Join-Path $testsRoot 'generations.test.html') -replace '\\', '/')) 'generations' 6000
+$dom = Wait-Dom 'generations'
 $pre = Get-Pre $dom 'out'
 Check 'generations: RESULT PASS' ($pre -match 'RESULT PASS')
 if ($pre -and $pre -notmatch 'RESULT PASS') { Write-Host $pre }
 
 # --- options page tabs --------------------------------------------------------
-$dom = Invoke-Dom ('file:///' + ((Join-Path $testsRoot 'options.test.html') -replace '\\', '/')) 'options' 6000
+$dom = Wait-Dom 'options'
 $pre = Get-Pre $dom 'out'
 Check 'options: RESULT PASS' ($pre -match 'RESULT PASS')
 if ($pre -and $pre -notmatch 'RESULT PASS') { Write-Host $pre }
 
 # --- options page requested tab via ?tab= -------------------------------------
-$dom = Invoke-Dom ('file:///' + ((Join-Path $testsRoot 'options-tab.test.html') -replace '\\', '/') + '?tab=decvin') 'options-tab' 4000
+$dom = Wait-Dom 'options-tab'
 $pre = Get-Pre $dom 'out'
 Check 'options-tab: RESULT PASS' ($pre -match 'RESULT PASS')
 if ($pre -and $pre -notmatch 'RESULT PASS') { Write-Host $pre }
 
 # --- popup routes options button to the active site tab -----------------------
-$dom = Invoke-Dom ('file:///' + ((Join-Path $testsRoot 'popup.test.html') -replace '\\', '/')) 'popup' 4000
+$dom = Wait-Dom 'popup'
 $pre = Get-Pre $dom 'out'
 Check 'popup: RESULT PASS' ($pre -match 'RESULT PASS')
 if ($pre -and $pre -notmatch 'RESULT PASS') { Write-Host $pre }
@@ -454,26 +503,32 @@ $allOff = 'var r=document.documentElement;' + (($catalogKeys | ForEach-Object { 
 $xrefOff = 'var r=document.documentElement;r.setAttribute("data-roe-xref","off");'
 $catalogOff = 'var r=document.documentElement;r.setAttribute("data-roe-catalog","off");'
 
-$r = Invoke-CatalogCase 'showparts-on' 'showparts'
+Start-CatalogCase 'showparts-on' 'showparts'
+Start-CatalogCase 'showparts-off' 'showparts' $allOff
+Start-CatalogCase 'showparts-disabled' 'showparts' $catalogOff
+Start-CatalogCase 'partxref-on' 'partxref'
+Start-CatalogCase 'partxref-xref-off' 'partxref' $xrefOff
+
+$r = Wait-CatalogCase 'showparts-on' 'showparts'
 Check 'catalog on/showparts: buttons' ($r.btns -gt 0)
 Check 'catalog on/showparts: codes delinked' ($r.links -eq 0)
 Check 'catalog on/showparts: states highlighted' ($r.yes -gt 0)
 Check 'catalog on/showparts: SSAP object' ($r.ssap -eq 'object')
 
-$r = Invoke-CatalogCase 'showparts-off' 'showparts' $allOff
+$r = Wait-CatalogCase 'showparts-off' 'showparts'
 Check 'catalog off/showparts: no buttons' ($r.btns -eq 0)
 Check 'catalog off/showparts: links intact' ($r.links -gt 0)
 Check 'catalog off/showparts: no highlighting' ($r.yes -eq 0)
 Check 'catalog off/showparts: SSAP object' ($r.ssap -eq 'object')
 
-$r = Invoke-CatalogCase 'showparts-disabled' 'showparts' $catalogOff
+$r = Wait-CatalogCase 'showparts-disabled' 'showparts'
 Check 'catalog disabled/showparts: no buttons' ($r.btns -eq 0)
 Check 'catalog disabled/showparts: SSAP undefined' ($r.ssap -eq 'undefined')
 
-$r = Invoke-CatalogCase 'partxref-on' 'partxref'
+$r = Wait-CatalogCase 'partxref-on' 'partxref'
 Check 'catalog on/partxref: table built' ($r.rgw -gt 0)
 
-$r = Invoke-CatalogCase 'partxref-xref-off' 'partxref' $xrefOff
+$r = Wait-CatalogCase 'partxref-xref-off' 'partxref'
 Check 'catalog off/partxref: no table' ($r.rgw -eq 0)
 
 # --- network rules (declarativeNetRequest) -----------------------------------
