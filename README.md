@@ -94,7 +94,7 @@ additional records for your vehicle!» — рекламу платного от�
 «Show mileage of this vehicle» (ссылка на EpicVIN). Расширение скрывает
 блок и эти строки таблицы (`#epic_report, tr:has(#epic_report),
 tr:has(a[href*="paypal.com/donate"]), tr:has(a[href*="epicvin.com"])`),
-переключатель «Блокировка рекламы и мусора» применяется на лету.
+переключатель «Блокировка рекламы» применяется на лету.
 На вкладке **bimmer.work** страницы настроек есть свой мастер-переключатель
 `bimmerwork_master`.
 
@@ -110,7 +110,7 @@ tr:has(a[href*="paypal.com/donate"]), tr:has(a[href*="epicvin.com"])`),
 списка dec.vin и отключается переключателем «Поиск по опциям» в настройках
 расширения (вкладка dec.vin); при печати в PDF панель скрыта.
 
-Там же есть переключатель **«Блокировка рекламы и мусора»** (включён по умолчанию):
+Там же есть переключатель **«Блокировка рекламы»** (включён по умолчанию):
 он убирает «BMW / MINI manufacturer service history» (`#mileagePromo`) и
 «EpicVIN VEHICLE HISTORY» (`#epicvinPromo`) и применяется на лету.
 
@@ -171,15 +171,15 @@ ZIP/CRX тем же ключом → `updates.xml` → GitHub Release в это�
 полностью выключить все функции на одной площадке, не трогая остальные
 и не сбрасывая их настройки:
 
-- **Блокировка рекламы и мусора** — сетевые правила, косметика и минимализм;
+- **Блокировка рекламы** — сетевые правила, косметика и минимализм;
 - **Группировка по рынку** — таблицы US / Other Markets;
 - **Коды опций без ссылок**;
 - **Копирование «For vehicles with»**;
 - **Подсветка Yes / No**;
 - **Поиск по опциям** — поле поиска на странице результата dec.vin;
-- **Блокировка рекламы и мусора** — убирает BMW / MINI service history и EpicVIN на
+- **Блокировка рекламы** — убирает BMW / MINI service history и EpicVIN на
   dec.vin;
-- **Блокировка рекламы и мусора** — убирает `#epic_report` с «Great
+- **Блокировка рекламы** — убирает `#epic_report` с «Great
   news: There may be additional records for your vehicle!», строки Donate to
   bimmer.work и Show mileage of this vehicle на bimmer.work;
 - **Включить работу через web-proxy** — поиск и скрытие промо-блоков на

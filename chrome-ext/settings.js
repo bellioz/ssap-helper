@@ -28,7 +28,7 @@ self.__ROE_SETTINGS = {
           "rows": [
             {
               "key": "clean",
-              "title": "Блокировка рекламы и мусора",
+              "title": "Блокировка рекламы",
               "hint": "AdThrive, баннеры, промо, KOED, пустая колонка"
             }
           ]
@@ -83,7 +83,7 @@ self.__ROE_SETTINGS = {
             },
             {
               "key": "decvin_clean",
-              "title": "Блокировка рекламы и мусора"
+              "title": "Блокировка рекламы"
             }
           ]
         }
@@ -152,7 +152,7 @@ self.__ROE_SETTINGS = {
           "rows": [
             {
               "key": "bimmerwork_clean",
-              "title": "Блокировка рекламы и мусора"
+              "title": "Блокировка рекламы"
             }
           ]
         }
