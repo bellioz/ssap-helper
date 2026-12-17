@@ -28,8 +28,7 @@ self.__ROE_SETTINGS = {
           "rows": [
             {
               "key": "clean",
-              "title": "Блокировка рекламы",
-              "hint": "AdThrive, баннеры, промо, KOED, пустая колонка"
+              "title": "Блокировка рекламы"
             }
           ]
         },
