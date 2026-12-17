@@ -157,6 +157,7 @@ function Wait-CatalogCase {
 # --- launch browser fixtures in parallel --------------------------------------
 $testsBaseUrl = 'file:///' + ($testsRoot -replace '\\', '/') + '/'
 Start-Dom ($testsBaseUrl + 'content.test.html') 'content' 3000
+Start-Dom ($testsBaseUrl + 'option-search.test.html') 'option-search' 3000
 Start-Dom ($testsBaseUrl + 'toggles.test.html') 'toggles' 7000
 Start-Dom ($testsBaseUrl + 'gate-site.test.html') 'gate-site' 4000
 Start-Dom ($testsBaseUrl + 'decvin.test.html') 'decvin' 8000
@@ -175,6 +176,12 @@ Check 'content: source split into common/market/showparts modules' (
 )
 $dom = Wait-Dom 'content'
 Check 'content: test page passes' ($dom -match '<title>PASS')
+
+# --- option search pure matching ----------------------------------------------
+$dom = Wait-Dom 'option-search'
+$pre = Get-Pre $dom 'out'
+Check 'option-search: RESULT PASS' ($pre -match 'RESULT PASS')
+if ($pre -and $pre -notmatch 'RESULT PASS') { Write-Host $pre }
 
 # --- extension toggles --------------------------------------------------------
 $dom = Wait-Dom 'toggles'

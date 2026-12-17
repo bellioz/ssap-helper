@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>SSAP Helper — option-search matching unit tests</title>
+<style>#out { white-space: pre-wrap; background: #f6f6f6; padding: 8px; }</style>
+</head>
+<body>
+<pre id="out">выполняется…</pre>
+<script src="../option-search.js"></script>
+<script>
+(function () {
+  'use strict';
+
+  var results = [];
+  function eq(name, actual, expected) {
+    var ok = actual === expected;
+    results.push((ok ? 'PASS ' : 'FAIL ') + name + (ok ? '' : ' — получено: ' + JSON.stringify(actual) + ', ожидалось: ' + JSON.stringify(expected)));
+  }
+  function check(name, cond) { results.push((cond ? 'PASS ' : 'FAIL ') + name); }
+
+  var S = self.__ROE_OPTION_SEARCH;
+  check('API exposed', !!S && typeof S.normalize === 'function' && typeof S.digits === 'function' && typeof S.rank === 'function' && typeof S.best === 'function' && typeof S.createSearch === 'function');
+
+  // normalize
+  eq('normalize trims and uppercases', S.normalize('  xenon light  '), 'XENON LIGHT');
+  eq('normalize collapses separators', S.normalize('Xenon-Light / 522'), 'XENON LIGHT 522');
+  eq('normalize keeps code spacing', S.normalize(' s 522 '), 'S 522');
+  eq('normalize keeps unicode letters', S.normalize('Ёлка — тест'), 'ЁЛКА ТЕСТ');
+  eq('normalize null/undefined', S.normalize(null) + '|' + S.normalize(undefined), '|');
+  eq('normalize number', S.normalize(522), '522');
+
+  // digits
+  eq('digits code with prefix and space', S.digits('S 522'), '522');
+  eq('digits code with suffix', S.digits('S522A'), '522');
+  eq('digits multiple groups', S.digits('a12b34'), '1234');
+  eq('digits none', S.digits('no digits'), '');
+  eq('digits null', S.digits(null), '');
+
+  // rank: exact/prefix code matches beat description matches
+  eq('rank exact stripped code', S.rank('S522', '522', 'XENON LIGHT', '522'), 6);
+  eq('rank exact full code', S.rank('S522', 'S522', 'XENON LIGHT', '522'), 5);
+  eq('rank equal without prefix', S.rank('522', 'S522', 'XENON LIGHT', '522'), 4);
+  eq('rank same digits and prefix', S.rank('52', 'S522', 'XENON LIGHT', '52'), 1);
+  eq('rank digits with S-space prefix', S.rank('S 522', 'S522', 'XENON LIGHT', '522'), 2);
+  eq('rank P-prefix stripped code', S.rank('P522', '522', 'X', '522'), 6);
+  eq('rank same digits spaced query', S.rank('52 2', 'S522', 'X', '522'), 2);
+  eq('rank different digits no match', S.rank('5221', 'S522', 'X', '5221'), 0);
+  eq('rank name substring', S.rank('XENON', 'S522', 'XENON LIGHT', ''), 1);
+  eq('rank code substring', S.rank('52', 'S522', 'OTHER', '52'), 1);
+  eq('rank no match', S.rank('ZZZ', 'S522', 'XENON LIGHT', ''), 0);
+  eq('rank empty query', S.rank('', 'S522', 'XENON LIGHT', ''), 0);
+
+  // best (consecutive highlight) matches
+  check('best full code', S.best('S522', 'S522', 'XENON LIGHT'));
+  check('best stripped digits', S.best('522', 'S522', 'XENON LIGHT'));
+  check('best name substring', S.best('XENON', 'S522', 'XENON LIGHT'));
+  check('best longer query matches shorter code prefix', S.best('S522', 'S52', 'X'));
+  check('best single char not highlighted', !S.best('X', 'S522', 'XENON LIGHT'));
+  check('best spaced code not highlighted', !S.best('S 522', 'S522', 'XENON LIGHT'));
+  check('best other code not highlighted', !S.best('S524', 'S522', 'XENON LIGHT'));
+  check('best empty query not highlighted', !S.best('', 'S522', 'XENON LIGHT'));
+  check('best P-prefix works', S.best('P522', '522', 'OTHER'));
+
+  var failed = results.filter(function (r) { return r.indexOf('FAIL') === 0; }).length;
+  var pre = document.getElementById('out');
+  pre.textContent = results.join('\n') + '\nRESULT ' + (failed ? 'FAIL (' + failed + ')' : 'PASS');
+})();
+</script>
+</body>
+</html>

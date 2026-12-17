@@ -249,6 +249,8 @@ powershell -ExecutionPolicy Bypass -File chrome-ext/tests/run.ps1
 
 - `tests/content.test.html` — парсинг и форматирование опций, кнопки и
   копирование, `partxref`, динамическая подгрузка, защита от повторного init;
+- `tests/option-search.test.html` — юнит-тесты чистых функций поиска опций
+  (`normalize`, `digits`, `rank`, `best`);
 - `tests/toggles.test.html` — CSS-переключатели, `ads.js`, восстановление
   скрытого, отчёт о рекламе;
 - `tests/gate-site.test.html` — мастер-переключатель `realoem.com` в `gate.js`;
