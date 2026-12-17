@@ -11,7 +11,8 @@
  * переключатель bimmerwork_images скрывает картинки опций (/image/options/…).
  * bimmerwork_english оставляет у опций только английское название: немецкая
  * строка (после второго <br>) оборачивается в span.roe-bw-de и скрывается
- * стилем. Стили вставляются/убираются по настройкам (как «Блокировка рекламы»
+ * стилем, а первый <br> заменяется пробелом, чтобы код и английское название
+ * шли в одной строке (таблица компактнее). Стили вставляются/убираются по настройкам (как «Блокировка рекламы»
  * на dec.vin), поэтому переключатели работают на открытой вкладке сразу.
  * tr:has(...) убирает и пустые строки таблицы вокруг этих элементов.
  */
@@ -88,6 +89,16 @@
       if (child.nodeType === 1 && child.tagName === 'BR') brs.push(child);
     }
     if (brs.length < 2) return;
+
+    // Код и английское название — в одной строке: первый <br> → пробел.
+    var firstBr = brs[0];
+    var afterBr = firstBr.nextSibling;
+    if (afterBr && afterBr.nodeType === 3) {
+      afterBr.nodeValue = ' ' + afterBr.nodeValue.replace(/^\s+/, '');
+    } else {
+      cell.insertBefore(document.createTextNode(' '), afterBr);
+    }
+    cell.removeChild(firstBr);
 
     var node = brs[1];
     var wrap = document.createElement('span');

@@ -117,6 +117,10 @@
     check('carvertical report row hidden initially', hidden(carverticalRow));
     check('option photo cell hidden initially', hidden(optionPhotoCell));
     check('option text stays visible', !hidden(optionTextCell));
+    var optionCodeEl = optionTextCell && optionTextCell.querySelector('b');
+    var inlineName = optionCodeEl && optionCodeEl.nextSibling;
+    var directBr = optionCodeEl && optionCodeEl.nextElementSibling && optionCodeEl.nextElementSibling.tagName === 'BR';
+    check('option code and english name share a line', !!optionCodeEl && !!inlineName && inlineName.nodeType === 3 && inlineName.nodeValue.trim() === 'Automatic Air Conditioning' && !directBr);
     check('german option name wrapped', !!germanWrap && germanWrap.textContent.indexOf('Klimaautomatik') !== -1);
     check('english option name kept', optionTextCell.textContent.indexOf('Automatic Air Conditioning') !== -1);
     check('german option name hidden initially', hidden(germanWrap));
@@ -160,6 +164,7 @@
     await sleep(40);
     check('english off -> english style removed', !document.getElementById('roe-bw-english'));
     check('english off -> german option name visible', !hidden(germanWrap));
+    check('english off -> code and english name still share a line', !!optionCodeEl && optionCodeEl.nextSibling === inlineName);
     check('english off -> clean and image styles remain', !!document.getElementById('roe-bw-clean') && !!document.getElementById('roe-bw-images') && hidden(optionPhotoCell) && hidden(report));
 
     applySettings({ bimmerwork_english: true });
