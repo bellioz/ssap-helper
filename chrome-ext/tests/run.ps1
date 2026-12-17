@@ -254,12 +254,18 @@ if ($settings) {
 
   $adsEntry = @($manifest.content_scripts | Where-Object { @($_.js) -contains 'ads.js' })[0]
   $adsOrder = if ($adsEntry) { @($adsEntry.js) } else { @() }
-  Check 'ads: manifest loads ad-sizes.js before gate.js and ads.js' (
+  $adSizesGatePath = Join-Path $root 'ad-sizes.js'
+  $adSizesMainPath = Join-Path $root 'ad-sizes-main.js'
+  Check 'ads: manifest loads distinct ad-sizes copies for isolated and MAIN worlds' (
     ($jsOrder -contains 'ad-sizes.js') -and
     ($jsOrder.IndexOf('ad-sizes.js') -lt $jsOrder.IndexOf('gate.js')) -and
-    ($adsOrder -contains 'ad-sizes.js') -and
-    ($adsOrder.IndexOf('ad-sizes.js') -lt $adsOrder.IndexOf('ads.js')) -and
-    (Test-Path (Join-Path $root 'ad-sizes.js'))
+    ($adsOrder -contains 'ad-sizes-main.js') -and
+    ($adsOrder.IndexOf('ad-sizes-main.js') -lt $adsOrder.IndexOf('ads.js')) -and
+    ($adsOrder -notcontains 'ad-sizes.js') -and
+    (Test-Path $adSizesGatePath) -and
+    (Test-Path $adSizesMainPath) -and
+    (Test-Path (Join-Path $root 'src\ad-sizes.js')) -and
+    ([System.IO.File]::ReadAllText($adSizesGatePath, $utf8) -eq [System.IO.File]::ReadAllText($adSizesMainPath, $utf8))
   )
 
   $decvinEntry = @($manifest.content_scripts | Where-Object { @($_.js) -contains 'decvin.js' })[0]

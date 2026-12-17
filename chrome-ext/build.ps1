@@ -5,9 +5,14 @@
     1. src/{common,market,showparts}.js -> content.js (UTF-8, no BOM; modules
                                                 concatenated in one IIFE and
                                                 wrapped with catalog on/off gates)
-    2. settings.json           -> settings.js  (single settings schema)
-    3. filters/*.txt           -> filters.css  (uBlock cosmetic rules)
-    4. filters.css + site.css  -> styles.js    (CSS text for the settings gate)
+    2. src/ad-sizes.js         -> ad-sizes.js + ad-sizes-main.js (separate
+                                                filenames for isolated and MAIN
+                                                worlds: Chromium deduplicates
+                                                the same content-script path
+                                                across worlds)
+    3. settings.json           -> settings.js  (single settings schema)
+    4. filters/*.txt           -> filters.css  (uBlock cosmetic rules)
+    5. filters.css + site.css  -> styles.js    (CSS text for the settings gate)
 
   Version is taken from manifest.json by pack.ps1; build.ps1 does not touch it.
 
@@ -44,6 +49,15 @@ foreach ($name in $moduleFiles) {
 }
 $text = "(function () {`n  'use strict';`n`n" +
   ($moduleTexts -join "`n`n") + "`n})();`n"
+
+# --- src/ad-sizes.js -> ad-sizes.js + ad-sizes-main.js ------------------------
+$adSizesSrc = Join-Path $root 'src\ad-sizes.js'
+if (-not (Test-Path $adSizesSrc)) { throw "ad-sizes source not found: $adSizesSrc" }
+$adSizesText = [System.IO.File]::ReadAllText($adSizesSrc, $utf8)
+foreach ($name in @('ad-sizes.js', 'ad-sizes-main.js')) {
+  [System.IO.File]::WriteAllText((Join-Path $root $name), $adSizesText, $utf8)
+}
+Write-Host "ad-sizes.js / ad-sizes-main.js updated"
 
 # --- settings.json -> settings.js (single source for gate/popup/build) --------
 $settingsPath = Join-Path $root 'settings.json'

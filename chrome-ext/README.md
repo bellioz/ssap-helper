@@ -16,7 +16,9 @@ chrome-ext/
   ads.js                 реклама: слоты, плейсхолдеры, поздние вставки
   content-style.js       общий хелпер idempotent <style> (ensure/remove/toggle)
   gate.js                настройки -> CSS + атрибуты data-roe-*
-  ad-sizes.js            общий список рекламных размеров для gate.js и ads.js
+  src/ad-sizes.js        исходник списка рекламных размеров
+  ad-sizes.js            копия для gate.js (изолированный мир)
+  ad-sizes-main.js       копия для ads.js (MAIN; отдельное имя из-за дедупликации Chromium между мирами)
   decvin.js              поиск по опциям на dec.vin (изолированный мир)
   option-search.js       общая логика поиска по опциям и панель для dec.vin и bimmer.work
   bimmerwork.js          поиск опций, компактный вид и чистка промо на bimmer.work
@@ -54,7 +56,9 @@ powershell -ExecutionPolicy Bypass -File build.ps1
 
 Скрипт собирает `content.js` из модулей `src/common.js`, `src/market.js`,
 `src/showparts.js` (UTF-8 без BOM): склеивает их в один IIFE и оборачивает
-проверкой `data-roe-catalog`, собирает `settings.js` из `settings.json`,
+проверкой `data-roe-catalog`, копирует `src/ad-sizes.js` в `ad-sizes.js` и
+`ad-sizes-main.js` (разные имена нужны из-за дедупликации Chromium между
+изолированным и MAIN-мирами), собирает `settings.js` из `settings.json`,
 `filters.css` (только рекламные правила) и `styles.js` с текстом `filters.css`
 + `site.css` для `gate.js`. Править `content.js`, `settings.js`, `filters.css`
 и `styles.js` руками не нужно — они перезаписываются. Версия расширения

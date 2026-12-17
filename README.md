@@ -225,6 +225,9 @@ powershell -ExecutionPolicy Bypass -File chrome-ext/build.ps1
 - `content.js` из модулей `chrome-ext/src/common.js`, `src/market.js`,
   `src/showparts.js` (склеивает в один IIFE и оборачивает проверкой
   `data-roe-catalog`, публикуя `data-roe-*` флаги);
+- `ad-sizes.js` и `ad-sizes-main.js` из `src/ad-sizes.js` — две копии под
+  разными именами, потому что Chromium дедуплицирует одинаковые пути
+  content-скриптов между изолированным и MAIN-мирами;
 - `settings.js` из `settings.json` (единый источник схемы, вкладок и
   `masterKey`);
 - `filters.css` из `filters/*.txt` (только рекламные косметические правила);
@@ -303,7 +306,9 @@ chrome-ext/
   content.js             сгенерированная склейка модулей + гейт
   manifest.json          манифест MV3
   ads.js                 реклама: слоты, плейсхолдеры, поздние вставки (MAIN)
-  ad-sizes.js            общий список рекламных размеров для gate.js и ads.js
+  src/ad-sizes.js        исходник списка рекламных размеров
+  ad-sizes.js            копия для gate.js (изолированный мир)
+  ad-sizes-main.js       копия для ads.js (MAIN; отдельное имя — Chromium дедуплицирует одинаковые пути между мирами)
   content-style.js       общий хелпер idempotent <style> (ensure/remove/toggle)
   gate.js                настройки -> CSS, data-roe-* атрибуты, отчёт о рекламе
   decvin.js              dec.vin: поиск по опциям, промо-блоки, web-proxy

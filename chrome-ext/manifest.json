@@ -44,7 +44,7 @@
     },
     {
       "matches": ["*://*.realoem.com/*"],
-      "js": ["ad-sizes.js", "ads.js"],
+      "js": ["ad-sizes-main.js", "ads.js"],
       "run_at": "document_start",
       "all_frames": true,
       "world": "MAIN"
