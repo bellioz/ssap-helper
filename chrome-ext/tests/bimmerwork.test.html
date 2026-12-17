@@ -13,8 +13,8 @@
   window.__settings = {
     master: true, realoem_master: true, clean: true, xref: true, delink: true,
     copy: true, highlight: true, decvin_master: true, decvin_search: true,
-    decvin_clean: true, bimmerwork_master: true, bimmerwork_clean: true,
-    bimmerwork_compact: true
+    decvin_clean: true, bimmerwork_master: true, bimmerwork_search: true,
+    bimmerwork_clean: true, bimmerwork_compact: true
   };
   window.chrome = {
     storage: {
@@ -31,6 +31,7 @@
   };
 </script>
 <script src="../settings.js"></script>
+<script src="../option-search.js"></script>
 <script src="../bimmerwork.js"></script>
 </head>
 <body>
@@ -61,7 +62,7 @@
       <th></th>
       <td><a href="https://www.carvertical.deal/TTL56T/CWHBWK/?uid=323&source_id=AFF&sub1=bimmerwork">Get a detailed car report instantly!</a></td>
     </tr>
-    <tr><td><b>5DS</b><br>Luggage-compartment Emerg. Release</td></tr>
+    <tr id="option-5ds-row"><td><b>5DS</b><br>Luggage-compartment Emerg. Release</td></tr>
     <tr id="option-photo-row">
       <td width="100px"><img id="option-photo" src="/image/options/b/f30/3a53/534.jpg" alt="534" width="120" height="68"></td>
       <td><b>534</b><br>Automatic Air Conditioning<br>Klimaautomatik</td>
@@ -71,7 +72,7 @@
         <a href="https://oemnavigations.com/?ref=bimmerwork" target="_blank"><img src="/img/oemn.png" alt="OEM NAVIGATIONS"></a>
       </td>
     </tr>
-    <tr><td><b>645</b><br>Radio Control Us</td></tr>
+    <tr id="option-645-row"><td><b>645</b><br>Radio Control Us</td></tr>
   </tbody>
 </table>
 <pre id="out">выполняется…</pre>
@@ -88,6 +89,17 @@
     if (!el) return false;
     return getComputedStyle(el).display === 'none' || el.getBoundingClientRect().height === 0;
   }
+  function panelInput() { return document.querySelector('.roe-dv-panel .roe-dv-input'); }
+  function panelCount() { var el = document.querySelector('.roe-dv-panel .roe-dv-count'); return el ? el.textContent : ''; }
+  function panelEmpty() { return document.querySelector('.roe-dv-panel .roe-dv-empty'); }
+  function panelClear() { return document.querySelector('.roe-dv-panel .roe-dv-clear'); }
+  function setSearchQuery(value) {
+    var input = panelInput();
+    if (!input) return;
+    input.value = value;
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+  }
+  function rowFiltered(id) { return document.getElementById(id).classList.contains('roe-dv-hidden'); }
 
   async function run() {
     await sleep(120);
@@ -134,6 +146,61 @@
     check('english option name kept', optionTextCell.textContent.indexOf('Automatic Air Conditioning') !== -1);
     check('german option name hidden initially', hidden(germanWrap));
     check('market row stays visible', !hidden(marketRow));
+
+    check('search panel attached initially', !!document.querySelector('.roe-dv-panel') && !!panelInput());
+    check('search label rendered', !!document.querySelector('.roe-dv-panel .roe-dv-label') && document.querySelector('.roe-dv-panel .roe-dv-label').textContent === 'Поиск по опциям');
+    check('search count initial 3 of 3', panelCount() === 'Показано: 3 из 3');
+    check('search empty hidden initially', !!panelEmpty() && panelEmpty().hidden === true);
+    check('search clear hidden initially', !!panelClear() && panelClear().hidden === true);
+    check('all option rows visible initially',
+      !rowFiltered('option-5ds-row') && !rowFiltered('option-photo-row') && !rowFiltered('option-645-row'));
+
+    setSearchQuery('534');
+    check('534 -> only 534 row visible',
+      !rowFiltered('option-photo-row') && rowFiltered('option-5ds-row') && rowFiltered('option-645-row'));
+    check('534 -> count 1 of 3', panelCount() === 'Показано: 1 из 3');
+    check('534 -> best match highlighted', document.getElementById('option-photo-row').classList.contains('roe-dv-best'));
+    check('534 -> clear button shown', panelClear().hidden === false);
+    check('534 -> non-option rows hidden', rowFiltered('oem-row') && rowFiltered('carvertical-row'));
+
+    setSearchQuery('klima');
+    check('klima -> German name finds 534',
+      !rowFiltered('option-photo-row') && rowFiltered('option-5ds-row') && rowFiltered('option-645-row') && panelCount() === 'Показано: 1 из 3');
+
+    setSearchQuery('radio');
+    check('radio -> only 645 row visible',
+      !rowFiltered('option-645-row') && rowFiltered('option-5ds-row') && rowFiltered('option-photo-row'));
+    panelInput().dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    check('escape -> cleared', panelInput().value === '' && panelCount() === 'Показано: 3 из 3');
+    check('escape -> all rows visible again',
+      !rowFiltered('option-5ds-row') && !rowFiltered('option-photo-row') && !rowFiltered('option-645-row'));
+    check('escape -> non-option rows visible again', !rowFiltered('oem-row') && !rowFiltered('carvertical-row'));
+
+    setSearchQuery('zzz');
+    check('zzz -> 0 rows visible',
+      rowFiltered('option-5ds-row') && rowFiltered('option-photo-row') && rowFiltered('option-645-row'));
+    check('zzz -> count 0 of 3', panelCount() === 'Показано: 0 из 3');
+    check('zzz -> empty message shown', panelEmpty().hidden === false);
+    check('zzz -> no best highlight left', document.querySelectorAll('.roe-dv-best').length === 0);
+    panelClear().click();
+    check('clear -> input empty', panelInput().value === '');
+    check('clear -> all rows visible', !rowFiltered('option-5ds-row') && !rowFiltered('option-photo-row') && !rowFiltered('option-645-row'));
+    check('clear -> count 3 of 3', panelCount() === 'Показано: 3 из 3');
+    check('clear -> empty hidden', panelEmpty().hidden === true);
+    check('clear -> best highlights removed', document.querySelectorAll('.roe-dv-best').length === 0);
+
+    applySettings({ bimmerwork_search: false });
+    await sleep(40);
+    check('search off -> panel removed', !document.querySelector('.roe-dv-panel'));
+    check('search off -> search style removed', !document.getElementById('roe-bw-search-style'));
+    check('search off -> no filter classes left', document.querySelectorAll('.roe-dv-hidden').length === 0 && document.querySelectorAll('.roe-dv-best').length === 0);
+    check('search off -> compact and clean styles remain', !!document.getElementById('roe-bw-clean') && !!document.getElementById('roe-bw-layout'));
+
+    applySettings({ bimmerwork_search: true });
+    await sleep(40);
+    check('search on -> panel attached again', !!document.querySelector('.roe-dv-panel') && !!panelInput());
+    check('search on -> count 3 of 3 and input empty', panelCount() === 'Показано: 3 из 3' && panelInput().value === '');
+    check('search on -> search style injected', !!document.getElementById('roe-bw-search-style'));
 
     applySettings({ bimmerwork_clean: false });
     await sleep(40);
@@ -193,6 +260,7 @@
     check('site master off -> option photo visible', !hidden(optionPhotoCell));
     check('site master off -> german option name visible', !hidden(germanWrap));
     check('site master off -> stacked layout restored', getComputedStyle(firstBr).display !== 'none');
+    check('site master off -> search panel removed', !document.querySelector('.roe-dv-panel'));
 
     applySettings({ bimmerwork_master: true });
     await sleep(40);
@@ -201,6 +269,7 @@
       hidden(optionPhotoCell) && hidden(germanWrap) &&
       !!document.getElementById('roe-bw-images') && !!document.getElementById('roe-bw-english') &&
       getComputedStyle(firstBr).display === 'none');
+    check('site master on -> search panel restored', !!document.querySelector('.roe-dv-panel') && panelCount() === 'Показано: 3 из 3');
 
     applySettings({ master: false });
     await sleep(40);
@@ -213,6 +282,7 @@
     check('global master off -> option photo visible', !hidden(optionPhotoCell));
     check('global master off -> german option name visible', !hidden(germanWrap));
     check('global master off -> stacked layout restored', getComputedStyle(firstBr).display !== 'none');
+    check('global master off -> search panel removed', !document.querySelector('.roe-dv-panel'));
 
     applySettings({ master: true });
     await sleep(40);
@@ -221,6 +291,7 @@
       hidden(optionPhotoCell) && hidden(germanWrap) &&
       !!document.getElementById('roe-bw-images') && !!document.getElementById('roe-bw-english') &&
       getComputedStyle(firstBr).display === 'none');
+    check('global master on -> search panel restored', !!document.querySelector('.roe-dv-panel') && panelCount() === 'Показано: 3 из 3');
 
     var failed = results.filter(function (r) { return r.indexOf('FAIL') === 0; }).length;
     document.getElementById('out').textContent = results.join('\n') + '\nRESULT ' + (failed ? 'FAIL (' + failed + ')' : 'PASS');

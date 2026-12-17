@@ -28,10 +28,16 @@
     console.error('[SSAP Helper] settings.js is missing');
     return;
   }
+  var SEARCH = self.__ROE_OPTION_SEARCH;
+  if (!SEARCH) {
+    console.error('[SSAP Helper] option-search.js is missing');
+    return;
+  }
 
   var DEFAULTS = SETTINGS.defaults;
   var FEATURE_CLEAN = 'bimmerwork_clean';
   var FEATURE_COMPACT = 'bimmerwork_compact';
+  var FEATURE_SEARCH = 'bimmerwork_search';
   var SITE_KEY = '';
   for (var i = 0; i < (SETTINGS.tabs || []).length; i++) {
     if (SETTINGS.tabs[i].id === 'bimmerwork') {
@@ -44,6 +50,9 @@
   var IMAGES_STYLE_ID = 'roe-bw-images';
   var ENGLISH_STYLE_ID = 'roe-bw-english';
   var LAYOUT_STYLE_ID = 'roe-bw-layout';
+  var SEARCH_STYLE_ID = 'roe-bw-search-style';
+  var HIDDEN_CLASS = 'roe-dv-hidden';
+  var BEST_CLASS = 'roe-dv-best';
   var CLEAN_CSS = '#epic_report,tr:has(#epic_report),' +
     'tr:has(a[href*="paypal.com/donate"]),' +
     'tr:has(a[href*="epicvin.com"]),' +
@@ -54,6 +63,8 @@
   var ENGLISH_CSS = '.roe-bw-de{display:none!important;}';
   var LAYOUT_CSS = '.roe-bw-option > b{margin-right:0.75em;}' +
     '.roe-bw-option > br{display:none!important;}';
+  var SEARCH_CSS = SEARCH.panelCss + '\n' +
+    'tr.' + BEST_CLASS + ' td{background-color:rgba(63,169,245,.14)!important;}';
   var OPTION_CODE = /^[0-9A-Z]{2,6}$/;
 
   function toggleStyle(id, css, on) {
@@ -80,15 +91,15 @@
     }
     if (!firstEl || firstEl.tagName !== 'B') return false;
     if (!OPTION_CODE.test((firstEl.textContent || '').trim().toUpperCase())) return false;
-    if (cell.querySelector('.roe-bw-de')) return false;
+    if (cell.classList.contains('roe-bw-option')) return false;
 
     var brs = [];
     for (var j = 0; j < cell.childNodes.length; j++) {
       var child = cell.childNodes[j];
       if (child.nodeType === 1 && child.tagName === 'BR') brs.push(child);
     }
-    if (brs.length < 2) return false;
     cell.classList.add('roe-bw-option');
+    if (brs.length < 2) return true;
 
     var node = brs[1];
     var wrap = document.createElement('span');
@@ -102,10 +113,13 @@
     return true;
   }
 
+  var itemCache = null;
+
   function markOptions() {
     if (!document.body) return;
     var cells = document.querySelectorAll('table td');
     for (var i = 0; i < cells.length; i++) markCell(cells[i]);
+    itemCache = null;
   }
 
   function setCompact(on) {
@@ -115,11 +129,177 @@
     toggleStyle(LAYOUT_STYLE_ID, LAYOUT_CSS, on);
   }
 
+  /* ───────────────────────── option search ───────────────────────── */
+
+  var searchEnabled = false;
+  var panel = null;
+  var searchInput = null;
+  var clearButton = null;
+  var countNode = null;
+  var emptyNode = null;
+  var query = '';
+
+  function cellNameText(cell) {
+    var parts = [];
+    for (var i = 0; i < cell.childNodes.length; i++) {
+      var child = cell.childNodes[i];
+      if (child.nodeType === 3) {
+        parts.push(child.nodeValue || '');
+      } else if (child.nodeType === 1 && child.classList &&
+                 child.classList.contains('roe-bw-de')) {
+        parts.push(child.textContent || '');
+      }
+    }
+    return parts.join(' ');
+  }
+
+  function getItems() {
+    if (itemCache) return itemCache;
+    itemCache = [];
+    var cells = document.querySelectorAll('td.roe-bw-option');
+    for (var i = 0; i < cells.length; i++) {
+      var cell = cells[i];
+      var row = cell.closest('tr');
+      if (!row) continue;
+      var codeEl = null;
+      for (var j = 0; j < cell.childNodes.length; j++) {
+        if (cell.childNodes[j].nodeType === 1 && cell.childNodes[j].tagName === 'B') {
+          codeEl = cell.childNodes[j];
+          break;
+        }
+      }
+      itemCache.push({
+        row: row,
+        code: SEARCH.normalize(codeEl ? codeEl.textContent : ''),
+        name: SEARCH.normalize(cellNameText(cell))
+      });
+    }
+    return itemCache;
+  }
+
+  function ensureSearchStyles() {
+    if (document.getElementById(SEARCH_STYLE_ID)) return;
+    var style = document.createElement('style');
+    style.id = SEARCH_STYLE_ID;
+    style.textContent = SEARCH_CSS;
+    (document.head || document.documentElement).appendChild(style);
+  }
+
+  function createPanel() {
+    var parts = SEARCH.createPanel({
+      initialQuery: query,
+      onInput: function (value) {
+        query = value;
+        applyFilter();
+      },
+      onEscape: clearSearch,
+      onClear: clearSearch
+    });
+    searchInput = parts.input;
+    clearButton = parts.clearButton;
+    countNode = parts.countNode;
+    emptyNode = parts.emptyNode;
+    return parts.el;
+  }
+
+  function applyFilter() {
+    if (!panel) return;
+    var queryNorm = SEARCH.normalize(query.trim());
+    var queryDigits = SEARCH.digits(queryNorm);
+    var items = getItems();
+    var total = items.length;
+    var visible = 0;
+    var table = null;
+
+    for (var i = 0; i < items.length; i++) {
+      var item = items[i];
+      if (!table) table = item.row.closest('table');
+      var show = !queryNorm || SEARCH.rank(queryNorm, item.code, item.name, queryDigits) > 0;
+      item.row.classList.toggle(HIDDEN_CLASS, !show);
+      var best = show && !!queryNorm && SEARCH.best(queryNorm, item.code, item.name);
+      item.row.classList.toggle(BEST_CLASS, best);
+      if (show) visible++;
+    }
+
+    if (table) {
+      var rows = table.querySelectorAll('tr');
+      for (var j = 0; j < rows.length; j++) {
+        if (!rows[j].querySelector('td.roe-bw-option')) {
+          rows[j].classList.toggle(HIDDEN_CLASS, !!queryNorm);
+        }
+      }
+    }
+
+    if (countNode) {
+      var text = 'Показано: ' + visible + ' из ' + total;
+      if (countNode.textContent !== text) countNode.textContent = text;
+    }
+    if (emptyNode) emptyNode.hidden = visible !== 0;
+    if (clearButton) clearButton.hidden = !searchInput || searchInput.value.length === 0;
+  }
+
+  function clearSearch() {
+    query = '';
+    if (searchInput) searchInput.value = '';
+    applyFilter();
+  }
+
+  function attachPanel() {
+    if (!searchEnabled || !document.body) return;
+    markOptions();
+    var firstCell = document.querySelector('td.roe-bw-option');
+    if (!firstCell) return;
+    var table = firstCell.closest('table');
+    if (!table) return;
+    var anchor = table.closest('.table-responsive') || table;
+    if (!anchor.parentNode) return;
+    if (panel && panel.parentNode && panel.nextSibling === anchor) {
+      applyFilter();
+      return;
+    }
+    if (panel && panel.parentNode) panel.parentNode.removeChild(panel);
+    ensureSearchStyles();
+    panel = createPanel();
+    anchor.parentNode.insertBefore(panel, anchor);
+    applyFilter();
+  }
+
+  function detachPanel() {
+    if (panel && panel.parentNode) panel.parentNode.removeChild(panel);
+    panel = null;
+    searchInput = null;
+    clearButton = null;
+    countNode = null;
+    emptyNode = null;
+    query = '';
+    var hidden = document.querySelectorAll('.' + HIDDEN_CLASS);
+    for (var i = 0; i < hidden.length; i++) hidden[i].classList.remove(HIDDEN_CLASS);
+    var best = document.querySelectorAll('.' + BEST_CLASS);
+    for (var j = 0; j < best.length; j++) best[j].classList.remove(BEST_CLASS);
+    var style = document.getElementById(SEARCH_STYLE_ID);
+    if (style && style.parentNode) style.parentNode.removeChild(style);
+  }
+
+  function setSearch(on) {
+    on = !!on;
+    if (on === searchEnabled) {
+      if (on && !panel) attachPanel();
+      return;
+    }
+    searchEnabled = on;
+    if (on) {
+      if (document.body) attachPanel();
+    } else {
+      detachPanel();
+    }
+  }
+
   function applySettings(settings) {
     var master = !!(settings && settings.master) &&
       (!SITE_KEY || !!settings[SITE_KEY]);
     setClean(master && !!settings[FEATURE_CLEAN]);
     setCompact(master && !!settings[FEATURE_COMPACT]);
+    setSearch(master && !!settings[FEATURE_SEARCH]);
   }
 
   function init() {
@@ -139,14 +319,22 @@
   window.SSAP_BIMMERWORK = {
     setClean: setClean,
     setCompact: setCompact,
+    setSearch: setSearch,
     isCleanEnabled: function () { return !!document.getElementById(STYLE_ID); },
-    isCompactEnabled: function () { return !!document.getElementById(LAYOUT_STYLE_ID); }
+    isCompactEnabled: function () { return !!document.getElementById(LAYOUT_STYLE_ID); },
+    isSearchEnabled: function () { return searchEnabled; },
+    query: function () { return query; }
   };
 
-  if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', markOptions, { once: true });
-  } else {
+  function onReady() {
     markOptions();
+    if (searchEnabled) attachPanel();
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', onReady, { once: true });
+  } else {
+    onReady();
   }
 
   init();

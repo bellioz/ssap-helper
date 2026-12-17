@@ -197,21 +197,24 @@ if ($settings) {
   $decvinEntry = @($manifest.content_scripts | Where-Object { @($_.js) -contains 'decvin.js' })[0]
   $decvinMatches = if ($decvinEntry) { @($decvinEntry.matches) -join ' ' } else { '' }
   $decvinJs = if ($decvinEntry) { @($decvinEntry.js) } else { @() }
-  Check 'settings: manifest injects settings.js + decvin.js on dec.vin' (
+  Check 'settings: manifest injects settings.js + option-search.js + decvin.js on dec.vin' (
     ($null -ne $decvinEntry) -and
     ($decvinMatches -match 'dec\.vin') -and
     ($decvinJs.IndexOf('settings.js') -ge 0) -and
-    ($decvinJs.IndexOf('settings.js') -lt $decvinJs.IndexOf('decvin.js'))
+    ($decvinJs.IndexOf('option-search.js') -gt $decvinJs.IndexOf('settings.js')) -and
+    ($decvinJs.IndexOf('decvin.js') -gt $decvinJs.IndexOf('option-search.js')) -and
+    (Test-Path (Join-Path $root 'option-search.js'))
   )
 
   $bimmerEntry = @($manifest.content_scripts | Where-Object { @($_.js) -contains 'bimmerwork.js' })[0]
   $bimmerMatches = if ($bimmerEntry) { @($bimmerEntry.matches) -join ' ' } else { '' }
   $bimmerJs = if ($bimmerEntry) { @($bimmerEntry.js) } else { @() }
-  Check 'settings: manifest injects settings.js + bimmerwork.js on bimmer.work' (
+  Check 'settings: manifest injects settings.js + option-search.js + bimmerwork.js on bimmer.work' (
     ($null -ne $bimmerEntry) -and
     ($bimmerMatches -match 'bimmer\.work') -and
     ($bimmerJs.IndexOf('settings.js') -ge 0) -and
-    ($bimmerJs.IndexOf('settings.js') -lt $bimmerJs.IndexOf('bimmerwork.js')) -and
+    ($bimmerJs.IndexOf('option-search.js') -gt $bimmerJs.IndexOf('settings.js')) -and
+    ($bimmerJs.IndexOf('bimmerwork.js') -gt $bimmerJs.IndexOf('option-search.js')) -and
     (Test-Path (Join-Path $root 'bimmerwork.js'))
   )
 
@@ -232,7 +235,7 @@ if ($settings) {
     ($backgroundJs -match "SCRIPT_ID\s*=\s*'decvin-proxy'") -and
     ($backgroundJs -match "matches:\s*\['\*://\*/\*'\]") -and
     ($backgroundJs -match "excludeMatches:\s*\['\*://\*\.dec\.vin/\*'\]") -and
-    ($backgroundJs -match "js:\s*\['settings\.js',\s*'decvin\.js'\]") -and
+    ($backgroundJs -match "js:\s*\['settings\.js',\s*'option-search\.js',\s*'decvin\.js'\]") -and
     ($backgroundJs -match 'registerContentScripts') -and
     ($backgroundJs -match 'unregisterContentScripts') -and
     ($backgroundJs -match 'permissions\.onAdded') -and

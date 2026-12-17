@@ -15,7 +15,8 @@ chrome-ext/
   gate.js                настройки -> CSS + атрибуты data-roe-*
   ad-sizes.js            общий список рекламных размеров для gate.js и ads.js
   decvin.js              поиск по опциям на dec.vin (изолированный мир)
-  bimmerwork.js          скрытие блока дополнительных отчётов на bimmer.work
+  option-search.js       общая логика поиска по опциям и панель для dec.vin и bimmer.work
+  bimmerwork.js          поиск опций, компактный вид и чистка промо на bimmer.work
   background.js          service worker: регистрация скрипта для web-proxy
   settings.json          схема настроек и список функций каталога (источник)
   settings.js            сгенерированная копия для gate.js, popup.js и options.js
@@ -127,7 +128,9 @@ powershell -ExecutionPolicy Bypass -File pack.ps1 -Crx   # zip + crx
 - **dec.vin** — «Поиск по опциям», «Блокировка рекламы» (BMW / MINI
   service history и EpicVIN), кнопка «Включить работу через web-proxy» и спойлер
   «Веб-прокси, с которыми работает расширение» со ссылками;
-- **bimmer.work** — «Блокировка рекламы»: убирает
+- **bimmer.work** — «Поиск по опциям» (панель над таблицей опций, общая с
+  dec.vin логика из `option-search.js`), «Блокировка рекламы» и «Компактное
+  отображение опций». «Блокировка рекламы» убирает
   `#epic_report` и его строку таблицы с «Great news: There may be additional
   records for your vehicle!», строку «Donate to bimmer.work, to keep this
   service online!», строку Mileage «Show mileage of this vehicle» (EpicVIN)

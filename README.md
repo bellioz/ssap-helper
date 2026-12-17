@@ -103,7 +103,11 @@ tr:has(a[href*="paypal.com/donate"]), tr:has(a[href*="epicvin.com"])`),
 оборачивается в `span.roe-bw-de` и скрывается) и ставит код с названием в одну
 строку (первый `<br>` скрывается стилем, у кода появляется отступ
 `margin-right: 0.75em`). Переключатель, как и «Блокировка рекламы»,
-применяется на лету.
+применяется на лету. Переключатель **«Поиск по опциям»** (`bimmerwork_search`)
+вставляет над таблицей опций такую же панель поиска, как на dec.vin (общая
+логика и разметка в `option-search.js`): фильтр по коду и названию, счётчик
+«Показано: X из Y», очистка кнопкой × и `Esc`, подсветка лучших совпадений,
+пустое сообщение; панель скрывается при печати и при выключении настройки.
 На вкладке **bimmer.work** страницы настроек есть свой мастер-переключатель
 `bimmerwork_master`.
 
@@ -192,6 +196,7 @@ ZIP/CRX тем же ключом → `updates.xml` → GitHub Release в это�
   news: There may be additional records for your vehicle!», строки Donate to
   bimmer.work, Show mileage of this vehicle, баннер OEM NAVIGATIONS и ссылку
   Get a detailed car report instantly! на bimmer.work;
+- **Поиск по опциям** — поле поиска по коду и названию над списком опций на bimmer.work;
 - **Компактное отображение опций** — на bimmer.work убирает картинки опций, оставляет только английские названия и выводит код с названием в одной строке;
 - **Включить работу через web-proxy** — поиск и скрытие промо-блоков на
   dec.vin, открытом через CroxyProxy и его зеркала, Reflect4-прокси, ProxFree
@@ -263,7 +268,8 @@ chrome-ext/
   ads.js                 сетевая/косметическая реклама
   gate.js                настройки, CSS и отчёт о рекламе
   decvin.js              поиск по опциям и промо-блоки на dec.vin и через web-proxy
-  bimmerwork.js          скрытие блока дополнительных отчётов на bimmer.work
+  option-search.js       общая логика поиска по опциям и панель для dec.vin и bimmer.work
+  bimmerwork.js          поиск опций, компактный вид и чистка промо на bimmer.work
   background.js          service worker: регистрация скрипта для web-proxy
   settings.json          схема настроек
   settings.js            сгенерированная копия для gate/popup/options

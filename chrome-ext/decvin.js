@@ -39,6 +39,11 @@
     console.error('[SSAP Helper] settings.js is missing');
     return;
   }
+  var SEARCH = self.__ROE_OPTION_SEARCH;
+  if (!SEARCH) {
+    console.error('[SSAP Helper] option-search.js is missing');
+    return;
+  }
 
   function isDecvinHost(host) {
     return host === 'dec.vin' || /\.dec\.vin$/i.test(host);
@@ -106,27 +111,8 @@
   var HIDDEN_CLASS = 'roe-dv-hidden';
   var BEST_CLASS = 'roe-dv-best';
 
-  // Стили повторяют родные блоки dec.vin: .cat-filter (панель и подпись),
-  // .pay-input/.vin-field input (поле, фокус) и тёмную палитру из :root.
-  var STYLES = [
-    '.roe-dv-panel{margin:0 0 1rem;padding:.75rem 1rem;border:.0625rem solid var(--line,#262B32);background:var(--panel,#161A1F);font-family:"IBM Plex Sans",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;}',
-    '.roe-dv-row{display:flex;align-items:center;flex-wrap:wrap;gap:.625rem 1rem;}',
-    '.roe-dv-label{flex:0 0 auto;font-family:"IBM Plex Mono",ui-monospace,monospace;font-size:.6875rem;line-height:1.2;color:var(--muted-2,#565D68);letter-spacing:.03em;text-transform:uppercase;cursor:pointer;}',
-    '.roe-dv-field{display:flex;align-items:center;flex:1 1 14rem;min-width:0;height:2.75rem;background:var(--panel-2,#12151A);border:.0625rem solid var(--line,#262B32);transition:border-color .15s,background .15s;}',
-    '.roe-dv-field:focus-within{border-color:var(--accent,#3FA9F5);background:#12161B;}',
-    '.roe-dv-input{flex:1;min-width:0;height:100%;padding:0 .875rem;border:0;outline:0;background:transparent;color:var(--text,#EDEFF2);font-family:"IBM Plex Mono",ui-monospace,monospace;font-size:.9375rem;letter-spacing:.04em;}',
-    '.roe-dv-input::placeholder{color:var(--muted,#7C8592);letter-spacing:0;}',
-    '.roe-dv-input::-webkit-search-cancel-button,.roe-dv-input::-webkit-search-decoration{-webkit-appearance:none;appearance:none;}',
-    '.roe-dv-clear{flex:none;align-self:stretch;min-width:2.25rem;padding:0 .625rem;border:0;border-left:.0625rem solid var(--line,#262B32);background:transparent;color:var(--muted,#7C8592);font-family:"IBM Plex Mono",ui-monospace,monospace;font-size:1.05rem;line-height:1;cursor:pointer;}',
-    '.roe-dv-clear:hover{color:var(--accent,#3FA9F5);}',
-    '.roe-dv-clear[hidden]{display:none;}',
-    '.roe-dv-count{display:block;margin-top:.5rem;font-family:"IBM Plex Mono",ui-monospace,monospace;font-size:.6875rem;letter-spacing:.03em;color:var(--muted,#7C8592);}',
-    '.roe-dv-empty{margin:.5rem 0 0;font-size:.8125rem;color:var(--accent-b,#F2A93B);}',
-    '.roe-dv-empty[hidden]{display:none;}',
-    '.' + HIDDEN_CLASS + '{display:none!important;}',
-    '.eq-row.' + BEST_CLASS + '{background:rgba(63,169,245,.14);box-shadow:inset 3px 0 var(--accent,#3FA9F5);}',
-    '@media print{.roe-dv-panel{display:none!important;}}'
-  ].join('\n');
+  var STYLES = SEARCH.panelCss + '\n' +
+    '.eq-row.' + BEST_CLASS + '{background:rgba(63,169,245,.14);box-shadow:inset 3px 0 var(--accent,#3FA9F5);}';
 
   var enabled = false;
   var cleanEnabled = false;
@@ -138,60 +124,10 @@
   var emptyNode = null;
   var query = '';
 
-  /* ───────────────────────── matching (same as SSAP Tools) ───────────────────────── */
-
-  function normalizeOptionText(value) {
-    return String(value || '')
-      .toLocaleUpperCase()
-      .replace(/[^\p{L}\p{N}]+/gu, ' ')
-      .trim();
-  }
-
-  function optionDigits(value) {
-    return (String(value || '').match(/\d+/g) || []).join('');
-  }
-
-  function optionCodeWithoutPrefix(value) {
-    return String(value || '').replace(/^[SP](?=\d)/, '');
-  }
-
-  function optionMatchRank(queryNorm, code, name, queryDigits) {
-    if (!queryNorm) return 0;
-    var queryWithoutPrefix = optionCodeWithoutPrefix(queryNorm);
-    var codeWithoutPrefix = optionCodeWithoutPrefix(code);
-    if (code === queryWithoutPrefix) return 6;
-    if (code === queryNorm) return 5;
-    if (codeWithoutPrefix === queryWithoutPrefix) return 4;
-    var codeDigits = optionDigits(code);
-    if (queryDigits && codeDigits === queryDigits) {
-      if (
-        queryWithoutPrefix.startsWith(codeWithoutPrefix) ||
-        codeWithoutPrefix.startsWith(queryWithoutPrefix)
-      ) {
-        return 3;
-      }
-      return 2;
-    }
-    if (code.includes(queryNorm) || name.includes(queryNorm)) return 1;
-    return 0;
-  }
-
-  function hasConsecutiveMatch(queryNorm, code, name) {
-    var queryWithoutPrefix = optionCodeWithoutPrefix(queryNorm);
-    if (queryWithoutPrefix.length < 2) return false;
-    var queryVariants = [queryNorm, queryWithoutPrefix];
-    var valueVariants = [code, name, optionCodeWithoutPrefix(code)];
-    for (var i = 0; i < valueVariants.length; i++) {
-      var value = valueVariants[i];
-      for (var j = 0; j < queryVariants.length; j++) {
-        var variant = queryVariants[j];
-        if (value.includes(variant) || (value.length >= 2 && variant.startsWith(value))) {
-          return true;
-        }
-      }
-    }
-    return false;
-  }
+  var normalizeOptionText = SEARCH.normalize;
+  var optionDigits = SEARCH.digits;
+  var optionMatchRank = SEARCH.rank;
+  var hasConsecutiveMatch = SEARCH.best;
 
   /* ───────────────────────── DOM helpers ───────────────────────── */
 
@@ -325,72 +261,20 @@
   /* ───────────────────────── panel lifecycle ───────────────────────── */
 
   function createPanel() {
-    var wrap = document.createElement('div');
-    wrap.className = 'roe-dv-panel';
-    wrap.setAttribute('data-roe-decvin', '');
-
-    var row = document.createElement('div');
-    row.className = 'roe-dv-row';
-
-    var label = document.createElement('label');
-    label.className = 'roe-dv-label';
-    label.htmlFor = 'roe-dv-input';
-    label.textContent = 'Поиск по опциям';
-
-    var field = document.createElement('div');
-    field.className = 'roe-dv-field';
-
-    input = document.createElement('input');
-    input.id = 'roe-dv-input';
-    input.type = 'search';
-    input.className = 'roe-dv-input';
-    input.placeholder = 'Код или название опции';
-    input.setAttribute('aria-label', 'Поиск по опциям');
-    input.autocomplete = 'off';
-    input.spellcheck = false;
-    input.value = query;
-
-    clearButton = document.createElement('button');
-    clearButton.type = 'button';
-    clearButton.className = 'roe-dv-clear';
-    clearButton.setAttribute('aria-label', 'Очистить поиск');
-    clearButton.title = 'Очистить поиск';
-    clearButton.textContent = '×';
-
-    field.appendChild(input);
-    field.appendChild(clearButton);
-    row.appendChild(label);
-    row.appendChild(field);
-
-    countNode = document.createElement('span');
-    countNode.className = 'roe-dv-count';
-    countNode.setAttribute('aria-live', 'polite');
-
-    emptyNode = document.createElement('p');
-    emptyNode.className = 'roe-dv-empty';
-    emptyNode.textContent = 'Ничего не найдено по фильтру';
-    emptyNode.hidden = true;
-
-    wrap.appendChild(row);
-    wrap.appendChild(countNode);
-    wrap.appendChild(emptyNode);
-
-    input.addEventListener('input', function () {
-      query = input.value;
-      applyFilter();
+    var parts = SEARCH.createPanel({
+      initialQuery: query,
+      onInput: function (value) {
+        query = value;
+        applyFilter();
+      },
+      onEscape: clearSearch,
+      onClear: clearSearch
     });
-    input.addEventListener('keydown', function (event) {
-      if (event.key === 'Escape') {
-        event.preventDefault();
-        event.stopPropagation();
-        clearSearch();
-      }
-    });
-    clearButton.addEventListener('click', function () {
-      clearSearch();
-      if (input) input.focus();
-    });
-    return wrap;
+    input = parts.input;
+    clearButton = parts.clearButton;
+    countNode = parts.countNode;
+    emptyNode = parts.emptyNode;
+    return parts.el;
   }
 
   function attach() {

@@ -12,6 +12,7 @@ self.__ROE_SETTINGS = {
     "decvin_search": true,
     "decvin_clean": true,
     "bimmerwork_master": true,
+    "bimmerwork_search": true,
     "bimmerwork_clean": true,
     "bimmerwork_compact": true
   },
@@ -149,6 +150,10 @@ self.__ROE_SETTINGS = {
         {
           "title": "",
           "rows": [
+            {
+              "key": "bimmerwork_search",
+              "title": "Поиск по опциям"
+            },
             {
               "key": "bimmerwork_clean",
               "title": "Блокировка рекламы"
