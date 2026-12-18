@@ -187,6 +187,69 @@ body {
   background: transparent;
 }
 
+.site-switches {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+  margin-top: 8px;
+  transition: opacity 0.15s ease;
+}
+
+.site-switches.is-off {
+  opacity: 0.45;
+}
+
+.site-switch {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  padding: 7px 4px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface-2);
+  cursor: pointer;
+  user-select: none;
+}
+
+.site-switch:hover {
+  border-color: var(--hover-border);
+}
+
+.site-switch-name {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.site-switch .switch {
+  width: 30px;
+  height: 18px;
+  border-radius: 9px;
+}
+
+.site-switch .switch::after {
+  width: 14px;
+  height: 14px;
+}
+
+.site-switch .switch:checked::after {
+  transform: translateX(12px);
+}
+
+.site-switches.is-off .site-switch {
+  cursor: default;
+}
+
+.site-switches.is-off .site-switch:hover {
+  border-color: var(--line);
+}
+
 .hint {
   margin: 10px 2px 0;
   min-height: 14px;

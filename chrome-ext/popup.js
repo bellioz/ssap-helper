@@ -1,4 +1,4 @@
-/* Popup: master switch and the "Настройки" button; features live on options. */
+/* Popup: master switch, quick per-site masters and "Настройки" button. */
 
 (function () {
   'use strict';
@@ -11,9 +11,13 @@
   }
 
   var DEFAULTS = SETTINGS.defaults;
+  var TABS = SETTINGS.tabs || [];
   var master = document.getElementById('master');
   var settingsButton = document.getElementById('settings');
   var generationsButton = document.getElementById('generations');
+  var siteSwitches = document.getElementById('site-switches');
+  var siteInputs = {};
+  var lastSettings = {};
 
   var version = '';
   try {
@@ -23,18 +27,76 @@
   }
   document.getElementById('ver').textContent = version ? 'v' + version : '';
 
-  function render(enabled) {
-    master.checked = !!enabled;
-    hint.textContent = enabled ? '' : 'Все функции выключены';
+  function saveFailure() {
+    render(lastSettings);
+    hint.textContent = 'Не удалось сохранить настройки';
+  }
+
+  function render(settings, hintText) {
+    lastSettings = settings;
+    var globalOff = !settings.master;
+    master.checked = !globalOff;
+    if (siteSwitches) siteSwitches.classList.toggle('is-off', globalOff);
+    TABS.forEach(function (tab) {
+      var input = siteInputs[tab.masterKey];
+      if (!input) return;
+      input.checked = !!settings[tab.masterKey];
+      input.disabled = globalOff;
+    });
+    hint.textContent = globalOff
+      ? 'Все функции выключены'
+      : (hintText || '');
+  }
+
+  if (siteSwitches) {
+    TABS.forEach(function (tab) {
+      if (!tab.masterKey) return;
+      var label = document.createElement('label');
+      label.className = 'site-switch';
+
+      var name = document.createElement('span');
+      name.className = 'site-switch-name';
+      name.textContent = tab.title || tab.id;
+
+      var input = document.createElement('input');
+      input.type = 'checkbox';
+      input.className = 'switch';
+      input.id = tab.masterKey;
+      input.setAttribute('aria-label', 'Включить ' + (tab.title || tab.id));
+
+      label.appendChild(name);
+      label.appendChild(input);
+      siteSwitches.appendChild(label);
+      siteInputs[tab.masterKey] = input;
+
+      input.addEventListener('change', function () {
+        var patch = {};
+        patch[tab.masterKey] = input.checked;
+        chrome.storage.sync.set(patch, function () {
+          if (chrome.runtime && chrome.runtime.lastError) {
+            saveFailure();
+            return;
+          }
+          lastSettings[tab.masterKey] = input.checked;
+          render(lastSettings, input.checked ? '' : 'Отключено на ' + (tab.title || tab.id));
+        });
+      });
+    });
   }
 
   chrome.storage.sync.get(DEFAULTS, function (settings) {
-    render(settings.master);
+    render(settings);
   });
 
   master.addEventListener('change', function () {
-    chrome.storage.sync.set({ master: master.checked }, function () {
-      render(master.checked);
+    var checked = master.checked;
+    chrome.storage.sync.set({ master: checked }, function () {
+      if (chrome.runtime && chrome.runtime.lastError) {
+        saveFailure();
+        return;
+      }
+      lastSettings.master = checked;
+      render(lastSettings);
     });
   });
 

@@ -415,9 +415,13 @@ def main() -> int:
         defaults = settings.get("defaults") or {}
         expected_titles = "|".join(tab.get("title", tab.get("id", "")) for tab in tabs)
         expected_switch_ids = []
+        expected_site_ids = []
+        expected_site_titles = []
         for tab in tabs:
             if tab.get("masterKey"):
                 expected_switch_ids.append(tab["masterKey"])
+                expected_site_ids.append(tab["masterKey"])
+                expected_site_titles.append(tab.get("title", tab.get("id", "")))
             for section in tab.get("sections") or []:
                 for row in section.get("rows") or []:
                     if row.get("key"):
@@ -574,6 +578,21 @@ def main() -> int:
             "popup: master off shows hint",
             cdp.evaluate("document.getElementById('hint').textContent.length > 0"),
         )
+        checker.check(
+            "popup: quick site switches render disabled under master off",
+            cdp.evaluate(
+                "(function () {"
+                " var box = document.getElementById('site-switches');"
+                " var inputs = Array.prototype.slice.call(box.querySelectorAll('input.switch'));"
+                " var names = Array.prototype.map.call(box.querySelectorAll('.site-switch-name'),"
+                "   function (el) { return el.textContent; }).join('|');"
+                f" return inputs.map(function (i) {{ return i.id; }}).join('|') === {json.dumps('|'.join(expected_site_ids))} &&"
+                f" names === {json.dumps('|'.join(expected_site_titles))} &&"
+                " box.classList.contains('is-off') && box.getAttribute('role') === 'group' &&"
+                " inputs.length === 3 && inputs.every(function (i) { return i.disabled; });"
+                " })()"
+            ),
+        )
         click(cdp, "master")
         wait_for("document.getElementById('master').checked === true", "popup master on")(cdp)
         wait_storage(cdp, "master", True)
@@ -582,14 +601,46 @@ def main() -> int:
             "popup: hint clears when master is on",
             cdp.evaluate("document.getElementById('hint').textContent === ''"),
         )
+        wait_for(
+            "Array.prototype.every.call(document.querySelectorAll('#site-switches input.switch'),"
+            " function (i) { return !i.disabled && i.checked; })",
+            "popup site switches enabled",
+            8,
+        )(cdp)
+        checker.check(
+            "popup: master on re-enables site switches",
+            cdp.evaluate("!document.getElementById('site-switches').classList.contains('is-off')"),
+        )
+        click(cdp, "realoem_master")
+        wait_storage(cdp, "realoem_master", False)
+        wait_for(
+            "!document.getElementById('realoem_master').checked &&"
+            " document.getElementById('decvin_master').checked &&"
+            " document.getElementById('bimmerwork_master').checked &&"
+            " document.getElementById('hint').textContent.indexOf('realoem.com') !== -1",
+            "popup realoem quick switch",
+            8,
+        )(cdp)
+        checker.check("popup: quick site switch persists and shows hint", True)
 
         navigate(cdp, options_url, "document.querySelectorAll('#tabs .tab').length === " + str(len(tabs)))
         wait_for(
-            "document.getElementById('master').checked === true && document.getElementById('clean').checked === false",
-            "options reflects popup and previous changes",
+            "document.getElementById('master').checked === true &&"
+            " document.getElementById('clean').checked === false &&"
+            " document.getElementById('realoem_master').checked === false",
+            "options reflects popup master, clean and site changes",
             8,
         )(cdp)
         checker.check("options: picks up popup master change and saved clean off", True)
+        checker.check(
+            "options: quick realoem switch disables only its features",
+            cdp.evaluate(
+                "document.querySelector('#panel-realoem .site-features').classList.contains('is-off') &&"
+                " document.getElementById('clean').disabled === true &&"
+                " document.querySelector('#panel-decvin .site-features').classList.contains('is-off') === false &&"
+                " document.getElementById('decvin_search').disabled === false"
+            ),
+        )
 
         # 5. Reset restores defaults in storage and UI.
         reset_label = cdp.evaluate("document.getElementById('reset').textContent")

@@ -55,6 +55,7 @@
 </head>
 <body>
 <input type="checkbox" id="master">
+<div id="site-switches" role="group" aria-label="Переключатели сайтов"></div>
 <div class="button-row">
   <button class="settings" id="generations" type="button">Поколения BMW</button>
   <button class="settings" id="settings" type="button">Настройки</button>
@@ -74,6 +75,46 @@
     var results = [];
     function check(name, cond) { results.push((cond ? 'PASS ' : 'FAIL ') + name); }
     await sleep(80);
+
+    var siteBox = document.getElementById('site-switches');
+    var siteInputs = Array.prototype.slice.call(siteBox.querySelectorAll('input.switch'));
+    var siteNames = Array.prototype.slice.call(siteBox.querySelectorAll('.site-switch-name'))
+      .map(function (el) { return el.textContent; }).join('|');
+    check('site switches built from settings tabs', siteInputs.length === 3 && siteNames === 'realoem.com|dec.vin|bimmer.work');
+    check('site switches use tab master keys',
+      siteInputs.map(function (i) { return i.id; }).join('|') === 'realoem_master|decvin_master|bimmerwork_master');
+    check('site switches checked by default',
+      siteInputs.every(function (i) { return i.checked && !i.disabled && i.getAttribute('aria-label').indexOf('Включить ') === 0; }));
+
+    document.getElementById('realoem_master').click();
+    await sleep(30);
+    check('realoem quick switch persists', window.__settings.realoem_master === false && document.getElementById('realoem_master').checked === false);
+    check('realoem quick switch shows hint', document.getElementById('hint').textContent === 'Отключено на realoem.com');
+    check('other site switches unchanged',
+      document.getElementById('decvin_master').checked === true && window.__settings.decvin_master === true &&
+      document.getElementById('bimmerwork_master').checked === true && window.__settings.bimmerwork_master === true);
+    document.getElementById('realoem_master').click();
+    await sleep(30);
+    check('realoem quick switch back on clears hint',
+      window.__settings.realoem_master === true && document.getElementById('realoem_master').checked === true &&
+      document.getElementById('hint').textContent === '');
+
+    document.getElementById('master').click();
+    await sleep(30);
+    check('popup master off disables site switches',
+      window.__settings.master === false && siteBox.classList.contains('is-off') &&
+      siteInputs.every(function (i) { return i.disabled; }) &&
+      document.getElementById('hint').textContent === 'Все функции выключены');
+    document.getElementById('decvin_master').click();
+    await sleep(20);
+    check('disabled site switch does not change storage',
+      window.__settings.decvin_master === true && document.getElementById('decvin_master').checked === true);
+    document.getElementById('master').click();
+    await sleep(30);
+    check('popup master on re-enables site switches',
+      window.__settings.master === true && !siteBox.classList.contains('is-off') &&
+      siteInputs.every(function (i) { return !i.disabled && i.checked; }) &&
+      document.getElementById('hint').textContent === '');
 
     document.getElementById('settings').click();
     await sleep(30);
