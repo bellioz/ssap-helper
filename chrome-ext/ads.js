@@ -206,9 +206,13 @@
     restoreAll();
   }
 
+  function isPending(root) {
+    return root.getAttribute('data-roe-ready') === 'pending';
+  }
+
   function sync() {
     var root = document.documentElement;
-    if (!root) return;
+    if (!root || isPending(root)) return;
     if (root.getAttribute('data-roe-css') === 'off') stop();
     else start();
   }
@@ -220,16 +224,20 @@
       return;
     }
 
-    // gate.js sets the attribute right after a storage read; wait for it
-    // briefly instead of flashing hidden ads for users who disabled them.
+    // gate.js marks the settings as pending before its async storage read and
+    // then publishes data-roe-css + data-roe-ready=on together. Wait for them
+    // instead of flashing hidden ads for users who disabled them.
     new MutationObserver(sync).observe(root, {
       attributes: true,
-      attributeFilter: ['data-roe-css']
+      attributeFilter: ['data-roe-css', 'data-roe-ready']
     });
 
+    if (isPending(root)) return;
     if (root.hasAttribute('data-roe-css')) sync();
     else setTimeout(function () {
-      if (!root.hasAttribute('data-roe-css')) sync();
+      var current = document.documentElement;
+      if (!current || isPending(current) || current.hasAttribute('data-roe-css')) return;
+      sync();
     }, 500);
   }
 

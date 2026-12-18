@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>SSAP Helper - gate race test</title>
+<script>
+(function () {
+  var off = location.search.indexOf('off') !== -1;
+  window.__settings = {
+    master: true,
+    realoem_master: !off,
+    clean: false,
+    xref: true, delink: true, copy: true, highlight: true,
+    decvin_master: true, decvin_search: true, decvin_clean: true,
+    bimmerwork_master: true, bimmerwork_search: true,
+    bimmerwork_clean: true, bimmerwork_compact: true
+  };
+  window.chrome = {
+    runtime: {
+      getManifest: function () { return { version: 'test' }; },
+      onMessage: { addListener: function (fn) { window.__roeMessage = fn; } }
+    },
+    storage: {
+      sync: {
+        get: function (defaults, cb) {
+          var out = {};
+          for (var k in defaults) out[k] = defaults[k];
+          for (var k2 in window.__settings) out[k2] = window.__settings[k2];
+          // Slow storage: content.js/ads.js are loaded before this resolves.
+          setTimeout(function () { cb(out); }, 400);
+        }
+      },
+      onChanged: { addListener: function (fn) { window.__onChanged = fn; } }
+    }
+  };
+})();
+</script>
+<script src="../settings.js"></script>
+<script src="../styles.js"></script>
+<script src="../content-style.js"></script>
+<script src="../ad-sizes.js"></script>
+<script src="../gate.js"></script>
+<script src="../ads.js"></script>
+<script src="../content.js"></script>
+</head>
+<body>
+<div id="slot" class="adthrive-ad" style="min-height:250px">ad</div>
+<table id="partsList">
+  <tbody>
+    <tr class="r1 pos01">
+      <td><b>For vehicles with</b><br>Steering wheel heater</td>
+      <td><a class="opt-code" href="/bmw/enUS/options?code=S248A">S248A</a>=Yes</td>
+    </tr>
+    <tr class="r0 pos01"><td>01</td><td>Switch unit</td><td>1</td><td>61319169752</td></tr>
+  </tbody>
+</table>
+<pre id="out">выполняется…</pre>
+<script>
+(function () {
+  'use strict';
+  var root = document.documentElement;
+  var off = location.search.indexOf('off') !== -1;
+  var results = [];
+  function check(name, cond) { results.push((cond ? 'PASS ' : 'FAIL ') + name); }
+  function snap() {
+    return {
+      ready: root.getAttribute('data-roe-ready'),
+      btns: document.querySelectorAll('.roec-btn').length,
+      links: document.querySelectorAll('#partsList a.opt-code').length,
+      ssap: typeof window.SSAP,
+      slot: getComputedStyle(document.getElementById('slot')).display
+    };
+  }
+
+  setTimeout(function () {
+    var early = snap();
+    check('pending marker set before storage resolves', early.ready === 'pending');
+    check('content waits while pending', early.btns === 0 && early.links === 1 && early.ssap === 'undefined');
+    check('ads waits while pending (slot visible)', early.slot !== 'none');
+  }, 150);
+
+  setTimeout(function () {
+    var late = snap();
+    check('gate ready after storage resolves', late.ready === 'on');
+    if (off) {
+      check('off: css attr off', root.getAttribute('data-roe-css') === 'off');
+      check('off: catalog attr off', root.getAttribute('data-roe-catalog') === 'off');
+      check('off: content skipped', late.ssap === 'undefined' && late.btns === 0 && late.links === 1);
+      check('off: ads stay stopped (slot visible)', late.slot !== 'none');
+    } else {
+      check('on: css attr off per settings', root.getAttribute('data-roe-css') === 'off');
+      check('on: catalog attr on', root.getAttribute('data-roe-catalog') === 'on');
+      check('on: content ran after ready', late.ssap === 'object');
+      if (window.SSAP && window.SSAP.showparts) window.SSAP.showparts();
+      var applied = snap();
+      check('on: content features applied', applied.btns === 1 && applied.links === 0);
+      check('on: ads respect clean=false (slot visible)', late.slot !== 'none');
+    }
+    var failed = results.filter(function (r) { return r.indexOf('FAIL') === 0; }).length;
+    document.getElementById('out').textContent = results.join('\n') + '\nRESULT ' + (failed ? 'FAIL (' + failed + ')' : 'PASS');
+    document.title = (failed ? 'FAIL ' : 'PASS ') + 'gate race test';
+  }, 1000);
+})();
+</script>
+</body>
+</html>

@@ -207,7 +207,7 @@ try {
   Check 'showparts: result received' ($null -ne $out) $errorDetail
   Check 'showparts: no extension console errors' (Test-NoExtensionErrors $res) $errorDetail
   Check 'showparts: gate injected styles and attributes' (
-    $null -ne $out -and $out.css -eq 'on' -and $out.catalog -eq 'on' -and $out.styles -eq $true
+    $null -ne $out -and $out.ready -eq 'on' -and $out.css -eq 'on' -and $out.catalog -eq 'on' -and $out.styles -eq $true
   )
   Check 'showparts: MAIN ads hides ad slot and placeholder' (
     $null -ne $out -and $out.slot -eq 'none' -and $out.cloaked -eq 'none'

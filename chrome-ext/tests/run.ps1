@@ -161,6 +161,8 @@ Start-Dom ($testsBaseUrl + 'showparts-no-yes.test.html') 'showparts-no-yes' 3000
 Start-Dom ($testsBaseUrl + 'option-search.test.html') 'option-search' 3000
 Start-Dom ($testsBaseUrl + 'toggles.test.html') 'toggles' 7000
 Start-Dom ($testsBaseUrl + 'gate-site.test.html') 'gate-site' 4000
+Start-Dom ($testsBaseUrl + 'gate-race.test.html?case=on') 'gate-race-on' 5000
+Start-Dom ($testsBaseUrl + 'gate-race.test.html?case=off') 'gate-race-off' 5000
 Start-Dom ($testsBaseUrl + 'decvin.test.html') 'decvin' 8000
 Start-Dom ($testsBaseUrl + 'bimmerwork.test.html') 'bimmerwork' 5000
 Start-Dom ($testsBaseUrl + 'generations.test.html') 'generations' 6000
@@ -201,6 +203,14 @@ $dom = Wait-Dom 'gate-site'
 $pre = Get-Pre $dom 'out'
 Check 'gate-site: RESULT PASS' ($pre -match 'RESULT PASS')
 if ($pre -and $pre -notmatch 'RESULT PASS') { Write-Host $pre }
+
+# --- gate/content/ads synchronization with delayed storage --------------------
+foreach ($case in @('on', 'off')) {
+  $dom = Wait-Dom "gate-race-$case"
+  $pre = Get-Pre $dom 'out'
+  Check "gate-race-${case}: RESULT PASS" ($pre -match 'RESULT PASS')
+  if ($pre -and $pre -notmatch 'RESULT PASS') { Write-Host $pre }
+}
 
 # --- dec.vin option search ----------------------------------------------------
 $dom = Wait-Dom 'decvin'

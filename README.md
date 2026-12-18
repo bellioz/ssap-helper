@@ -261,6 +261,9 @@ powershell -ExecutionPolicy Bypass -File chrome-ext/tests/run.ps1
 - `tests/toggles.test.html` — CSS-переключатели, `ads.js`, восстановление
   скрытого, отчёт о рекламе;
 - `tests/gate-site.test.html` — мастер-переключатель `realoem.com` в `gate.js`;
+- `tests/gate-race.test.html` — при медленном `chrome.storage` `gate.js` метит
+  `data-roe-ready=pending`, а `content.js`/`ads.js` ждут готовности и не
+  работают по отсутствующим атрибутам (для включённого и выключенного каталога);
 - `tests/decvin.test.html` — поиск опций, счётчик, очистка, перерисовка,
   промо-блоки, мастер-переключатели;
 - `tests/bimmerwork.test.html` — поиск опций, светлая тема панели, чистка промо

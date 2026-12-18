@@ -32,10 +32,34 @@
   var STYLES = self.__RO_STYLES || { filters: '', site: '' };
   var SITE_KEY = (self.__ROE_SITE_KEYS || {}).realoem || '';
   var lastCatalog = null;
+  var READY_ATTR = 'data-roe-ready';
+  var rootWatch = null;
+
+  // Publish "pending" before the async storage read so content.js and ads.js
+  // wait for the real state instead of acting on missing data-roe-* attrs.
+  function markPending() {
+    var root = document.documentElement;
+    if (root) {
+      if (root.getAttribute(READY_ATTR) !== 'on') root.setAttribute(READY_ATTR, 'pending');
+      return true;
+    }
+    if (!rootWatch && typeof MutationObserver !== 'undefined') {
+      rootWatch = new MutationObserver(function () {
+        if (markPending()) {
+          rootWatch.disconnect();
+          rootWatch = null;
+        }
+      });
+      rootWatch.observe(document, { childList: true });
+    }
+    return false;
+  }
+  markPending();
 
   function apply(settings) {
     var root = document.documentElement;
     if (!root) {
+      markPending();
       document.addEventListener('DOMContentLoaded', function () { apply(settings); }, { once: true });
       return;
     }
@@ -58,6 +82,7 @@
 
     STYLE.toggle('roe-style-filters', STYLES.filters, cleanOn);
     STYLE.toggle('roe-style-site', STYLES.site, cleanOn);
+    root.setAttribute(READY_ATTR, 'on');
 
     // content.js cannot undo the tables, links and buttons it built, so a
     // changed catalog switch needs a page reload. Only the top frame reloads.

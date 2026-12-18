@@ -1,13 +1,14 @@
 (function () {
-  var root = document.documentElement;
-  var on = function (name) { return root.getAttribute(name) !== 'off'; };
-  window.__ROE_FEATURES = {
-    xref: on('data-roe-xref'),
-    delink: on('data-roe-delink'),
-    copy: on('data-roe-copy'),
-    highlight: on('data-roe-highlight')
-  };
-  if (!on('data-roe-catalog')) return;
+  function boot() {
+    var root = document.documentElement;
+    var on = function (name) { return root.getAttribute(name) !== 'off'; };
+    window.__ROE_FEATURES = {
+      xref: on('data-roe-xref'),
+      delink: on('data-roe-delink'),
+      copy: on('data-roe-copy'),
+      highlight: on('data-roe-highlight')
+    };
+    if (!on('data-roe-catalog')) return;
 
 (function () {
   'use strict';
@@ -1314,4 +1315,26 @@ if (IS_PARTSXREF && (!window.__ROE_FEATURES || window.__ROE_FEATURES.xref !== fa
 if (IS_SHOWPARTS) initShowparts();
 })();
 
+  }
+
+  var root = document.documentElement;
+  if (root && root.getAttribute('data-roe-ready') === 'pending') {
+    var settled = false;
+    var observer = null;
+    var fallback = null;
+    var run = function () {
+      if (settled) return;
+      settled = true;
+      if (observer) observer.disconnect();
+      if (fallback) clearTimeout(fallback);
+      boot();
+    };
+    observer = new MutationObserver(function () {
+      if (root.getAttribute('data-roe-ready') !== 'pending') run();
+    });
+    observer.observe(root, { attributes: true, attributeFilter: ['data-roe-ready'] });
+    fallback = setTimeout(run, 3000);
+  } else {
+    boot();
+  }
 })();

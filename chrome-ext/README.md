@@ -193,17 +193,22 @@ powershell -ExecutionPolicy Bypass -File pack.ps1 -Crx   # zip + crx
 
 Как это работает:
 
-- `gate.js` (изолированный мир, где доступен `chrome.storage`) читает
-  настройки, вставляет/убирает CSS (текст лежит в `styles.js`) и публикует
-  состояние в атрибутах `data-roe-css`, `data-roe-catalog`, `data-roe-xref`,
-  `data-roe-delink`, `data-roe-copy`, `data-roe-highlight` на `<html>`;
-- `ads.js` слушает `data-roe-css`: при выключении снимает inline-стили со
-  всех скрытых элементов и останавливает наблюдатель, при включении запускает
-  его заново — реклама возвращается без перезагрузки;
+- `gate.js` (изолированный мир, где доступен `chrome.storage`) сразу ставит
+  `data-roe-ready=pending`, затем читает настройки, вставляет/убирает CSS
+  (текст лежит в `styles.js`) и публикует итоговое состояние в атрибутах
+  `data-roe-css`, `data-roe-catalog`, `data-roe-xref`, `data-roe-delink`,
+  `data-roe-copy`, `data-roe-highlight` и `data-roe-ready=on` на `<html>`;
+- `ads.js` слушает `data-roe-css` и `data-roe-ready`: пока настройки не готовы,
+  не запускается; при выключении снимает inline-стили со всех скрытых
+  элементов и останавливает наблюдатель, при включении запускает его заново —
+  реклама возвращается без перезагрузки;
 - `content.js` собирается с обёрткой, которая читает атрибуты в
   `window.__ROE_FEATURES` и пропускает весь скрипт, если каталог выключен.
-  Дальше `initShowparts()` берёт оттуда флаги `delink` / `copy` /
-  `highlight`, а `initMarketGroup()` вызывается только при `xref`;
+  Если `gate.js` ещё не применил настройки (`data-roe-ready=pending`), обёртка
+  ждёт `data-roe-ready=on` (с запасным таймаутом 3 с), чтобы не работать по
+  отсутствующим атрибутам. Дальше `initShowparts()` берёт оттуда флаги
+  `delink` / `copy` / `highlight`, а `initMarketGroup()` вызывается только при
+  `xref`;
 - при смене любой функции каталога `gate.js` перезагружает вкладку: таблицы,
   заменённые ссылки и кнопки аккуратно не откатить.
 

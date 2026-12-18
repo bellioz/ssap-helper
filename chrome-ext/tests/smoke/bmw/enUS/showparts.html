@@ -26,6 +26,7 @@
   function probe() {
     var out = {
       ssap: typeof window.SSAP,
+      ready: document.documentElement.getAttribute('data-roe-ready'),
       css: document.documentElement.getAttribute('data-roe-css'),
       catalog: document.documentElement.getAttribute('data-roe-catalog'),
       slot: getComputedStyle(document.getElementById('slot')).display,
@@ -36,7 +37,7 @@
       yes: document.querySelectorAll('.roec-state-yes').length,
       styles: !!document.getElementById('roe-style-filters') && !!document.getElementById('roe-style-site')
     };
-    var ready = out.ssap === 'object' && out.css === 'on' && out.catalog === 'on' &&
+    var ready = out.ssap === 'object' && out.ready === 'on' && out.css === 'on' && out.catalog === 'on' &&
       out.slot === 'none' && out.btns > 0 && out.styles;
     if (!ready) {
       // The first navigation can race --load-extension startup; reload once
