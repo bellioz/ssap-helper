@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8"><title>smoke showparts disabled</title></head>
+<body>
+<div id="slot" class="adthrive-ad" style="min-height:250px">ad</div>
+<div id="cloaked" style="width:300px;height:250px"></div>
+<table id="partsList">
+  <tbody>
+    <tr class="r1 pos01">
+      <td><b>For vehicles with</b><br>Steering wheel heater</td>
+      <td><a class="opt-code" href="/bmw/enUS/options?code=S248A">S248A</a>=Yes</td>
+    </tr>
+    <tr class="r0 pos01"><td>01</td><td>Switch unit</td><td>1</td><td>61319169752</td></tr>
+  </tbody>
+</table>
+<script>
+(function () {
+  var attempts = 0;
+  var retried = sessionStorage.getItem('smokeRetry') === '1';
+  function send(out) {
+    fetch('/result?name=showparts-off&data=' + encodeURIComponent(JSON.stringify(out)));
+  }
+  function probe() {
+    var root = document.documentElement;
+    if (root.getAttribute('data-roe-ready') !== 'on') {
+      if (!retried && attempts >= 15) {
+        sessionStorage.setItem('smokeRetry', '1');
+        location.reload();
+        return;
+      }
+      if (attempts++ < 60) { setTimeout(probe, 100); return; }
+    }
+    var out = {
+      ssap: typeof window.SSAP,
+      ready: root.getAttribute('data-roe-ready'),
+      css: root.getAttribute('data-roe-css'),
+      catalog: root.getAttribute('data-roe-catalog'),
+      slot: getComputedStyle(document.getElementById('slot')).display,
+      cloaked: getComputedStyle(document.getElementById('cloaked')).display,
+      links: document.querySelectorAll('a.opt-code').length,
+      spans: document.querySelectorAll('span.opt-code').length,
+      btns: document.querySelectorAll('.roec-btn').length,
+      yes: document.querySelectorAll('.roec-state-yes').length,
+      styles: !!document.getElementById('roe-style-filters') || !!document.getElementById('roe-style-site')
+    };
+    send(out);
+  }
+  setTimeout(probe, 100);
+})();
+</script>
+</body>
+</html>

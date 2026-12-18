@@ -292,6 +292,12 @@ powershell -ExecutionPolicy Bypass -File chrome-ext/tests/run.ps1
   Edge/Chromium: локальный сервер + подмена хостов, проверка обоих миров
   (изолированного и MAIN), `gate`/`ads`/`content`, dec.vin и bimmer.work,
   отсутствие ошибок расширения в консоли;
+- `tests/extension-pages-smoke.py` (запускается из smoke-теста по CDP) —
+  реальные `options.html` и `popup.html`: вкладки и переключатели из
+  `settings.json`, запись в `chrome.storage` и сохранение после перезагрузки,
+  выключенный мастер на настоящей странице `showparts` (контент-скрипты и
+  реклама не запускаются), включение мастера из popup и синхронизация с
+  настройками;
 - `tests/generations.test.html` — 105 поколений / 376 версий, поиск, год,
   серии, единицы, CSV, печать;
 - согласованность `settings.json` ↔ `manifest.json` ↔ `popup.html` ↔

@@ -98,6 +98,10 @@ DOM-фикстуры и catalog-кейсы запускаются в отдел�
 unpacked-расширения в Edge/Chromium (локальный сервер и подмена хостов через
 `--host-resolver-rules`): проверяются инъекция content-скриптов в обоих мирах,
 `gate`/`ads`/`content`, dec.vin, bimmer.work и отсутствие ошибок в консоли.
+Через CDP (`tests/extension-pages-smoke.py`) там же проверяются реальные
+`options.html` и `popup.html`: вкладки, переключатели, сохранение в
+`chrome.storage` после перезагрузки, выключенный мастер на странице
+`showparts` и его включение из popup.
 Браузер можно переопределить переменной `SSAP_SMOKE_BROWSER`.
 При ошибке скрипт возвращает ненулевой код.
 Отдельно `tests/storage-delay-decvin.test.html` и

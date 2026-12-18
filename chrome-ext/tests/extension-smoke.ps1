@@ -265,6 +265,12 @@ try {
   Check 'bimmerwork: search filters option rows' (
     $null -ne $out -and $out.visible -eq 1 -and $out.count -eq $expectedCount
   )
+
+  # 5. options.html and popup.html in the real extension (CDP)
+  $pagesScript = Join-Path $testsRoot 'extension-pages-smoke.py'
+  & python $pagesScript --browser $browser --extension $root --port $port `
+    --results-dir $resultsDir --profile (Join-Path $temp 'profile-pages') --log-dir $temp
+  Check 'pages: options/popup smoke passes' ($LASTEXITCODE -eq 0)
 } finally {
   if ($script:smokeProcess -and -not $script:smokeProcess.Process.HasExited) {
     Stop-Process -Id $script:smokeProcess.Process.Id -Force -ErrorAction SilentlyContinue
