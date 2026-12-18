@@ -272,6 +272,11 @@ powershell -ExecutionPolicy Bypass -File chrome-ext/tests/run.ps1
   переключатели, тема, web-proxy, отчёт, переход по `?tab=decvin`;
 - `tests/popup.test.html` — маршрутизация «Настройки» по активной вкладке и
   кнопка «Поколения BMW»;
+- `tests/build-errors.ps1` — копирует минимальное дерево исходников во временную
+  папку и проверяет, что `build.ps1` падает с ожидаемой ошибкой при неверных
+  `manifest.json`/`settings.json` и `VERSION` (нет `defaults`, `cssKey`,
+  `catalog`, `masterKey`, дубли ключей, несовпадение версии, не-https ссылка
+  спойлера, отсутствие исходников);
 - `tests/extension-smoke.ps1` — smoke-тест настоящего unpacked-расширения в
   Edge/Chromium: локальный сервер + подмена хостов, проверка обоих миров
   (изолированного и MAIN), `gate`/`ads`/`content`, dec.vin и bimmer.work,

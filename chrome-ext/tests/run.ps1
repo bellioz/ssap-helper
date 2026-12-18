@@ -154,6 +154,11 @@ function Wait-CatalogCase {
 # --- build --------------------------------------------------------------------
 & (Join-Path $root 'build.ps1') | Out-Host
 
+# --- build validation failures ------------------------------------------------
+$buildErrorsScript = Join-Path $testsRoot 'build-errors.ps1'
+& powershell -NoProfile -ExecutionPolicy Bypass -File $buildErrorsScript
+Check 'build-errors: invalid manifest/settings rejected' ($LASTEXITCODE -eq 0)
+
 # --- launch browser fixtures in parallel --------------------------------------
 $testsBaseUrl = 'file:///' + ($testsRoot -replace '\\', '/') + '/'
 Start-Dom ($testsBaseUrl + 'content.test.html') 'content' 3000
