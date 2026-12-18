@@ -456,6 +456,18 @@ def main() -> int:
             "options: reset button disabled at defaults",
             cdp.evaluate("!!document.getElementById('reset') && document.getElementById('reset').disabled === true"),
         )
+        checker.check(
+            "options: reset button sits in header next to theme toggle",
+            cdp.evaluate(
+                "(function () {"
+                " var r = document.getElementById('reset');"
+                " var t = document.getElementById('theme');"
+                " if (!r || !t) return false;"
+                " var rc = r.closest('.head-controls');"
+                " return !!rc && rc === t.closest('.head-controls') && rc.closest('.head') !== null;"
+                " })()"
+            ),
+        )
 
         click(cdp, "tab-decvin")
         checker.check(

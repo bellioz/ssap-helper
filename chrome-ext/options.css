@@ -17,6 +17,7 @@ body.options {
 }
 
 body.options .head {
+  flex-wrap: wrap;
   padding: 0 2px 16px;
   margin-bottom: 12px;
   border-bottom: 1px solid var(--line);
@@ -40,6 +41,19 @@ body.options .theme-control {
   padding: 4px 2px;
 }
 
+body.options .head-controls {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-left: auto;
+}
+
+body.options .head-controls .theme-control {
+  margin-left: 0;
+}
+
 body.options .row {
   padding: 11px 12px;
 }
@@ -58,12 +72,8 @@ body.options .hint {
   font-size: 12px;
 }
 
-body.options .options-actions {
-  margin-top: 14px;
-}
-
 body.options .reset {
-  padding: 7px 12px;
+  padding: 6px 10px;
   border: 1px solid var(--line);
   border-radius: 7px;
   background: var(--surface);

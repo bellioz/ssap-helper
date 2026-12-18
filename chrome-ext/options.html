@@ -16,10 +16,13 @@
       <h1>SSAP Helper</h1>
       <p><span id="ver"></span></p>
     </div>
-    <label class="theme-control" title="Тёмная тема">
-      <span class="theme-label">Тёмная тема</span>
-      <input class="switch" type="checkbox" id="theme">
-    </label>
+    <div class="head-controls">
+      <button type="button" class="reset" id="reset" disabled>Сбросить настройки</button>
+      <label class="theme-control" title="Тёмная тема">
+        <span class="theme-label">Тёмная тема</span>
+        <input class="switch" type="checkbox" id="theme">
+      </label>
+    </div>
   </header>
 
   <label class="row master">
@@ -31,10 +34,6 @@
 
   <div class="tabs" id="tabs" role="tablist" aria-label="Настройки по сайтам"></div>
   <div class="rows tab-panels" id="panels"></div>
-
-  <div class="options-actions">
-    <button type="button" class="reset" id="reset" disabled>Сбросить настройки</button>
-  </div>
 
   <p class="hint" id="hint"></p>
 </main>
