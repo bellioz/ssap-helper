@@ -12,6 +12,11 @@
     console.error('[SSAP Helper] generations-data.js is missing');
     return;
   }
+  var HIGHLIGHT = self.__ROE_OPTION_SEARCH;
+  if (!HIGHLIGHT || typeof HIGHLIGHT.highlight !== 'function' || typeof HIGHLIGHT.clearHighlights !== 'function') {
+    console.error('[SSAP Helper] option-search.js is missing');
+    return;
+  }
 
   var search = document.getElementById('gen-search');
   var clearButton = document.getElementById('gen-search-clear');
@@ -205,7 +210,9 @@
   }
 
   function applyFilters() {
-    var query = search.value.trim().toLowerCase();
+    HIGHLIGHT.clearHighlights(rowsEl);
+    var rawQuery = search.value.trim();
+    var query = rawQuery.toLowerCase();
     var rawYear = yearSelect.value;
     var year = rawYear ? Number(rawYear) : null;
     var series = activeSeries();
@@ -223,11 +230,13 @@
       if (visible) {
         shown++;
         visibleGroups[rec.groupId] = true;
+        if (rawQuery) HIGHLIGHT.highlight(rec.el, rawQuery);
       }
     });
 
     groupHeaders.forEach(function (header) {
       header.el.hidden = !visibleGroups[header.id];
+      if (!header.el.hidden && rawQuery) HIGHLIGHT.highlight(header.el, rawQuery);
     });
 
     emptyRow.hidden = shown !== 0;
@@ -298,6 +307,7 @@
         localStorage.setItem(UNITS_KEY, units);
       } catch (e) { /* ignore */ }
       renderUnits();
+      applyFilters();
     });
   }
 
@@ -371,6 +381,7 @@
       if (value !== 'metric' && value !== 'imperial') return;
       units = value;
       renderUnits();
+      applyFilters();
     }
   };
 })();

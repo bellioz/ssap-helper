@@ -50,6 +50,7 @@
 <pre id="out">выполняется…</pre>
 
 <script src="../generations-data.js"></script>
+<script src="../option-search.js"></script>
 <script src="../generations.js"></script>
 <script>
 (function () {
@@ -136,20 +137,36 @@
     check('search G05 count text', count.textContent === 'Показано версий: ' + g05Count + ' из 376');
     check('search clear shown', clear.hidden === false);
     check('search G05 hides unrelated groups', document.querySelector('.gen-group').hidden === true);
+    var g05Marks = document.querySelectorAll('.gen-row:not([hidden]) .roe-dv-match, .gen-group:not([hidden]) .roe-dv-match');
+    check('search G05 highlights visible matches',
+      g05Marks.length > 0 && Array.prototype.some.call(g05Marks, function (m) {
+        return m.textContent.toUpperCase() === 'G05';
+      }));
+    check('search G05 hidden rows and groups have no marks',
+      document.querySelectorAll('.gen-row[hidden] .roe-dv-match, .gen-group[hidden] .roe-dv-match').length === 0);
 
     input(search, 'N55');
     check('search N55 finds rows', api.visibleCount() > 0 && api.visibleCount() < 376);
+    var n55Marks = document.querySelectorAll('.gen-row:not([hidden]) .roe-dv-match');
+    check('search N55 highlights engine fragments',
+      n55Marks.length > 0 && Array.prototype.some.call(n55Marks, function (m) {
+        return m.textContent.toUpperCase() === 'N55';
+      }));
 
     input(search, 'zzzz');
     check('no matches hides all rows', api.visibleCount() === 0 && Array.prototype.every.call(rows, function (r) { return r.hidden; }));
     check('no matches hides all groups', Array.prototype.every.call(groups, function (g) { return g.hidden; }));
     check('no matches shows empty row', empty.hidden === false && count.textContent === 'Показано версий: 0 из 376');
+    check('no matches removes all marks', document.querySelectorAll('.roe-dv-match').length === 0);
 
     document.getElementById('gen-reset').click();
     check('empty reset restores all', api.visibleCount() === 376 && search.value === '' && year.value === '' && chip('all').classList.contains('is-active') && empty.hidden === true);
+    check('empty reset leaves no marks', document.querySelectorAll('.roe-dv-match').length === 0);
 
     input(search, 'x5');
+    check('x5 search creates marks', document.querySelectorAll('.roe-dv-match').length > 0);
     check('clear button clears search', (clear.click(), search.value === '' && api.visibleCount() === 376 && clear.hidden === true));
+    check('clear button removes marks', document.querySelectorAll('.roe-dv-match').length === 0);
 
     change(year, '2010');
     var expected2010 = countYear(2010);
@@ -173,6 +190,20 @@
     check('units imperial in CSV', api.buildCsv().indexOf('lb-ft') !== -1);
     unitsBtn.click();
     check('units metric again', unitsBtn.textContent === 'Метрические' && document.querySelector('.gen-power').textContent.indexOf('Н·м') !== -1);
+
+    input(search, '2010');
+    var marksBeforeUnits = document.querySelectorAll('.roe-dv-match').length;
+    check('search 2010 highlights visible years', api.visibleCount() > 0 && marksBeforeUnits > 0);
+    unitsBtn.click();
+    check('imperial units keep query and highlights',
+      search.value === '2010' && unitsBtn.getAttribute('aria-pressed') === 'true' &&
+      document.querySelectorAll('.roe-dv-match').length === marksBeforeUnits);
+    unitsBtn.click();
+    check('metric units restore highlights',
+      search.value === '2010' && unitsBtn.getAttribute('aria-pressed') === 'false' &&
+      document.querySelectorAll('.roe-dv-match').length === marksBeforeUnits);
+    input(search, '');
+    check('clearing 2010 removes marks', document.querySelectorAll('.roe-dv-match').length === 0);
 
     var csv = api.buildCsv();
     var lines = csv.split('\r\n').filter(Boolean);

@@ -742,11 +742,26 @@ def main() -> int:
             cdp.evaluate("document.querySelectorAll('#gen-rows .gen-group[hidden]').length > 0"),
             str(g05_count),
         )
+        checker.check(
+            "generations: search highlights visible matches only",
+            cdp.evaluate(
+                "(function () {"
+                " var marks = document.querySelectorAll('#gen-rows .roe-dv-match');"
+                " var hidden = document.querySelectorAll('#gen-rows [hidden] .roe-dv-match');"
+                " return marks.length > 0 && hidden.length === 0 &&"
+                " Array.prototype.some.call(marks, function (m) { return m.textContent.toUpperCase() === 'G05'; });"
+                " })()"
+            ),
+        )
         click(cdp, "gen-search-clear")
         wait_for("window.SSAP_GENERATIONS.visibleCount() === 376", "search clear", 8)(cdp)
         checker.check(
             "generations: clear search restores rows",
             cdp.evaluate("document.getElementById('gen-search').value === '' && document.getElementById('gen-search-clear').hidden === true"),
+        )
+        checker.check(
+            "generations: clear search removes highlights",
+            cdp.evaluate("document.querySelectorAll('#gen-rows .roe-dv-match').length === 0"),
         )
         cdp.evaluate(
             "(function () { var el = document.getElementById('gen-search');"
