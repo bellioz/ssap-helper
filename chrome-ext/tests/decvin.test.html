@@ -157,13 +157,24 @@
     check('xenon -> only matching group visible', hiddenGroupCount() === 2);
     check('xenon -> standard kind hidden', document.querySelectorAll('.eq-kind')[1].classList.contains('roe-dv-hidden'));
     check('xenon -> best match highlighted', bestCount() === 1 && hasBest('S522'));
+    check('xenon -> matched name fragment highlighted',
+      rowByCode('S522').querySelectorAll('.roe-dv-match').length === 1 &&
+      rowByCode('S522').querySelector('.roe-dv-match').textContent === 'Xenon');
+    check('xenon -> hidden rows have no match marks',
+      document.querySelectorAll('.eq-row[data-code="S609"] .roe-dv-match').length === 0);
 
     setQuery('522');
     check('522 -> code digits match S522', visibleOptionRows().length === 1 && visibleOptionRows()[0] === rowByCode('S522'));
     check('522 -> best match highlighted', hasBest('S522'));
+    check('522 -> code digits highlighted',
+      rowByCode('S522').querySelectorAll('.roe-dv-match').length === 1 &&
+      rowByCode('S522').querySelector('.roe-dv-match').textContent === '522');
     setQuery('S 522');
     check('S 522 -> matches S522', visibleOptionRows().length === 1 && visibleOptionRows()[0] === rowByCode('S522'));
     check('S 522 -> fuzzy match not highlighted', bestCount() === 0);
+    check('S 522 -> compact query still highlights code',
+      rowByCode('S522').querySelectorAll('.roe-dv-match').length === 1 &&
+      rowByCode('S522').querySelector('.roe-dv-match').textContent === 'S522');
     setQuery('s522');
     check('s522 lowercase -> matches S522', visibleOptionRows().length === 1 && visibleOptionRows()[0] === rowByCode('S522'));
     check('s522 -> best match highlighted', hasBest('S522'));
@@ -190,11 +201,13 @@
     check('clear -> kinds restored', document.querySelectorAll('.eq-kind.roe-dv-hidden').length === 0);
     check('clear -> empty hidden', panelEmpty().hidden === true);
     check('clear -> highlights removed', bestCount() === 0);
+    check('clear -> match marks removed', document.querySelectorAll('.roe-dv-match').length === 0);
 
     setQuery('wood');
     panelInput().dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
     check('escape -> cleared', panelInput().value === '' && visibleOptionRows().length === 5);
     check('escape -> highlights removed', bestCount() === 0);
+    check('escape -> match marks removed', document.querySelectorAll('.roe-dv-match').length === 0);
 
     setQuery('xenon');
     var bottom = document.getElementById('contentBottom');
@@ -209,12 +222,16 @@
     check('rerender -> eq-head stays visible', !!head && getComputedStyle(head).display !== 'none' && !head.classList.contains('roe-dv-hidden'));
     check('rerender -> head not highlighted', !!head && !head.classList.contains('roe-dv-best'));
     check('rerender -> best match restored', bestCount() === 1 && hasBest('S522'));
+    check('rerender -> match mark restored',
+      rowByCode('S522').querySelectorAll('.roe-dv-match').length === 1 &&
+      rowByCode('S522').querySelector('.roe-dv-match').textContent === 'Xenon');
     check('rerender -> other row hidden', getComputedStyle(rowByCode('S999')).display === 'none');
 
     clearButton().click();
     check('compare clear -> 2 rows visible', visibleOptionRows().length === 2);
     check('compare clear -> count 2 of 2', panelCount() === 'Показано: 2 из 2');
     check('compare clear -> highlights removed', bestCount() === 0);
+    check('compare clear -> match marks removed', document.querySelectorAll('.roe-dv-match').length === 0);
 
     applySettings({ decvin_clean: false });
     await sleep(120);
@@ -225,12 +242,15 @@
     await sleep(120);
     check('promo blocks hidden again', isHiddenEl('mileagePromo') && isHiddenEl('epicvinPromo'));
 
+    setQuery('xenon');
+    check('before disable -> match mark present', rowByCode('S522').querySelectorAll('.roe-dv-match').length === 1);
     applySettings({ decvin_search: false });
     await sleep(150);
     check('disabled -> panel removed', !document.querySelector('.roe-dv-panel'));
     check('disabled -> style removed', !document.getElementById('roe-dv-style'));
     check('disabled -> no hidden elements left', document.querySelectorAll('.roe-dv-hidden').length === 0);
     check('disabled -> no highlights left', bestCount() === 0);
+    check('disabled -> match marks removed', document.querySelectorAll('.roe-dv-match').length === 0);
     check('disabled -> rows visible', visibleOptionRows().length === 2);
     check('search off -> promos still hidden', isHiddenEl('mileagePromo') && isHiddenEl('epicvinPromo'));
 

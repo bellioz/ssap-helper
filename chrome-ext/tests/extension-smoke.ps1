@@ -249,6 +249,10 @@ try {
   Check 'decvin: search filters option rows' (
     $null -ne $out -and $out.visible -eq 1 -and $out.count -eq $expectedCount
   )
+  Check 'decvin: matched fragment highlighted' (
+    $null -ne $out -and $out.match -eq 'Xenon' -and
+    $out.matchBg -ne '' -and $out.matchBg -ne 'rgba(0, 0, 0, 0)'
+  )
 
   # 4. bimmer.work: isolated script + compact view + options search + cleanup
   $res = [pscustomobject]@{ Out = $session.Results['bimmerwork']; Err = $session.Err }
@@ -264,6 +268,10 @@ try {
   )
   Check 'bimmerwork: search filters option rows' (
     $null -ne $out -and $out.visible -eq 1 -and $out.count -eq $expectedCount
+  )
+  Check 'bimmerwork: matched fragments highlighted' (
+    $null -ne $out -and $out.match -eq 'Radio|Radio' -and
+    $out.matchBg -ne '' -and $out.matchBg -ne 'rgba(0, 0, 0, 0)'
   )
 
   # 5. options.html and popup.html in the real extension (CDP)

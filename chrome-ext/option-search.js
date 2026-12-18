@@ -69,6 +69,144 @@
     return false;
   }
 
+  /* ───────────────────────── match highlighting ───────────────────────── */
+
+  var MATCH_CLASS = 'roe-dv-match';
+
+  function queryVariants(query) {
+    var compact = normalizeOptionText(query).replace(/\s+/g, '');
+    if (!compact) return [];
+    var list = [];
+    function add(value) {
+      if (value && list.indexOf(value) === -1) list.push(value);
+    }
+    add(compact);
+    add(optionCodeWithoutPrefix(compact));
+    return list;
+  }
+
+  // Compact uppercase letters/digits while mapping every compact character
+  // back to its original range, so matches stay aligned with the source text.
+  function compactWithMap(text) {
+    var source = String(text || '');
+    var chars = [];
+    var map = [];
+    var index = 0;
+    while (index < source.length) {
+      var codePoint = source.codePointAt(index);
+      var ch = String.fromCodePoint(codePoint);
+      var kept = ch.toLocaleUpperCase().replace(/[^\p{L}\p{N}]+/gu, '');
+      for (var i = 0; i < kept.length; i++) {
+        chars.push(kept.charAt(i));
+        map.push([index, index + ch.length]);
+      }
+      index += ch.length;
+    }
+    return { text: chars.join(''), map: map };
+  }
+
+  function mergeRanges(ranges) {
+    if (ranges.length < 2) return ranges;
+    ranges.sort(function (a, b) { return a[0] - b[0] || a[1] - b[1]; });
+    var merged = [ranges[0]];
+    for (var i = 1; i < ranges.length; i++) {
+      var last = merged[merged.length - 1];
+      if (ranges[i][0] <= last[1]) {
+        if (ranges[i][1] > last[1]) last[1] = ranges[i][1];
+      } else {
+        merged.push(ranges[i]);
+      }
+    }
+    return merged;
+  }
+
+  function matchRanges(text, query) {
+    var variants = queryVariants(query);
+    if (!variants.length) return [];
+    var compact = compactWithMap(text);
+    if (!compact.text) return [];
+    var ranges = [];
+    for (var v = 0; v < variants.length; v++) {
+      var variant = variants[v];
+      var from = 0;
+      while (from <= compact.text.length - variant.length) {
+        var found = compact.text.indexOf(variant, from);
+        if (found < 0) break;
+        ranges.push([
+          compact.map[found][0],
+          compact.map[found + variant.length - 1][1]
+        ]);
+        from = found + variant.length;
+      }
+    }
+    if (!ranges.length && compact.text.length >= 2) {
+      for (var p = 0; p < variants.length; p++) {
+        if (variants[p].length > compact.text.length &&
+            variants[p].indexOf(compact.text) === 0) {
+          ranges.push([0, String(text).length]);
+          break;
+        }
+      }
+    }
+    return mergeRanges(ranges);
+  }
+
+  function isSkippedNode(node) {
+    var parent = node.parentNode;
+    if (!parent) return true;
+    var tag = parent.tagName ? parent.tagName.toUpperCase() : '';
+    if (tag === 'SCRIPT' || tag === 'STYLE' || tag === 'TEXTAREA' || tag === 'NOSCRIPT') return true;
+    return !!(parent.closest && parent.closest('mark.' + MATCH_CLASS));
+  }
+
+  function wrapTextNode(node, ranges) {
+    var text = node.nodeValue || '';
+    var parent = node.parentNode;
+    if (!parent || !ranges.length) return 0;
+    var fragment = document.createDocumentFragment();
+    var offset = 0;
+    for (var i = 0; i < ranges.length; i++) {
+      var start = ranges[i][0];
+      var end = ranges[i][1];
+      if (start > offset) fragment.appendChild(document.createTextNode(text.slice(offset, start)));
+      var mark = document.createElement('mark');
+      mark.className = MATCH_CLASS;
+      mark.textContent = text.slice(start, end);
+      fragment.appendChild(mark);
+      offset = end;
+    }
+    if (offset < text.length) fragment.appendChild(document.createTextNode(text.slice(offset)));
+    parent.replaceChild(fragment, node);
+    return ranges.length;
+  }
+
+  function highlightMatches(root, query) {
+    if (!root || !query || !root.querySelectorAll) return 0;
+    var walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, null);
+    var nodes = [];
+    while (walker.nextNode()) nodes.push(walker.currentNode);
+    var count = 0;
+    for (var i = 0; i < nodes.length; i++) {
+      var node = nodes[i];
+      if (isSkippedNode(node)) continue;
+      var ranges = matchRanges(node.nodeValue, query);
+      if (ranges.length) count += wrapTextNode(node, ranges);
+    }
+    return count;
+  }
+
+  function clearHighlights(root) {
+    if (!root || !root.querySelectorAll) return;
+    var marks = root.querySelectorAll('mark.' + MATCH_CLASS);
+    for (var i = 0; i < marks.length; i++) {
+      var mark = marks[i];
+      var parent = mark.parentNode;
+      if (!parent) continue;
+      parent.replaceChild(document.createTextNode(mark.textContent || ''), mark);
+      if (parent.normalize) parent.normalize();
+    }
+  }
+
   /* ───────────────────────── shared panel CSS ───────────────────────── */
 
   // Стили повторяют родные блоки dec.vin: .cat-filter (панель и подпись),
@@ -88,6 +226,7 @@
     '.roe-dv-count{display:block;margin-top:.5rem;font-family:"IBM Plex Mono",ui-monospace,monospace;font-size:.6875rem;letter-spacing:.03em;color:var(--muted,#7C8592);}',
     '.roe-dv-empty{margin:.5rem 0 0;font-size:.8125rem;color:var(--accent-b,#F2A93B);}',
     '.roe-dv-empty[hidden]{display:none;}',
+    'mark.roe-dv-match{background:rgba(63,169,245,.28);color:inherit;border-radius:2px;padding:0 .08em;}',
     '.roe-dv-hidden{display:none!important;}',
     '@media print{.roe-dv-panel{display:none!important;}}'
   ].join('\n');
@@ -264,6 +403,8 @@
     digits: optionDigits,
     rank: optionMatchRank,
     best: hasConsecutiveMatch,
+    highlight: highlightMatches,
+    clearHighlights: clearHighlights,
     panelCss: PANEL_CSS,
     createPanel: createPanel,
     createSearch: createSearch

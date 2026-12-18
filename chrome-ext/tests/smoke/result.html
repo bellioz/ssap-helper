@@ -52,6 +52,9 @@
       var count = document.querySelector('.roe-dv-panel .roe-dv-count');
       out.visible = visible;
       out.count = count ? count.textContent : '';
+      var marks = document.querySelectorAll('#contentBottom .roe-dv-match');
+      out.match = Array.prototype.map.call(marks, function (m) { return m.textContent; }).join('|');
+      out.matchBg = marks.length ? getComputedStyle(marks[0]).backgroundColor : '';
     }
     send(out);
   }

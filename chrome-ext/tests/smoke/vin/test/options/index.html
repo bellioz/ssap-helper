@@ -49,6 +49,9 @@
         var row = cell.closest('tr');
         return row && !row.classList.contains('roe-dv-hidden');
       }).length;
+      var marks = document.querySelectorAll('#opt-row2 .roe-dv-match');
+      out.match = Array.prototype.map.call(marks, function (m) { return m.textContent; }).join('|');
+      out.matchBg = marks.length ? getComputedStyle(marks[0]).backgroundColor : '';
     }
     send(out);
   }

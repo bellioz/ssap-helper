@@ -62,6 +62,61 @@
   check('best empty query not highlighted', !S.best('', 'S522', 'XENON LIGHT'));
   check('best P-prefix works', S.best('P522', '522', 'OTHER'));
 
+  // highlight (HTML-safe DOM markup)
+  check('highlight API exposed', typeof S.highlight === 'function' && typeof S.clearHighlights === 'function');
+  var box = document.createElement('div');
+  document.body.appendChild(box);
+  function markTexts() {
+    return Array.prototype.map.call(box.querySelectorAll('mark.roe-dv-match'), function (m) { return m.textContent; }).join('|');
+  }
+  box.textContent = 'Xenon light, XENON sensor; S522';
+  var originalText = box.textContent;
+  var marked = S.highlight(box, 'xenon');
+  eq('highlight case-insensitive multiple occurrences', markTexts(), 'Xenon|XENON');
+  eq('highlight returns mark count', marked, 2);
+  eq('highlight preserves text content', box.textContent, originalText);
+  S.clearHighlights(box);
+  check('clearHighlights removes marks and restores text',
+    box.querySelectorAll('mark').length === 0 && box.textContent === originalText);
+
+  box.textContent = 'S522';
+  S.highlight(box, 's-522');
+  eq('highlight compact code query', markTexts(), 'S522');
+  S.clearHighlights(box);
+
+  box.textContent = 'S52';
+  S.highlight(box, 'S522');
+  eq('highlight whole value when query has value as prefix', markTexts(), 'S52');
+  S.clearHighlights(box);
+
+  box.textContent = 'S522 / 522';
+  S.highlight(box, '522');
+  eq('highlight multiple numeric occurrences', markTexts(), '522|522');
+  S.clearHighlights(box);
+
+  box.textContent = 'Automatic Air Conditioning';
+  S.highlight(box, 'conditioning');
+  eq('highlight name suffix', markTexts(), 'Conditioning');
+  S.clearHighlights(box);
+
+  box.textContent = 'S522';
+  S.highlight(box, 'zzz');
+  eq('no marks for non-matching query', markTexts(), '');
+  S.clearHighlights(box);
+
+  var xssText = '<img src=x onerror="window.__xss=1"> xenon';
+  window.__xss = undefined;
+  box.textContent = xssText;
+  S.highlight(box, 'xenon');
+  check('highlight escapes HTML text',
+    box.querySelectorAll('img').length === 0 && window.__xss === undefined &&
+    box.textContent === xssText && markTexts() === 'xenon');
+  S.clearHighlights(box);
+  check('clear highlights preserves raw HTML text safely',
+    box.textContent === xssText && box.querySelectorAll('mark').length === 0 &&
+    window.__xss === undefined);
+  box.remove();
+
   var failed = results.filter(function (r) { return r.indexOf('FAIL') === 0; }).length;
   var pre = document.getElementById('out');
   pre.textContent = results.join('\n') + '\nRESULT ' + (failed ? 'FAIL (' + failed + ')' : 'PASS');

@@ -196,6 +196,7 @@
 
   function applyFilter() {
     if (!search.panel()) return;
+    SEARCH.clearHighlights(document);
     var queryNorm = normalizeOptionText(search.query().trim());
     var queryDigits = optionDigits(queryNorm);
     var rows = collectRows();
@@ -209,7 +210,10 @@
       item.row.classList.toggle(HIDDEN_CLASS, !show);
       var best = show && !!queryNorm && hasConsecutiveMatch(queryNorm, item.code, item.name);
       item.row.classList.toggle(BEST_CLASS, best);
-      if (show) visible++;
+      if (show) {
+        visible++;
+        if (queryNorm) SEARCH.highlight(item.row, search.query());
+      }
     }
 
     var groups = document.querySelectorAll('.eq-group');
@@ -235,6 +239,9 @@
     }
 
     search.update(visible, total);
+    // Highlight <mark> nodes are our own DOM mutations; drop their observer
+    // records so the row-render observer does not reattach in a loop.
+    if (observer) observer.takeRecords();
   }
 
   /* ───────────────────────── panel lifecycle ───────────────────────── */
@@ -322,6 +329,7 @@
       observer = null;
     }
     search.destroy();
+    SEARCH.clearHighlights(document);
     rowInfoCache = new WeakMap();
     var hidden = document.querySelectorAll('.' + HIDDEN_CLASS);
     for (var i = 0; i < hidden.length; i++) hidden[i].classList.remove(HIDDEN_CLASS);

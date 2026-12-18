@@ -168,18 +168,28 @@
       !rowFiltered('option-photo-row') && rowFiltered('option-5ds-row') && rowFiltered('option-645-row'));
     check('534 -> count 1 of 3', panelCount() === 'Показано: 1 из 3');
     check('534 -> best match highlighted', document.getElementById('option-photo-row').classList.contains('roe-dv-best'));
+    check('534 -> code fragment highlighted',
+      document.getElementById('option-photo-row').querySelectorAll('.roe-dv-match').length === 1 &&
+      document.getElementById('option-photo-row').querySelector('.roe-dv-match').textContent === '534');
     check('534 -> clear button shown', panelClear().hidden === false);
     check('534 -> non-option rows hidden', rowFiltered('oem-row') && rowFiltered('carvertical-row'));
 
     setSearchQuery('klima');
     check('klima -> German name finds 534',
       !rowFiltered('option-photo-row') && rowFiltered('option-5ds-row') && rowFiltered('option-645-row') && panelCount() === 'Показано: 1 из 3');
+    check('klima -> German fragment highlighted',
+      document.getElementById('option-photo-row').querySelectorAll('.roe-dv-match').length === 1 &&
+      document.getElementById('option-photo-row').querySelector('.roe-dv-match').textContent === 'Klima');
 
     setSearchQuery('radio');
     check('radio -> only 645 row visible',
       !rowFiltered('option-645-row') && rowFiltered('option-5ds-row') && rowFiltered('option-photo-row'));
+    check('radio -> name fragment highlighted',
+      document.getElementById('option-645-row').querySelectorAll('.roe-dv-match').length === 1 &&
+      document.getElementById('option-645-row').querySelector('.roe-dv-match').textContent === 'Radio');
     panelInput().dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
     check('escape -> cleared', panelInput().value === '' && panelCount() === 'Показано: 3 из 3');
+    check('escape -> match marks removed', document.querySelectorAll('.roe-dv-match').length === 0);
     check('escape -> all rows visible again',
       !rowFiltered('option-5ds-row') && !rowFiltered('option-photo-row') && !rowFiltered('option-645-row'));
     check('escape -> non-option rows visible again', !rowFiltered('oem-row') && !rowFiltered('carvertical-row'));
@@ -196,12 +206,16 @@
     check('clear -> count 3 of 3', panelCount() === 'Показано: 3 из 3');
     check('clear -> empty hidden', panelEmpty().hidden === true);
     check('clear -> best highlights removed', document.querySelectorAll('.roe-dv-best').length === 0);
+    check('clear -> match marks removed', document.querySelectorAll('.roe-dv-match').length === 0);
 
+    setSearchQuery('radio');
+    check('before search off -> match mark present', document.getElementById('option-645-row').querySelectorAll('.roe-dv-match').length === 1);
     applySettings({ bimmerwork_search: false });
     await sleep(40);
     check('search off -> panel removed', !document.querySelector('.roe-dv-panel'));
     check('search off -> search style removed', !document.getElementById('roe-bw-search-style'));
     check('search off -> no filter classes left', document.querySelectorAll('.roe-dv-hidden').length === 0 && document.querySelectorAll('.roe-dv-best').length === 0);
+    check('search off -> match marks removed', document.querySelectorAll('.roe-dv-match').length === 0);
     check('search off -> compact and clean styles remain', !!document.getElementById('roe-bw-clean') && !!document.getElementById('roe-bw-layout'));
 
     applySettings({ bimmerwork_search: true });

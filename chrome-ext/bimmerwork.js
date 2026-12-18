@@ -77,6 +77,7 @@
     '.roe-dv-empty{font-size:.875rem;color:#dc3545;}'
   ].join('\n');
   var SEARCH_CSS = SEARCH.panelCss + '\n' + BIMMERWORK_SEARCH_CSS + '\n' +
+    'mark.roe-dv-match{background:rgba(71,171,255,.28);color:#212529;border-radius:.15rem;padding:0 .08em;}\n' +
     'tr.' + BEST_CLASS + ' td{background-color:rgba(71,171,255,.12)!important;}';
   var OPTION_CODE = /^[0-9A-Z]{2,6}$/;
 
@@ -145,7 +146,8 @@
       if (child.nodeType === 3) {
         parts.push(child.nodeValue || '');
       } else if (child.nodeType === 1 && child.classList &&
-                 child.classList.contains('roe-bw-de')) {
+                 (child.classList.contains('roe-bw-de') ||
+                  child.classList.contains('roe-dv-match'))) {
         parts.push(child.textContent || '');
       }
     }
@@ -178,6 +180,7 @@
 
   function applyFilter() {
     if (!search.panel()) return;
+    SEARCH.clearHighlights(document);
     var queryNorm = SEARCH.normalize(search.query().trim());
     var queryDigits = SEARCH.digits(queryNorm);
     var items = getItems();
@@ -192,7 +195,10 @@
       item.row.classList.toggle(HIDDEN_CLASS, !show);
       var best = show && !!queryNorm && SEARCH.best(queryNorm, item.code, item.name);
       item.row.classList.toggle(BEST_CLASS, best);
-      if (show) visible++;
+      if (show) {
+        visible++;
+        if (queryNorm) SEARCH.highlight(item.row, search.query());
+      }
     }
 
     if (table) {
@@ -228,6 +234,7 @@
 
   function detachPanel() {
     search.destroy();
+    SEARCH.clearHighlights(document);
     var hidden = document.querySelectorAll('.' + HIDDEN_CLASS);
     for (var i = 0; i < hidden.length; i++) hidden[i].classList.remove(HIDDEN_CLASS);
     var best = document.querySelectorAll('.' + BEST_CLASS);
