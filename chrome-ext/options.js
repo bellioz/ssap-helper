@@ -23,6 +23,9 @@
   var panelsEl = document.getElementById('panels');
   var master = document.getElementById('master');
   var themeToggle = document.getElementById('theme');
+  var resetButton = document.getElementById('reset');
+  var resetLabel = resetButton ? resetButton.textContent : '';
+  var resetTimer = null;
   var state = {};
   var inputs = { master: master };
   var changeHints = {};
@@ -261,6 +264,52 @@
 
   /* ───────────────────────── state ───────────────────────── */
 
+  function isDefaultState() {
+    for (var key in DEFAULTS) {
+      if (state[key] !== DEFAULTS[key]) return false;
+    }
+    return true;
+  }
+
+  function disarmReset() {
+    if (!resetButton) return;
+    if (resetTimer) {
+      clearTimeout(resetTimer);
+      resetTimer = null;
+    }
+    resetButton.classList.remove('is-confirm');
+    resetButton.textContent = resetLabel;
+  }
+
+  function armReset() {
+    if (!resetButton) return;
+    resetButton.classList.add('is-confirm');
+    resetButton.textContent = 'Подтвердить сброс';
+    hint.textContent = 'Нажмите «Подтвердить сброс» ещё раз';
+    if (resetTimer) clearTimeout(resetTimer);
+    resetTimer = setTimeout(function () {
+      disarmReset();
+      hint.textContent = '';
+    }, 3000);
+  }
+
+  function resetSettings() {
+    disarmReset();
+    var patch = {};
+    for (var key in DEFAULTS) {
+      state[key] = DEFAULTS[key];
+      patch[key] = DEFAULTS[key];
+    }
+    chrome.storage.sync.set(patch, function () {
+      if (chrome.runtime && chrome.runtime.lastError) {
+        hint.textContent = 'Не удалось сохранить настройки';
+        return;
+      }
+      render();
+      hint.textContent = 'Настройки сброшены к значениям по умолчанию';
+    });
+  }
+
   function render() {
     Object.keys(inputs).forEach(function (key) {
       if (inputs[key]) inputs[key].checked = !!state[key];
@@ -268,6 +317,11 @@
 
     if (themeToggle && window.SSAP_THEME) {
       themeToggle.checked = window.SSAP_THEME.isDark();
+    }
+
+    if (resetButton) {
+      resetButton.disabled = isDefaultState();
+      if (resetButton.disabled) disarmReset();
     }
 
     var globalOff = !state.master;
@@ -297,6 +351,7 @@
     var input = inputs[key];
     if (!input) return;
     input.addEventListener('change', function () {
+      disarmReset();
       state[key] = input.checked;
 
       var patch = {};
@@ -330,6 +385,13 @@
 
   buildTabs();
   Object.keys(inputs).forEach(bindInput);
+
+  if (resetButton) {
+    resetButton.addEventListener('click', function () {
+      if (resetButton.classList.contains('is-confirm')) resetSettings();
+      else armReset();
+    });
+  }
 
   if (themeToggle && window.SSAP_THEME) {
     themeToggle.addEventListener('change', function () {

@@ -452,6 +452,10 @@ def main() -> int:
                 "!!document.getElementById('theme') && document.documentElement.getAttribute('data-theme') === 'light' && !document.getElementById('theme').checked"
             ),
         )
+        checker.check(
+            "options: reset button disabled at defaults",
+            cdp.evaluate("!!document.getElementById('reset') && document.getElementById('reset').disabled === true"),
+        )
 
         click(cdp, "tab-decvin")
         checker.check(
@@ -479,6 +483,8 @@ def main() -> int:
         wait_for("document.getElementById('clean').checked === false", "clean unchecked in UI")(cdp)
         wait_storage(cdp, "clean", False)
         checker.check("options: clean toggle written to chrome.storage", True)
+        wait_for("document.getElementById('reset').disabled === false", "reset enabled after change", 8)(cdp)
+        checker.check("options: reset button enabled after change", True)
         navigate(cdp, options_url, "document.querySelectorAll('#tabs .tab').length === " + str(len(tabs)))
         wait_for("document.getElementById('clean').checked === false", "clean persisted after reload", 8)(cdp)
         checker.check("options: clean toggle persists after reload", True)
@@ -552,6 +558,38 @@ def main() -> int:
             8,
         )(cdp)
         checker.check("options: picks up popup master change and saved clean off", True)
+
+        # 5. Reset restores defaults in storage and UI.
+        click(cdp, "reset")
+        wait_for("document.getElementById('reset').classList.contains('is-confirm')", "reset armed", 8)(cdp)
+        checker.check(
+            "options: first reset click only asks for confirmation",
+            storage_get(cdp, "clean") is False
+            and cdp.evaluate("document.getElementById('reset').disabled === false")
+            and cdp.evaluate("document.getElementById('hint').textContent.length > 0"),
+        )
+        click(cdp, "reset")
+        wait_storage(cdp, "clean", True)
+        wait_for(
+            "document.getElementById('master').checked === true &&"
+            " document.getElementById('clean').checked === true &&"
+            " document.getElementById('reset').disabled === true &&"
+            " !document.getElementById('reset').classList.contains('is-confirm')",
+            "reset completes",
+            8,
+        )(cdp)
+        reset_check = cdp.evaluate(
+            "(function () { var ids = " + json.dumps(expected_switch_ids) + ";"
+            " for (var i = 0; i < ids.length; i++) {"
+            "   var el = document.getElementById(ids[i]);"
+            "   if (!el || !el.checked || el.disabled) return ids[i];"
+            " } return 'ok'; })()"
+        )
+        checker.check("options: reset restores all defaults", reset_check == "ok", str(reset_check))
+        checker.check(
+            "options: reset shows confirmation hint",
+            cdp.evaluate("document.getElementById('hint').textContent.length > 0"),
+        )
 
         if cdp.errors:
             checker.check(

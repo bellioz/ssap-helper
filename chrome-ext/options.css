@@ -58,6 +58,41 @@ body.options .hint {
   font-size: 12px;
 }
 
+body.options .options-actions {
+  margin-top: 14px;
+}
+
+body.options .reset {
+  padding: 7px 12px;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+body.options .reset:hover:not(:disabled) {
+  background: var(--surface-2);
+  border-color: var(--hover-border);
+}
+
+body.options .reset.is-confirm {
+  border-color: var(--brand);
+  color: var(--brand-dark);
+}
+
+body.options .reset:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+body.options .reset:focus-visible {
+  outline: 2px solid var(--brand);
+  outline-offset: 2px;
+}
+
 body.options .report {
   padding: 9px 12px;
   font-size: 13px;
