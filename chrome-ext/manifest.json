@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "SSAP Helper",
-  "version": "6.2.0",
+  "version": "6.3.0",
   "description": "SSAP Helper: группировка partxref по рынкам, коды опций без ссылок, копирование опций «For vehicles with», поиск опций на dec.vin (в т.ч. через веб-прокси), чистка блоков на bimmer.work.",
   "update_url": "https://github.com/bellioz/ssap-helper/releases/latest/download/updates.xml",
   "minimum_chrome_version": "111",

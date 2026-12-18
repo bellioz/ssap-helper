@@ -8,7 +8,7 @@
 var IS_PARTSXREF = /\/partxref/i.test(location.pathname);
 var IS_SHOWPARTS = /\/showparts/i.test(location.pathname);
 
-var VERSION = '6.2.0';
+var VERSION = '6.3.0';
 
 /* ══════════════════════════════════════════════════════════════════════
  * Общее для модулей: стили и буфер обмена
