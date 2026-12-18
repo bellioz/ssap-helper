@@ -2,7 +2,8 @@
 <html lang="ru">
 <head>
 <meta charset="utf-8">
-<title>SSAP Helper — BMW generations test</title>
+<title>SSAP Helper - BMW generations test</title>
+<link rel="stylesheet" href="../generations.css">
 <style>
   [hidden] { display: none !important; }
   #out { white-space: pre-wrap; background: #f6f6f6; padding: 8px; }
@@ -111,6 +112,7 @@
     check('clear button hidden initially', clear.hidden === true);
     check('first group header', groups[0].textContent.indexOf('Pre-LCI (2008–2010)') !== -1 && groups[0].textContent.indexOf('1 серия') !== -1 && groups[0].textContent.indexOf('E82 / E88') !== -1);
     check('lci group badge styled', !!document.querySelector('.gen-group .gen-phase.is-lci'));
+    check('group header scrolls with table (not sticky)', getComputedStyle(document.querySelector('.gen-group th')).position === 'static');
     check('first power metric', document.querySelector('.gen-power').textContent.indexOf('230 л.с.') !== -1 && document.querySelector('.gen-power').textContent.indexOf('271 Н·м') !== -1);
 
     input(search, 'G05');

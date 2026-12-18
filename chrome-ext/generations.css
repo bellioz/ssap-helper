@@ -281,9 +281,6 @@ body.generations {
 }
 
 .gen-group th {
-  position: sticky;
-  top: 37px;
-  z-index: 2;
   padding: 8px 10px;
   border-top: 1px solid var(--line);
   border-bottom: 1px solid var(--line);
