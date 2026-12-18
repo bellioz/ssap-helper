@@ -88,8 +88,8 @@ powershell -ExecutionPolicy Bypass -File tests\run.ps1
 `settings.json` ↔ `manifest.json` ↔ `popup.html` ↔ `options.html` ↔
 `content.js`, наличие `background.js`, правила регистрации `decvin-proxy`
 и проверки `pageSupported()` в `decvin.js`, а также состав ZIP. Независимые
-DOM-фикстуры и catalog-кейсы запускаются параллельно в отдельных профилях
-Chrome. В начале запускается `tests/build-errors.ps1`: на временных копиях
+DOM-фикстуры и catalog-кейсы запускаются в отдельных профилях Chrome
+(одновременно не более 6). В начале запускается `tests/build-errors.ps1`: на временных копиях
 минимального дерева проверяется, что `build.ps1` отклоняет битые
 `manifest.json`/`settings.json` и несовпадающие `VERSION` с ожидаемыми
 ошибками. В конце запускается `tests/extension-smoke.ps1` — smoke-тест реального
@@ -98,6 +98,10 @@ unpacked-расширения в Edge/Chromium (локальный сервер 
 `gate`/`ads`/`content`, dec.vin, bimmer.work и отсутствие ошибок в консоли.
 Браузер можно переопределить переменной `SSAP_SMOKE_BROWSER`.
 При ошибке скрипт возвращает ненулевой код.
+Отдельно `tests/storage-delay-decvin.test.html` и
+`tests/storage-delay-bimmerwork.test.html` проверяют поздний ответ
+`chrome.storage` (включённые и выключенные настройки), в том числе порядок
+`onReady()` → `applySettings()` в `bimmerwork.js`.
 Те же тесты запускает GitHub Actions (`.github/workflows/tests.yml`) на
 `windows-latest`.
 

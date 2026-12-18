@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>SSAP Helper - bimmer.work delayed storage test</title>
+<style>
+  body { font: 13px Arial, sans-serif; margin: 16px; }
+  table { border-collapse: collapse; }
+  th, td { border: 1px solid #ddd; padding: 4px 8px; }
+  #out { white-space: pre-wrap; background: #f6f6f6; padding: 8px; }
+</style>
+<script>
+(function () {
+  var off = location.search.indexOf('off') !== -1;
+  window.__settings = {
+    master: true, realoem_master: true, clean: true, xref: true, delink: true,
+    copy: true, highlight: true, decvin_master: true, decvin_search: true,
+    decvin_clean: true, bimmerwork_master: !off, bimmerwork_search: true,
+    bimmerwork_clean: true, bimmerwork_compact: true
+  };
+  window.chrome = {
+    storage: {
+      sync: {
+        get: function (defaults, cb) {
+          var out = {};
+          for (var k in defaults) out[k] = defaults[k];
+          for (var k2 in window.__settings) out[k2] = window.__settings[k2];
+          // Delayed storage: resolves after DOMContentLoaded / onReady().
+          setTimeout(function () { cb(out); }, 350);
+        }
+      },
+      onChanged: { addListener: function (fn) { window.__onChanged = fn; } }
+    }
+  };
+})();
+</script>
+<script src="../settings.js"></script>
+<script src="../content-style.js"></script>
+<script src="../option-search.js"></script>
+<script src="../bimmerwork.js"></script>
+</head>
+<body>
+<table id="vehicle">
+  <tbody>
+    <tr><th>VIN</th><td>WBA3A5C51DF453297</td></tr>
+    <tr id="promo-row"><td colspan="2"><div id="epic_report">Great news: There may be additional records for your vehicle!</div></td></tr>
+    <tr id="donate-row"><td colspan="2"><a href="https://www.paypal.com/donate/?hosted_button_id=test">Donate to bimmer.work, to keep this service online!</a></td></tr>
+    <tr id="mileage-row"><th>Mileage</th><td><a href="https://epicvin.com/checkout/test">Show mileage of this vehicle</a></td></tr>
+    <tr id="market-row"><th>Market</th><td>USA (left Steering)</td></tr>
+  </tbody>
+</table>
+<table id="options">
+  <tbody>
+    <tr id="carvertical-row"><td><a href="https://www.carvertical.deal/test">Get a detailed car report instantly!</a></td></tr>
+    <tr id="oem-row"><td colspan="2"><a href="https://oemnavigations.com/?ref=bimmerwork"><img src="/img/oemn.png" alt="OEM NAVIGATIONS"></a></td></tr>
+    <tr id="opt-5ds-row"><td><b>5DS</b><br>Luggage-compartment Emerg. Release</td></tr>
+    <tr id="opt-534-row">
+      <td width="100px"><img id="opt-photo" src="/image/options/b/f30/3a53/534.jpg" alt="534"></td>
+      <td id="opt-534-text"><b>534</b><br>Automatic Air Conditioning<br>Klimaautomatik</td>
+    </tr>
+    <tr id="opt-645-row"><td><b>645</b><br>Radio Control Us</td></tr>
+  </tbody>
+</table>
+<pre id="out">выполняется…</pre>
+<script>
+(function () {
+  'use strict';
+  var off = location.search.indexOf('off') !== -1;
+  var results = [];
+  function check(name, cond) { results.push((cond ? 'PASS ' : 'FAIL ') + name); }
+  function hidden(el) {
+    if (!el) return false;
+    return getComputedStyle(el).display === 'none' || el.getBoundingClientRect().height === 0;
+  }
+  function panelInput() { return document.querySelector('.roe-dv-panel .roe-dv-input'); }
+  function panelCount() {
+    var el = document.querySelector('.roe-dv-panel .roe-dv-count');
+    return el ? el.textContent : '';
+  }
+  function rowFiltered(id) { return document.getElementById(id).classList.contains('roe-dv-hidden'); }
+  function visibleGerman() {
+    var wrap = document.querySelector('#opt-534-text .roe-bw-de');
+    return !wrap || !hidden(wrap);
+  }
+  function styleCount() {
+    return ['roe-bw-clean', 'roe-bw-images', 'roe-bw-english', 'roe-bw-layout', 'roe-bw-search-style']
+      .filter(function (id) { return !!document.getElementById(id); }).length;
+  }
+
+  setTimeout(function () {
+    var photoCell = document.querySelector('#opt-534-row td');
+    check('delayed: no styles before storage resolves', styleCount() === 0);
+    check('delayed: no panel before storage resolves', !panelInput());
+    check('delayed: promos visible before storage resolves',
+      !hidden(document.getElementById('epic_report')) &&
+      !hidden(document.getElementById('donate-row')) &&
+      !hidden(document.getElementById('mileage-row')) &&
+      !hidden(document.getElementById('oem-row')) &&
+      !hidden(document.getElementById('carvertical-row')));
+    check('delayed: photo and German name visible before storage resolves',
+      !hidden(photoCell) && visibleGerman());
+    check('delayed: no hidden filter rows before storage resolves',
+      !rowFiltered('opt-5ds-row') && !rowFiltered('opt-534-row') && !rowFiltered('opt-645-row') &&
+      document.querySelectorAll('.roe-dv-hidden').length === 0);
+    check('delayed: api reports disabled before storage resolves',
+      window.SSAP_BIMMERWORK.isSearchEnabled() === false &&
+      window.SSAP_BIMMERWORK.isCleanEnabled() === false &&
+      window.SSAP_BIMMERWORK.isCompactEnabled() === false);
+  }, 120);
+
+  setTimeout(function () {
+    var photoCell = document.querySelector('#opt-534-row td');
+    var textCell = document.getElementById('opt-534-text');
+    var germanWrap = textCell.querySelector('.roe-bw-de');
+    var codeEl = textCell.querySelector('b');
+    var firstBr = codeEl && codeEl.nextElementSibling;
+    var input = panelInput();
+
+    if (off) {
+      check('off: styles stay absent after delayed storage', styleCount() === 0);
+      check('off: panel stays absent after delayed storage', !input && !document.querySelector('.roe-dv-panel'));
+      check('off: promos stay visible after delayed storage',
+        !hidden(document.getElementById('epic_report')) &&
+        !hidden(document.getElementById('donate-row')) &&
+        !hidden(document.getElementById('mileage-row')) &&
+        !hidden(document.getElementById('oem-row')) &&
+        !hidden(document.getElementById('carvertical-row')));
+      check('off: photo and German name stay visible after delayed storage',
+        !hidden(photoCell) && visibleGerman());
+      check('off: no hidden filter rows after delayed storage',
+        !rowFiltered('opt-5ds-row') && !rowFiltered('opt-534-row') && !rowFiltered('opt-645-row') &&
+        document.querySelectorAll('.roe-dv-hidden').length === 0);
+      check('off: api stays disabled after delayed storage',
+        window.SSAP_BIMMERWORK.isSearchEnabled() === false &&
+        window.SSAP_BIMMERWORK.isCleanEnabled() === false &&
+        window.SSAP_BIMMERWORK.isCompactEnabled() === false);
+    } else {
+      check('on: clean/compact/search styles injected after delayed storage',
+        styleCount() === 5);
+      check('on: panel attached after delayed storage', !!input);
+      check('on: count initial 3 of 3 and all options visible',
+        panelCount() === 'Показано: 3 из 3' &&
+        !rowFiltered('opt-5ds-row') && !rowFiltered('opt-534-row') && !rowFiltered('opt-645-row'));
+      check('on: promo rows hidden after delayed storage',
+        hidden(document.getElementById('epic_report')) &&
+        hidden(document.getElementById('donate-row')) &&
+        hidden(document.getElementById('mileage-row')) &&
+        hidden(document.getElementById('oem-row')) &&
+        hidden(document.getElementById('carvertical-row')));
+      check('on: market row remains visible', !hidden(document.getElementById('market-row')));
+      check('on: compact hides option photo, German wrap and first br',
+        hidden(photoCell) && !!germanWrap && hidden(germanWrap) &&
+        textCell.classList.contains('roe-bw-option') &&
+        !!firstBr && firstBr.tagName === 'BR' && getComputedStyle(firstBr).display === 'none');
+      check('on: api reports enabled after delayed storage',
+        window.SSAP_BIMMERWORK.isSearchEnabled() === true &&
+        window.SSAP_BIMMERWORK.isCleanEnabled() === true &&
+        window.SSAP_BIMMERWORK.isCompactEnabled() === true);
+      if (input) {
+        input.value = 'radio';
+        input.dispatchEvent(new Event('input', { bubbles: true }));
+      }
+      check('on: delayed search filters options',
+        !rowFiltered('opt-645-row') && rowFiltered('opt-5ds-row') && rowFiltered('opt-534-row') &&
+        panelCount() === 'Показано: 1 из 3');
+    }
+
+    var failed = results.filter(function (r) { return r.indexOf('FAIL') === 0; }).length;
+    document.getElementById('out').textContent = results.join('\n') + '\nRESULT ' + (failed ? 'FAIL (' + failed + ')' : 'PASS');
+  }, 800);
+})();
+</script>
+</body>
+</html>

@@ -49,10 +49,13 @@ function Check {
 }
 
 $script:domJobs = @{}
+$script:domQueue = New-Object System.Collections.Queue
+# Cap simultaneous headless browsers so virtual-time fixtures do not starve
+# each other on busy machines; queued jobs start in order as slots free up.
+$script:domMax = 6
 
-function Start-Dom {
-  param([string]$Url, [string]$Name, [int]$Budget = 6000)
-  if ($script:domJobs.ContainsKey($Name)) { throw "DOM job already started: $Name" }
+function Start-DomNow {
+  param([string]$Url, [string]$Name, [int]$Budget)
   $profile = Join-Path $temp "profile-$Name"
   $out = Join-Path $temp "dom-$Name.txt"
   $err = Join-Path $temp "err-$Name.txt"
@@ -66,6 +69,20 @@ function Start-Dom {
   $script:domJobs[$Name] = [pscustomobject]@{ Process = $p; Out = $out }
 }
 
+function Start-QueuedDom {
+  while ($script:domQueue.Count -gt 0 -and $script:domJobs.Count -lt $script:domMax) {
+    $next = $script:domQueue.Dequeue()
+    Start-DomNow $next.Url $next.Name $next.Budget
+  }
+}
+
+function Start-Dom {
+  param([string]$Url, [string]$Name, [int]$Budget = 6000)
+  if ($script:domJobs.ContainsKey($Name)) { throw "DOM job already started: $Name" }
+  $script:domQueue.Enqueue([pscustomobject]@{ Url = $Url; Name = $Name; Budget = $Budget })
+  Start-QueuedDom
+}
+
 function Wait-Dom {
   param([string]$Name)
   if (-not $script:domJobs.ContainsKey($Name)) { throw "DOM job not started: $Name" }
@@ -73,6 +90,7 @@ function Wait-Dom {
   $job.Process.WaitForExit()
   $code = $job.Process.ExitCode
   $script:domJobs.Remove($Name)
+  Start-QueuedDom
   if ($code -ne 0) { throw "Chrome failed for $Name" }
 
   # Chrome child processes can hold the redirected stdout handle slightly
@@ -252,6 +270,20 @@ $dom = Wait-Dom 'popup'
 $pre = Get-Pre $dom 'out'
 Check 'popup: RESULT PASS' ($pre -match 'RESULT PASS')
 if ($pre -and $pre -notmatch 'RESULT PASS') { Write-Host $pre }
+
+# --- delayed chrome.storage: dec.vin / bimmer.work wait for settings ----------
+$delayUrl = $testsBaseUrl + 'storage-delay-decvin.test.html?case='
+Start-Dom ($delayUrl + 'on') 'delay-decvin-on' 5000
+Start-Dom ($delayUrl + 'off') 'delay-decvin-off' 5000
+$delayUrl = $testsBaseUrl + 'storage-delay-bimmerwork.test.html?case='
+Start-Dom ($delayUrl + 'on') 'delay-bimmer-on' 5000
+Start-Dom ($delayUrl + 'off') 'delay-bimmer-off' 5000
+foreach ($name in @('delay-decvin-on', 'delay-decvin-off', 'delay-bimmer-on', 'delay-bimmer-off')) {
+  $dom = Wait-Dom $name
+  $pre = Get-Pre $dom 'out'
+  Check "${name}: RESULT PASS" ($pre -match 'RESULT PASS')
+  if ($pre -and $pre -notmatch 'RESULT PASS') { Write-Host $pre }
+}
 
 # --- real unpacked extension smoke test ---------------------------------------
 $smokeScript = Join-Path $testsRoot 'extension-smoke.ps1'

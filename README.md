@@ -268,6 +268,12 @@ powershell -ExecutionPolicy Bypass -File chrome-ext/tests/run.ps1
   промо-блоки, мастер-переключатели;
 - `tests/bimmerwork.test.html` — поиск опций, светлая тема панели, чистка промо
   и баннеров, компактный вид, обратимость переключателей;
+- `tests/storage-delay-decvin.test.html` и
+  `tests/storage-delay-bimmerwork.test.html` — отложенный `chrome.storage`
+  (350 мс, после `DOMContentLoaded`/`onReady`): до ответа ничего не скрывается и
+  не подключается; после ответа включённые поиск/чистка/компактный вид
+  применяются, а выключенный мастер-переключатель не подключает стили/панель
+  и не скрывает блоки;
 - `tests/options.test.html` и `tests/options-tab.test.html` — вкладки, мастер-
   переключатели, тема, web-proxy, отчёт, переход по `?tab=decvin`;
 - `tests/popup.test.html` — маршрутизация «Настройки» по активной вкладке и
@@ -287,8 +293,9 @@ powershell -ExecutionPolicy Bypass -File chrome-ext/tests/run.ps1
   `options.html` ↔ `content.js`, правила `declarativeNetRequest`, регистрация
   `decvin-proxy`, проверка `pageSupported()`, состав ZIP/распаковки.
 
-DOM-фикстуры и catalog-кейсы запускаются параллельно в отдельных профилях
-Chrome. При ошибке скрипт возвращает ненулевой код. Те же тесты запускает GitHub
+DOM-фикстуры и catalog-кейсы запускаются в отдельных профилях Chrome с
+ограничением до 6 одновременных браузеров. При ошибке скрипт возвращает
+ненулевой код. Те же тесты запускает GitHub
 Actions (`.github/workflows/tests.yml`) на `windows-latest` при push и pull
 request.
 

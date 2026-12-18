@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>SSAP Helper - decvin delayed storage test</title>
+<style>
+  body { font: 13px Arial, sans-serif; margin: 16px; }
+  .eq-row { display: grid; grid-template-columns: 2rem 4rem 1fr; gap: 8px; padding: 3px 0; }
+  .eq-group summary { display: flex; gap: 8px; }
+  #out { white-space: pre-wrap; background: #f6f6f6; padding: 8px; }
+</style>
+<script>
+(function () {
+  var off = location.search.indexOf('off') !== -1;
+  window.__settings = {
+    master: true, realoem_master: true, clean: true, xref: true, delink: true,
+    copy: true, highlight: true, decvin_master: !off, decvin_search: true,
+    decvin_clean: true, bimmerwork_master: true, bimmerwork_search: true,
+    bimmerwork_clean: true, bimmerwork_compact: true
+  };
+  window.chrome = {
+    storage: {
+      sync: {
+        get: function (defaults, cb) {
+          var out = {};
+          for (var k in defaults) out[k] = defaults[k];
+          for (var k2 in window.__settings) out[k2] = window.__settings[k2];
+          // Delayed storage: resolves after DOMContentLoaded / initial paint.
+          setTimeout(function () { cb(out); }, 350);
+        }
+      },
+      onChanged: { addListener: function (fn) { window.__onChanged = fn; } }
+    }
+  };
+})();
+</script>
+<script src="../settings.js"></script>
+<script src="../content-style.js"></script>
+<script src="../option-search.js"></script>
+<script src="../decvin.js"></script>
+</head>
+<body>
+<div id="mileagePromo"><div class="promo"><div class="promo-title">BMW / MINI manufacturer service history</div></div></div>
+<div id="epicvinPromo"><section class="epicvin-card"><h3>EPICVIN VEHICLE HISTORY</h3></section></div>
+<div id="contentBottom">
+  <div class="section">
+    <div class="eq-kind">
+      <div class="eq-kind-head"><span>Optional equipment</span><span class="mono">2</span></div>
+      <div class="eq-groups">
+        <details class="eq-group" open>
+          <summary><span class="cat-title">Comfort and interior equipment</span><span class="cat-count">2</span></summary>
+          <div class="eq-row" data-code="S522"><div class="c icon-cell"></div><div class="c code">S522</div><div class="c">Xenon Light</div></div>
+          <div class="eq-row" data-code="S609"><div class="c icon-cell"></div><div class="c code">S609</div><div class="c">Navigation system Professional</div></div>
+        </details>
+      </div>
+    </div>
+  </div>
+</div>
+<pre id="out">выполняется…</pre>
+<script>
+(function () {
+  'use strict';
+  var off = location.search.indexOf('off') !== -1;
+  var results = [];
+  function check(name, cond) { results.push((cond ? 'PASS ' : 'FAIL ') + name); }
+  function panelInput() { return document.querySelector('.roe-dv-panel .roe-dv-input'); }
+  function panelCount() {
+    var el = document.querySelector('.roe-dv-panel .roe-dv-count');
+    return el ? el.textContent : '';
+  }
+  function isHiddenEl(id) {
+    var el = document.getElementById(id);
+    return !!el && getComputedStyle(el).display === 'none';
+  }
+  function visibleRows() {
+    return Array.prototype.filter.call(document.querySelectorAll('.eq-row'), function (row) {
+      return getComputedStyle(row).display !== 'none';
+    });
+  }
+  setTimeout(function () {
+    check('delayed: no panel before storage resolves', !panelInput());
+    check('delayed: no styles before storage resolves',
+      !document.getElementById('roe-dv-style') && !document.getElementById('roe-dv-clean'));
+    check('delayed: promos visible before storage resolves',
+      !isHiddenEl('mileagePromo') && !isHiddenEl('epicvinPromo'));
+    check('delayed: no hidden rows before storage resolves',
+      visibleRows().length === 2 && document.querySelectorAll('.roe-dv-hidden').length === 0);
+    check('delayed: api reports disabled before storage resolves',
+      window.SSAP_DECVIN.isEnabled() === false && window.SSAP_DECVIN.isCleanEnabled() === false);
+  }, 120);
+
+  setTimeout(function () {
+    var input = panelInput();
+    if (off) {
+      check('off: panel stays absent after delayed storage', !input && !document.querySelector('.roe-dv-panel'));
+      check('off: no search/clean styles after delayed storage',
+        !document.getElementById('roe-dv-style') && !document.getElementById('roe-dv-clean'));
+      check('off: promos stay visible after delayed storage',
+        !isHiddenEl('mileagePromo') && !isHiddenEl('epicvinPromo'));
+      check('off: no hidden rows after delayed storage',
+        visibleRows().length === 2 && document.querySelectorAll('.roe-dv-hidden').length === 0);
+      check('off: api stays disabled after delayed storage',
+        window.SSAP_DECVIN.isEnabled() === false && window.SSAP_DECVIN.isCleanEnabled() === false);
+    } else {
+      check('on: panel attached after delayed storage', !!input);
+      check('on: search/clean styles injected after delayed storage',
+        !!document.getElementById('roe-dv-style') && !!document.getElementById('roe-dv-clean'));
+      check('on: promos hidden after delayed storage',
+        isHiddenEl('mileagePromo') && isHiddenEl('epicvinPromo'));
+      check('on: count and rows after delayed storage',
+        panelCount() === 'Показано: 2 из 2' && visibleRows().length === 2);
+      check('on: api reports enabled after delayed storage',
+        window.SSAP_DECVIN.isEnabled() === true && window.SSAP_DECVIN.isCleanEnabled() === true);
+      if (input) {
+        input.value = 'xenon';
+        input.dispatchEvent(new Event('input', { bubbles: true }));
+      }
+      check('on: delayed search still filters rows',
+        visibleRows().length === 1 && panelCount() === 'Показано: 1 из 2');
+    }
+    var failed = results.filter(function (r) { return r.indexOf('FAIL') === 0; }).length;
+    document.getElementById('out').textContent = results.join('\n') + '\nRESULT ' + (failed ? 'FAIL (' + failed + ')' : 'PASS');
+  }, 800);
+})();
+</script>
+</body>
+</html>
