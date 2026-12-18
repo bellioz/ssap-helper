@@ -1,6 +1,6 @@
 /*
- * BMW generations reference page (data generated from SSAP-Tools
- * bmw_generations). Filters by search, US model year and series; switches
+ * BMW generations reference page (data generated from tools/bmw_generations).
+ * Filters by search, US model year and series; switches
  * metric/imperial torque units, exports CSV and prints.
  */
 

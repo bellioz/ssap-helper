@@ -2,7 +2,7 @@
 
 Расширение Chrome (Manifest V3) для [realoem.com](https://www.realoem.com),
 [dec.vin](https://dec.vin) и [bimmer.work](https://bimmer.work), а также
-автономный справочник поколений BMW для рынка США (перенесён из SSAP Tools).
+автономный справочник поколений BMW для рынка США.
 
 Расширение работает локально: настройки хранятся в `chrome.storage.sync`,
 реклама блокируется правилами `declarativeNetRequest` и косметикой в браузере,
@@ -147,10 +147,11 @@ BlockAway, Proxyium, ProxyPal, Reflect4-хосты, ProxFree и другие.
 ### Поколения BMW — справочник версий для рынка США
 
 Кнопка **«Поколения BMW»** в popup открывает отдельную страницу расширения
-`generations.html` — перенос справочника из SSAP Tools (`tools/bmw_generations`).
-Данные генерируются скриптом `chrome-ext/tools/generate_generations.py` в
+`generations.html` — справочник версий BMW для рынка США. Исходные данные
+лежат в `chrome-ext/tools/bmw_generations/`, а скрипт
+`chrome-ext/tools/generate_generations.py` собирает из них
 `chrome-ext/generations-data.js` (105 поколений, 376 версий, 174 группы,
-модельные годы США 1975–2026) и лежат внутри расширения.
+модельные годы США 1975–2026). Готовый файл лежит внутри расширения.
 
 На странице есть поиск по модели, двигателю, шасси и примечаниям; фильтр по
 модельному году США и чипы серий (1–8, X, XM, Z4, i, M); группировка по
@@ -238,10 +239,12 @@ powershell -ExecutionPolicy Bypass -File chrome-ext/build.ps1
 и сверяет константы `VERSION` в `src/common.js` и `decvin.js` с версией из
 `manifest.json`. Подробности — в [`chrome-ext/README.md`](chrome-ext/README.md).
 
-Данные справочника поколений перегенерируются из SSAP Tools:
+Данные справочника поколений перегенерируются из встроенного набора
+`chrome-ext/tools/bmw_generations/`:
 
 ```powershell
 python chrome-ext/tools/generate_generations.py
+python chrome-ext/tools/generate_generations.py --check
 ```
 
 ## Тесты
@@ -278,6 +281,8 @@ powershell -ExecutionPolicy Bypass -File chrome-ext/tests/run.ps1
   переключатели, тема, web-proxy, отчёт, переход по `?tab=decvin`;
 - `tests/popup.test.html` — маршрутизация «Настройки» по активной вкладке и
   кнопка «Поколения BMW»;
+- `tests/run.ps1` также проверяет `python chrome-ext/tools/generate_generations.py --check`,
+  чтобы `generations-data.js` совпадал со встроенным набором `tools/bmw_generations/`;
 - `tests/build-errors.ps1` — копирует минимальное дерево исходников во временную
   папку и проверяет, что `build.ps1` падает с ожидаемой ошибкой при неверных
   `manifest.json`/`settings.json` и `VERSION` (нет `defaults`, `cssKey`,
@@ -336,7 +341,8 @@ chrome-ext/
   option-search.js       общие логика, панель и стили поиска (dec.vin, bimmer.work)
   bimmerwork.js          bimmer.work: поиск, чистка промо, компактный вид
   generations.html/.css/.js   страница справочника поколений BMW
-  generations-data.js    сгенерированные данные из SSAP Tools
+  generations-data.js    сгенерированные данные из tools/bmw_generations
+  tools/bmw_generations/ исходные данные справочника поколений BMW
   tools/generate_generations.py  генератор generations-data.js
   tools/runtime-files.ps1  сборщик runtime-файлов для pack.ps1 и тестов
   background.js          service worker: динамический скрипт для web-proxy
@@ -356,8 +362,8 @@ chrome-ext/
 dist/                    zip/crx (не коммитится)
 ```
 
-Иконка — машинка из [SSAP-Tools](../SSAP-Tools) (`icon.svg` — исходник;
-16 и 32 взяты готовыми PNG оттуда, 48 и 128 отрендерены из SVG).
+Иконка — `chrome-ext/icons/icon.svg` (исходник; PNG 16/32/48/128 лежат рядом
+в `chrome-ext/icons/`).
 
 ## Репозиторий и релизы
 
@@ -382,8 +388,10 @@ Workflow `.github/workflows/release.yml` сохранён для ручной с
   лету, но не отключает сетевой ruleset.
 - CSS на realoem.com/dec.vin/bimmer.work вставляется тегом `<style>` из кода.
   При строгом `style-src` CSP стили придётся вынести в `content_scripts.css`.
-- Данные поколений BMW курируются вручную в SSAP Tools; после изменения
-  `bmw_generations/data.py` нужно перегенерировать `generations-data.js`.
+- Данные поколений BMW лежат в `chrome-ext/tools/bmw_generations/`; после
+  изменения исходников нужно перегенерировать `generations-data.js`
+  (`python chrome-ext/tools/generate_generations.py`, проверка —
+  `--check`).
 - Работа через web-proxy требует разрешения «читать и изменять данные на всех
   сайтах» (`optional_host_permissions: ["*://*/*"]`); скрипт на чужих
   страницах сразу выходит, если не опознана проксированная страница dec.vin.

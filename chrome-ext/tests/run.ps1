@@ -177,6 +177,12 @@ $buildErrorsScript = Join-Path $testsRoot 'build-errors.ps1'
 & powershell -NoProfile -ExecutionPolicy Bypass -File $buildErrorsScript
 Check 'build-errors: invalid manifest/settings rejected' ($LASTEXITCODE -eq 0)
 
+# --- generations dataset matches vendored source ------------------------------
+$generator = Join-Path $root 'tools\generate_generations.py'
+$genOutput = & python $generator --check 2>&1
+$genText = ($genOutput | Out-String).Trim()
+Check 'generations: data up to date with tools/bmw_generations' ($LASTEXITCODE -eq 0) $genText
+
 # --- launch browser fixtures in parallel --------------------------------------
 $testsBaseUrl = 'file:///' + ($testsRoot -replace '\\', '/') + '/'
 Start-Dom ($testsBaseUrl + 'content.test.html') 'content' 3000

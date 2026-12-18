@@ -23,7 +23,8 @@ chrome-ext/
   option-search.js       общая логика поиска по опциям и панель для dec.vin и bimmer.work
   bimmerwork.js          поиск опций, компактный вид и чистка промо на bimmer.work
   generations.html/.css/.js  страница справочника поколений BMW
-  generations-data.js    сгенерированные данные из SSAP-Tools bmw_generations
+  generations-data.js    сгенерированные данные из tools/bmw_generations
+  tools/bmw_generations/ исходные данные справочника поколений BMW
   tools/generate_generations.py  генератор generations-data.js
   tools/runtime-files.ps1        общий сборщик runtime-файлов для pack.ps1 и тестов
   background.js          service worker: регистрация скрипта для web-proxy
@@ -45,8 +46,7 @@ chrome-ext/
   tests/run.ps1          регрессионные тесты расширения
 ```
 
-Иконка — машинка из [SSAP-Tools](../../SSAP-Tools) (`icon.svg` — исходник;
-16 и 32 взяты готовыми PNG оттуда, 48 и 128 отрендерены из SVG).
+Иконка — `icons/icon.svg` (исходник; PNG 16/32/48/128 лежат рядом в `icons/`).
 
 ## Сборка
 
@@ -92,7 +92,9 @@ DOM-фикстуры и catalog-кейсы запускаются в отдел�
 (одновременно не более 6). В начале запускается `tests/build-errors.ps1`: на временных копиях
 минимального дерева проверяется, что `build.ps1` отклоняет битые
 `manifest.json`/`settings.json` и несовпадающие `VERSION` с ожидаемыми
-ошибками. В конце запускается `tests/extension-smoke.ps1` — smoke-тест реального
+ошибками. Также вызывается `python tools/generate_generations.py --check`, чтобы
+`generations-data.js` совпадал со встроенным набором `tools/bmw_generations/`.
+В конце запускается `tests/extension-smoke.ps1` — smoke-тест реального
 unpacked-расширения в Edge/Chromium (локальный сервер и подмена хостов через
 `--host-resolver-rules`): проверяются инъекция content-скриптов в обоих мирах,
 `gate`/`ads`/`content`, dec.vin, bimmer.work и отсутствие ошибок в консоли.
@@ -224,14 +226,14 @@ powershell -ExecutionPolicy Bypass -File pack.ps1 -Crx   # zip + crx
 
 ## Поколения BMW
 
-`generations.html` — автономная страница-справочник, перенесённая из
-`SSAP-Tools/tools/bmw_generations`: поиск по модели/двигателю/шасси/примечанию,
-фильтр по модельному году США, чипы серий, шкала Pre-LCI / LCI,
-метрические/имперские единицы момента, экспорт CSV и печать. Данные лежат в
-`generations-data.js` (генерируется `tools/generate_generations.py` из
-`SSAP-Tools/src/ssap_tools/tools/bmw_generations/data.py`; при изменении
-справочника в SSAP Tools файл нужно перегенерировать). Страница не делает
-сетевых запросов; тема берётся из общего `theme.js`.
+`generations.html` — автономная страница-справочник: поиск по
+модели/двигателю/шасси/примечанию, фильтр по модельному году США, чипы серий,
+шкала Pre-LCI / LCI, метрические/имперские единицы момента, экспорт CSV и
+печать. Исходные данные лежат в `tools/bmw_generations/`, а
+`tools/generate_generations.py` собирает из них `generations-data.js`
+(`python tools/generate_generations.py`, режим `--check` проверяет
+актуальность файла). Страница не делает сетевых запросов; тема берётся из
+общего `theme.js`.
 
 ## Поиск опций на dec.vin
 
@@ -244,16 +246,15 @@ powershell -ExecutionPolicy Bypass -File pack.ps1 -Crx   # zip + crx
 `fetch('/api/vehicle/<VIN>')`: строки `.eq-row` лежат в `.eq-group` внутри
 `.eq-kind` в `#contentBottom`. Скрипт ждёт появления строк через
 `MutationObserver`, вставляет над списком панель «Поиск по опциям» и
-фильтрует строки по коду и описанию той же логикой, что и VIN-декодер
-SSAP Tools (`S522`, `522`, `S 522`, часть названия). Панель повторяет
-оформление dec.vin: блок как `.cat-filter` (фон `--panel`, рамка `--line`,
-padding 0.75rem 1rem), моно-подпись в верхнем регистре, поле как
-`.pay-input` / `.vin-field input` (фон `--panel-2`, квадратные углы,
-моно-шрифт, рамка `--accent` при фокусе). Лучшие совпадения подсвечиваются
-как в SSAP Tools: фон `rgba(63,169,245,.14)` и полоса `--accent` слева у
-строк `.eq-row.roe-dv-best` (условие `hasConsecutiveMatch` — подстрока
-кода/названия или префикс от 2 символов; «S 522» остаётся видимым, но без
-подсветки). Пустые группы и разделы скрываются, счётчик показывает
+фильтрует строки по коду и описанию (`S522`, `522`, `S 522`, часть названия).
+Панель повторяет оформление dec.vin: блок как `.cat-filter` (фон `--panel`,
+рамка `--line`, padding 0.75rem 1rem), моно-подпись в верхнем регистре, поле
+как `.pay-input` / `.vin-field input` (фон `--panel-2`, квадратные углы,
+моно-шрифт, рамка `--accent` при фокусе). Лучшие совпадения подсвечиваются:
+фон `rgba(63,169,245,.14)` и полоса `--accent` слева у строк
+`.eq-row.roe-dv-best` (условие `hasConsecutiveMatch` — подстрока кода/названия
+или префикс от 2 символов; «S 522» остаётся видимым, но без подсветки).
+Пустые группы и разделы скрываются, счётчик показывает
 «Показано: X из Y», кнопка × и `Esc` очищают запрос. При перерисовке
 списка (загрузка, переключение сравнения) панель подключается заново и
 сохраняет введённый запрос. В режиме сравнения строка заголовка `.eq-head`

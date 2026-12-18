@@ -20,7 +20,7 @@
  * Search: dec.vin renders the result page after fetch('/api/vehicle/<VIN>')
  * and replaces #contentBottom on every re-render, so a MutationObserver
  * attaches the panel whenever option rows appear and the query survives
- * re-renders. The filter logic mirrors the SSAP Tools VIN decoder (S522,
+ * re-renders. The filter logic matches option codes and descriptions (S522,
  * 522, S 522 or part of the description).
  *
  * Cleanup: #mileagePromo (BMW / MINI service history) and #epicvinPromo

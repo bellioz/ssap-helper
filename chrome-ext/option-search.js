@@ -1,9 +1,9 @@
 /*
  * Shared option-search logic and panel for dec.vin and bimmer.work.
  *
- * Matching mirrors the SSAP Tools VIN decoder: query `S522`, `522`, `S 522`
- * or part of the option name; code matches rank above description matches and
- * hasConsecutiveMatch marks the best results for highlighting.
+ * Matching accepts query `S522`, `522`, `S 522` or part of the option name;
+ * code matches rank above description matches and hasConsecutiveMatch marks
+ * the best results for highlighting.
  *
  * createPanel() builds the same DOM block both sites inject above the option
  * list (classes roe-dv-*), leaving state and filtering to the caller.
@@ -14,7 +14,7 @@
 
   var STYLE = global.__ROE_STYLE || null;
 
-  /* ───────────────────────── matching (same as SSAP Tools) ───────────────────────── */
+  /* ───────────────────────── option matching ───────────────────────── */
 
   function normalizeOptionText(value) {
     return String(value || '')
