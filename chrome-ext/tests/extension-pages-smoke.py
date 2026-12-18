@@ -603,6 +603,162 @@ def main() -> int:
             cdp.evaluate("document.getElementById('hint').textContent.length > 0"),
         )
 
+        # 6. Generations reference page in the real extension.
+        generations_url = base + "/generations.html"
+        navigate(cdp, generations_url, "document.querySelectorAll('#gen-rows .gen-row').length > 0")
+        wait_for(
+            "document.querySelectorAll('#gen-rows .gen-row').length === 376 &&"
+            " document.querySelectorAll('#gen-rows .gen-group').length === 174",
+            "generations dataset rendered",
+            10,
+        )(cdp)
+        checker.check(
+            "generations: dataset rendered and counted",
+            "376" in (cdp.evaluate("document.getElementById('gen-count').textContent") or ""),
+        )
+        checker.check(
+            "generations: version label",
+            cdp.evaluate("document.getElementById('gen-ver').textContent") == version_label,
+            str(cdp.evaluate("document.getElementById('gen-ver').textContent")),
+        )
+        checker.check(
+            "generations: year selector populated for 1975-2026",
+            cdp.evaluate(
+                "(function () { var o = document.getElementById('gen-year').options;"
+                " return o.length === 53 && o[0].value === '' && o[1].value === '2026' &&"
+                " o[o.length - 1].value === '1975'; })()"
+            ),
+        )
+
+        # Search, clear, empty state and reset filters.
+        cdp.evaluate(
+            "(function () { var el = document.getElementById('gen-search');"
+            " el.value = 'G05'; el.dispatchEvent(new Event('input', { bubbles: true })); })()"
+        )
+        g05_count = cdp.evaluate("window.SSAP_GENERATIONS.visibleCount()")
+        checker.check(
+            "generations: search G05 filters rows",
+            0 < (g05_count or 0) < 376 and
+            "376" in (cdp.evaluate("document.getElementById('gen-count').textContent") or "") and
+            cdp.evaluate("!document.getElementById('gen-search-clear').hidden") and
+            cdp.evaluate("document.querySelectorAll('#gen-rows .gen-group[hidden]').length > 0"),
+            str(g05_count),
+        )
+        click(cdp, "gen-search-clear")
+        wait_for("window.SSAP_GENERATIONS.visibleCount() === 376", "search clear", 8)(cdp)
+        checker.check(
+            "generations: clear search restores rows",
+            cdp.evaluate("document.getElementById('gen-search').value === '' && document.getElementById('gen-search-clear').hidden === true"),
+        )
+        cdp.evaluate(
+            "(function () { var el = document.getElementById('gen-search');"
+            " el.value = 'zzzz'; el.dispatchEvent(new Event('input', { bubbles: true })); })()"
+        )
+        wait_for("window.SSAP_GENERATIONS.visibleCount() === 0", "empty search result", 8)(cdp)
+        checker.check(
+            "generations: empty state shown and reset restores rows",
+            cdp.evaluate("document.getElementById('gen-empty').hidden === false"),
+        )
+        click(cdp, "gen-reset")
+        wait_for("window.SSAP_GENERATIONS.visibleCount() === 376", "reset filters", 8)(cdp)
+        checker.check(
+            "generations: reset filters clears input and empty state",
+            cdp.evaluate("document.getElementById('gen-search').value === '' && document.getElementById('gen-empty').hidden === true"),
+        )
+
+        # Year and series chips.
+        cdp.evaluate(
+            "(function () { var el = document.getElementById('gen-year');"
+            " el.value = '2010'; el.dispatchEvent(new Event('change', { bubbles: true })); })()"
+        )
+        year_count = cdp.evaluate("window.SSAP_GENERATIONS.visibleCount()")
+        checker.check(
+            "generations: year filter narrows rows",
+            0 < (year_count or 0) < 376 and
+            str(year_count) in (cdp.evaluate("document.getElementById('gen-count').textContent") or ""),
+            str(year_count),
+        )
+        cdp.evaluate(
+            "(function () { var el = document.getElementById('gen-year');"
+            " el.value = ''; el.dispatchEvent(new Event('change', { bubbles: true })); })()"
+        )
+        wait_for("window.SSAP_GENERATIONS.visibleCount() === 376", "year clear", 8)(cdp)
+        cdp.evaluate("document.querySelector('.gen-chip[data-series=\"X\"]').click()")
+        series_count = cdp.evaluate("window.SSAP_GENERATIONS.visibleCount()")
+        checker.check(
+            "generations: series chip filters rows",
+            0 < (series_count or 0) < 376 and
+            cdp.evaluate(
+                "document.querySelector('.gen-chip[data-series=\"X\"]').classList.contains('is-active') &&"
+                " document.querySelector('.gen-chip[data-series=\"X\"]').getAttribute('aria-pressed') === 'true' &&"
+                " document.querySelector('.gen-chip[data-series=\"all\"]').classList.contains('is-active') === false"
+            ),
+            str(series_count),
+        )
+        cdp.evaluate("document.querySelector('.gen-chip[data-series=\"all\"]').click()")
+        wait_for("window.SSAP_GENERATIONS.visibleCount() === 376", "series clear", 8)(cdp)
+
+        # Metric/imperial units and theme toggle.
+        metric_power = cdp.evaluate("document.querySelector('.gen-power').textContent")
+        checker.check(
+            "generations: metric units by default",
+            cdp.evaluate("document.getElementById('gen-units').getAttribute('aria-pressed') === 'false'")
+            and "\u041d\u00b7\u043c" in (metric_power or "")
+            and "lb-ft" not in (metric_power or ""),
+            str(metric_power),
+        )
+        click(cdp, "gen-units")
+        wait_for(
+            "document.getElementById('gen-units').getAttribute('aria-pressed') === 'true'",
+            "imperial units enabled",
+            8,
+        )(cdp)
+        imperial_power = cdp.evaluate("document.querySelector('.gen-power').textContent")
+        checker.check(
+            "generations: imperial units switch power text",
+            "lb-ft" in (imperial_power or "")
+            and "\u041d\u00b7\u043c" not in (imperial_power or "")
+            and cdp.evaluate("localStorage.getItem('ssap.bmw.units') === 'imperial'"),
+            str(imperial_power),
+        )
+        click(cdp, "gen-units")
+        wait_for(
+            "document.getElementById('gen-units').getAttribute('aria-pressed') === 'false'",
+            "metric units restored",
+            8,
+        )(cdp)
+        checker.check(
+            "generations: metric units restore original text",
+            cdp.evaluate("document.querySelector('.gen-power').textContent") == metric_power
+            and cdp.evaluate("localStorage.getItem('ssap.bmw.units') === 'metric'"),
+        )
+
+        checker.check(
+            "generations: theme starts light",
+            cdp.evaluate(
+                "document.documentElement.getAttribute('data-theme') === 'light' && !document.getElementById('theme').checked"
+            ),
+        )
+        click(cdp, "theme")
+        wait_for(
+            "document.documentElement.getAttribute('data-theme') === 'dark' && document.getElementById('theme').checked === true",
+            "generations dark theme",
+            8,
+        )(cdp)
+        wait_storage(cdp, "theme", "dark")
+        checker.check(
+            "generations: dark theme persisted",
+            cdp.evaluate("localStorage.getItem('ssap_theme') === 'dark'"),
+        )
+        click(cdp, "theme")
+        wait_for(
+            "document.documentElement.getAttribute('data-theme') === 'light' && document.getElementById('theme').checked === false",
+            "generations light theme",
+            8,
+        )(cdp)
+        wait_storage(cdp, "theme", "light")
+        checker.check("generations: theme toggles back to light", True)
+
         if cdp.errors:
             checker.check(
                 "no console errors or uncaught exceptions",
