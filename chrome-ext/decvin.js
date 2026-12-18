@@ -119,6 +119,7 @@
   var search = SEARCH.createSearch({
     styleId: STYLE_ID,
     styleCss: STYLES,
+    autoFocus: true,
     onFilter: function () { applyFilter(); }
   });
 
@@ -257,6 +258,7 @@
     }
     if (panel && panel.parentNode) panel.parentNode.removeChild(panel);
     host.insertBefore(search.buildPanel(), host.firstChild);
+    search.focusInitial();
     applyFilter();
   }
 

@@ -243,6 +243,7 @@ try {
   Check 'decvin: result received' ($null -ne $out) $errorDetail
   Check 'decvin: no extension console errors' (Test-NoExtensionErrors $res) $errorDetail
   Check 'decvin: search panel attached' ($null -ne $out -and $out.panel -eq $true)
+  Check 'decvin: search panel opens focused' ($null -ne $out -and $out.focused -eq $true)
   Check 'decvin: promo blocks hidden' (
     $null -ne $out -and $out.promo -eq 'none' -and $out.promo2 -eq 'none'
   )
@@ -260,6 +261,7 @@ try {
   Check 'bimmerwork: result received' ($null -ne $out) $errorDetail
   Check 'bimmerwork: no extension console errors' (Test-NoExtensionErrors $res) $errorDetail
   Check 'bimmerwork: search panel attached' ($null -ne $out -and $out.panel -eq $true)
+  Check 'bimmerwork: search panel opens focused' ($null -ne $out -and $out.focused -eq $true)
   Check 'bimmerwork: promo rows hidden' (
     $null -ne $out -and $out.epic -eq 'none' -and $out.oem -eq 'none' -and $out.cv -eq 'none'
   )

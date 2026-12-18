@@ -39,6 +39,7 @@
     }
     var out = {
       panel: !!input,
+      focused: document.activeElement === input,
       promo: getComputedStyle(document.getElementById('mileagePromo')).display,
       promo2: getComputedStyle(document.getElementById('epicvinPromo')).display
     };

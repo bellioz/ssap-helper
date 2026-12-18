@@ -252,8 +252,25 @@
   search.addEventListener('input', applyFilters);
   if (clearButton) clearButton.addEventListener('click', clearSearch);
   resetButton.addEventListener('click', resetFilters);
-
   yearSelect.addEventListener('change', applyFilters);
+
+  function isTypingTarget(target) {
+    if (!target) return false;
+    var tag = target.tagName ? target.tagName.toUpperCase() : '';
+    return tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' ||
+      target.isContentEditable === true;
+  }
+
+  document.addEventListener('keydown', function (event) {
+    if (event.defaultPrevented || event.isComposing || event.altKey) return;
+    var key = String(event.key || '');
+    var ctrlK = (event.ctrlKey || event.metaKey) && key.toLowerCase() === 'k';
+    var slash = key === '/' && !event.ctrlKey && !event.metaKey;
+    if (!ctrlK && !slash) return;
+    if (slash && isTypingTarget(event.target)) return;
+    event.preventDefault();
+    search.focus();
+  }, true);
 
   chips.forEach(function (chip) {
     chip.addEventListener('click', function () {

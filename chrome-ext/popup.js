@@ -85,6 +85,13 @@
     openOptions('');
   });
 
+  document.addEventListener('keydown', function (event) {
+    if (event.defaultPrevented || event.isComposing || event.altKey) return;
+    if (event.key !== 'Escape') return;
+    event.preventDefault();
+    window.close();
+  });
+
   if (generationsButton) {
     generationsButton.addEventListener('click', function () {
       if (chrome.tabs && chrome.tabs.create) {

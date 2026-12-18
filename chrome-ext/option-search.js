@@ -256,6 +256,7 @@
     input.className = 'roe-dv-input';
     input.placeholder = 'Код или название опции';
     input.setAttribute('aria-label', 'Поиск по опциям');
+    input.setAttribute('aria-keyshortcuts', '/ Control+K');
     input.autocomplete = 'off';
     input.spellcheck = false;
     input.value = opts.initialQuery || '';
@@ -322,6 +323,51 @@
     var clearButton = null;
     var countNode = null;
     var emptyNode = null;
+    var autoFocusPending = opts.autoFocus !== false;
+    var shortcutHandler = null;
+
+    function isEditableTarget(target) {
+      if (!target) return false;
+      var tag = target.tagName ? target.tagName.toUpperCase() : '';
+      return tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' ||
+        target.isContentEditable === true;
+    }
+
+    function removeShortcut() {
+      if (!shortcutHandler) return;
+      document.removeEventListener('keydown', shortcutHandler, true);
+      shortcutHandler = null;
+    }
+
+    function bindShortcut() {
+      removeShortcut();
+      shortcutHandler = function (event) {
+        if (event.defaultPrevented || event.isComposing || event.altKey) return;
+        var key = String(event.key || '');
+        var ctrlK = (event.ctrlKey || event.metaKey) && key.toLowerCase() === 'k';
+        var slash = key === '/' && !event.ctrlKey && !event.metaKey;
+        if (!ctrlK && !slash) return;
+        if (!panel || !input || !panel.isConnected) return;
+        if (slash && isEditableTarget(event.target)) return;
+        event.preventDefault();
+        input.focus();
+      };
+      document.addEventListener('keydown', shortcutHandler, true);
+    }
+
+    function focusInitial() {
+      if (!autoFocusPending) return false;
+      if (!panel || !input || !panel.isConnected) return false;
+      autoFocusPending = false;
+      var active = document.activeElement;
+      if (active && active !== document.body && active !== document.documentElement) return false;
+      try {
+        input.focus({ preventScroll: true });
+      } catch (e) {
+        input.focus();
+      }
+      return document.activeElement === input;
+    }
 
     function ensureStyle() {
       if (!opts.styleId || !STYLE) return;
@@ -359,11 +405,13 @@
       clearButton = parts.clearButton;
       countNode = parts.countNode;
       emptyNode = parts.emptyNode;
+      bindShortcut();
       return panel;
     }
 
     function removePanel() {
       if (panel && panel.parentNode) panel.parentNode.removeChild(panel);
+      removeShortcut();
       panel = null;
       input = null;
       clearButton = null;
@@ -392,6 +440,7 @@
       ensureStyle: ensureStyle,
       buildPanel: buildPanel,
       removePanel: removePanel,
+      focusInitial: focusInitial,
       destroy: destroy,
       clear: clear,
       update: update

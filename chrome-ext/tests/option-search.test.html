@@ -117,6 +117,48 @@
     window.__xss === undefined);
   box.remove();
 
+  // search panel shortcuts + initial focus
+  var search = S.createSearch({ autoFocus: true });
+  var searchPanel = search.buildPanel();
+  document.body.appendChild(searchPanel);
+  var searchInput = searchPanel.querySelector('.roe-dv-input');
+  eq('search input advertises shortcuts', searchInput.getAttribute('aria-keyshortcuts'), '/ Control+K');
+  check('focusInitial focuses search on idle page',
+    search.focusInitial() === true && document.activeElement === searchInput);
+  searchInput.blur();
+  var slashOnBody = new KeyboardEvent('keydown', { key: '/', bubbles: true, cancelable: true });
+  document.body.dispatchEvent(slashOnBody);
+  check('slash focuses option search',
+    document.activeElement === searchInput && slashOnBody.defaultPrevented);
+  var otherInput = document.createElement('input');
+  document.body.appendChild(otherInput);
+  otherInput.focus();
+  var slashInInput = new KeyboardEvent('keydown', { key: '/', bubbles: true, cancelable: true });
+  otherInput.dispatchEvent(slashInInput);
+  check('slash ignored while typing in an input',
+    document.activeElement === otherInput && !slashInInput.defaultPrevented);
+  var ctrlK = new KeyboardEvent('keydown', { key: 'k', ctrlKey: true, bubbles: true, cancelable: true });
+  otherInput.dispatchEvent(ctrlK);
+  check('Ctrl+K focuses option search from another input',
+    document.activeElement === searchInput && ctrlK.defaultPrevented);
+  search.destroy();
+  otherInput.remove();
+  var slashAfterDestroy = new KeyboardEvent('keydown', { key: '/', bubbles: true, cancelable: true });
+  document.body.dispatchEvent(slashAfterDestroy);
+  check('destroy removes search shortcut',
+    document.querySelector('.roe-dv-panel') === null && !slashAfterDestroy.defaultPrevented);
+
+  var search2 = S.createSearch({ autoFocus: true });
+  var searchPanel2 = search2.buildPanel();
+  document.body.appendChild(searchPanel2);
+  var other2 = document.createElement('input');
+  document.body.appendChild(other2);
+  other2.focus();
+  check('focusInitial does not steal focus from another input',
+    search2.focusInitial() === false && document.activeElement === other2);
+  search2.destroy();
+  other2.remove();
+
   var failed = results.filter(function (r) { return r.indexOf('FAIL') === 0; }).length;
   var pre = document.getElementById('out');
   pre.textContent = results.join('\n') + '\nRESULT ' + (failed ? 'FAIL (' + failed + ')' : 'PASS');

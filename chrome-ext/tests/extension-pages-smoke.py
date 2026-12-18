@@ -551,6 +551,26 @@ def main() -> int:
             and cdp.evaluate("!!document.getElementById('settings') && !!document.getElementById('generations')"),
         )
         checker.check(
+            "popup: Escape invokes window.close",
+            cdp.evaluate(
+                "(function () {"
+                " var original = window.close;"
+                " var patched = false;"
+                " var calls = 0;"
+                " var stub = function () { calls++; };"
+                " try { window.close = stub; patched = window.close === stub; } catch (e) {}"
+                " if (!patched) {"
+                "   try { Object.defineProperty(window, 'close', { configurable: true, writable: true, value: stub });"
+                "         patched = window.close === stub; } catch (e) {}"
+                " }"
+                " if (patched) document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));"
+                " var ok = patched && calls === 1;"
+                " try { window.close = original; } catch (e) {}"
+                " return ok;"
+                " })()"
+            ),
+        )
+        checker.check(
             "popup: master off shows hint",
             cdp.evaluate("document.getElementById('hint').textContent.length > 0"),
         )
@@ -572,6 +592,7 @@ def main() -> int:
         checker.check("options: picks up popup master change and saved clean off", True)
 
         # 5. Reset restores defaults in storage and UI.
+        reset_label = cdp.evaluate("document.getElementById('reset').textContent")
         click(cdp, "reset")
         wait_for("document.getElementById('reset').classList.contains('is-confirm')", "reset armed", 8)(cdp)
         checker.check(
@@ -580,6 +601,21 @@ def main() -> int:
             and cdp.evaluate("document.getElementById('reset').disabled === false")
             and cdp.evaluate("document.getElementById('hint').textContent.length > 0"),
         )
+        time.sleep(3.2)
+        wait_for(
+            "!document.getElementById('reset').classList.contains('is-confirm') &&"
+            f" document.getElementById('reset').textContent === {json.dumps(reset_label)} &&"
+            " document.getElementById('reset').disabled === false &&"
+            " document.getElementById('hint').textContent === ''",
+            "reset confirmation expires after timeout",
+            3,
+        )(cdp)
+        checker.check(
+            "options: reset confirmation expires after 3 s without changes",
+            storage_get(cdp, "clean") is False,
+        )
+        click(cdp, "reset")
+        wait_for("document.getElementById('reset').classList.contains('is-confirm')", "reset armed again", 8)(cdp)
         click(cdp, "reset")
         wait_storage(cdp, "clean", True)
         wait_for(
@@ -627,6 +663,17 @@ def main() -> int:
                 "(function () { var o = document.getElementById('gen-year').options;"
                 " return o.length === 53 && o[0].value === '' && o[1].value === '2026' &&"
                 " o[o.length - 1].value === '1975'; })()"
+            ),
+        )
+        checker.check(
+            "generations: search shortcut focuses input",
+            cdp.evaluate(
+                "(function () { var s = document.getElementById('gen-search');"
+                " s.blur();"
+                " var ev = new KeyboardEvent('keydown', { key: '/', bubbles: true, cancelable: true });"
+                " document.body.dispatchEvent(ev);"
+                " return document.activeElement === s && ev.defaultPrevented &&"
+                " s.getAttribute('aria-keyshortcuts') === '/ Control+K'; })()"
             ),
         )
 
@@ -758,6 +805,38 @@ def main() -> int:
         )(cdp)
         wait_storage(cdp, "theme", "light")
         checker.check("generations: theme toggles back to light", True)
+
+        # 7. Popup "Generations BMW" button opens the page in a real new tab.
+        navigate(cdp, popup_url, "!!document.getElementById('generations')")
+        before_ids = {
+            target.get("id")
+            for target in http_json(debug_port, "/json/list")
+            if target.get("type") == "page"
+        }
+        click(cdp, "generations")
+        gen_target = None
+        deadline = time.time() + 8.0
+        while time.time() < deadline:
+            try:
+                targets = http_json(debug_port, "/json/list")
+            except Exception:
+                targets = []
+            for target in targets:
+                if (
+                    target.get("type") == "page"
+                    and target.get("id") not in before_ids
+                    and (target.get("url") or "").startswith(generations_url)
+                ):
+                    gen_target = target
+                    break
+            if gen_target:
+                break
+            time.sleep(0.1)
+        checker.check(
+            "popup: Generations BMW button opens generations.html tab",
+            gen_target is not None,
+            str(targets)[:200] if not gen_target else "",
+        )
 
         if cdp.errors:
             checker.check(

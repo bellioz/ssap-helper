@@ -137,6 +137,12 @@
     function check(name, cond) { results.push((cond ? 'PASS ' : 'FAIL ') + name); }
 
     check('panel attached', !!panelInput());
+    check('panel opens with search focused', document.activeElement === panelInput());
+    panelInput().blur();
+    var slashShortcut = new KeyboardEvent('keydown', { key: '/', bubbles: true, cancelable: true });
+    document.body.dispatchEvent(slashShortcut);
+    check('slash shortcut focuses option search',
+      document.activeElement === panelInput() && slashShortcut.defaultPrevented);
     check('style injected', !!document.getElementById('roe-dv-style'));
     var label = document.querySelector('.roe-dv-panel .roe-dv-label');
     check('native label rendered', !!label && label.textContent === 'Поиск по опциям');

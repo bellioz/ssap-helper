@@ -113,6 +113,21 @@
     check('first group header', groups[0].textContent.indexOf('Pre-LCI (2008–2010)') !== -1 && groups[0].textContent.indexOf('1 серия') !== -1 && groups[0].textContent.indexOf('E82 / E88') !== -1);
     check('lci group badge styled', !!document.querySelector('.gen-group .gen-phase.is-lci'));
     check('group header scrolls with table (not sticky)', getComputedStyle(document.querySelector('.gen-group th')).position === 'static');
+
+    search.blur();
+    var slashSearch = new KeyboardEvent('keydown', { key: '/', bubbles: true, cancelable: true });
+    document.body.dispatchEvent(slashSearch);
+    check('slash focuses generations search',
+      document.activeElement === search && slashSearch.defaultPrevented);
+    year.focus();
+    var slashSelect = new KeyboardEvent('keydown', { key: '/', bubbles: true, cancelable: true });
+    year.dispatchEvent(slashSelect);
+    check('slash in year select is not hijacked',
+      document.activeElement === year && !slashSelect.defaultPrevented);
+    var ctrlKSearch = new KeyboardEvent('keydown', { key: 'k', ctrlKey: true, bubbles: true, cancelable: true });
+    year.dispatchEvent(ctrlKSearch);
+    check('Ctrl+K focuses generations search',
+      document.activeElement === search && ctrlKSearch.defaultPrevented);
     check('first power metric', document.querySelector('.gen-power').textContent.indexOf('230 л.с.') !== -1 && document.querySelector('.gen-power').textContent.indexOf('271 Н·м') !== -1);
 
     input(search, 'G05');

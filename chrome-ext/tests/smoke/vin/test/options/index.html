@@ -33,6 +33,7 @@
     }
     var out = {
       panel: !!input,
+      focused: document.activeElement === input,
       epic: getComputedStyle(document.getElementById('epic_report')).display,
       oem: getComputedStyle(document.getElementById('oem-row')).display,
       cv: getComputedStyle(document.getElementById('cv-row')).display,

@@ -149,6 +149,12 @@
     check('market row stays visible', !hidden(marketRow));
 
     check('search panel attached initially', !!document.querySelector('.roe-dv-panel') && !!panelInput());
+    check('search panel opens focused', document.activeElement === panelInput());
+    panelInput().blur();
+    var slashShortcut = new KeyboardEvent('keydown', { key: '/', bubbles: true, cancelable: true });
+    document.body.dispatchEvent(slashShortcut);
+    check('slash shortcut focuses bimmer.work search',
+      document.activeElement === panelInput() && slashShortcut.defaultPrevented);
     check('search label rendered', !!document.querySelector('.roe-dv-panel .roe-dv-label') && document.querySelector('.roe-dv-panel .roe-dv-label').textContent === 'Поиск по опциям');
     check('search count initial 3 of 3', panelCount() === 'Показано: 3 из 3');
     check('search empty hidden initially', !!panelEmpty() && panelEmpty().hidden === true);

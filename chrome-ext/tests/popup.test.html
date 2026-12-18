@@ -12,6 +12,16 @@
   window.__activeUrl = 'https://www.realoem.com/bmw/enUS/showparts?id=test';
   window.__created = [];
   window.__openOptionsCalls = 0;
+  window.__closed = 0;
+  try {
+    Object.defineProperty(window, 'close', {
+      configurable: true,
+      writable: true,
+      value: function () { window.__closed++; }
+    });
+  } catch (e) {
+    window.close = function () { window.__closed++; };
+  }
   window.chrome = {
     runtime: {
       getManifest: function () { return { version: 'test' }; },
@@ -97,6 +107,11 @@
     check('generations button opens generations page',
       lastCreated() === 'chrome-extension://testid/generations.html' &&
       window.__created.length === createdBeforeOther + 1);
+
+    document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'a', bubbles: true, cancelable: true }));
+    check('other key does not close popup', window.__closed === 0);
+    document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
+    check('escape closes popup', window.__closed === 1);
 
     var failed = results.filter(function (r) { return r.indexOf('FAIL') === 0; }).length;
     document.getElementById('out').textContent = results.join('\n') + '\nRESULT ' + (failed ? 'FAIL (' + failed + ')' : 'PASS');
