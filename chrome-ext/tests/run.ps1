@@ -284,12 +284,17 @@ Start-Dom ($delayUrl + 'off') 'delay-decvin-off' 5000
 $delayUrl = $testsBaseUrl + 'storage-delay-bimmerwork.test.html?case='
 Start-Dom ($delayUrl + 'on') 'delay-bimmer-on' 5000
 Start-Dom ($delayUrl + 'off') 'delay-bimmer-off' 5000
+Start-Dom ($testsBaseUrl + 'toggles.test.html?raf=off') 'toggles-raf' 7000
 foreach ($name in @('delay-decvin-on', 'delay-decvin-off', 'delay-bimmer-on', 'delay-bimmer-off')) {
   $dom = Wait-Dom $name
   $pre = Get-Pre $dom 'out'
   Check "${name}: RESULT PASS" ($pre -match 'RESULT PASS')
   if ($pre -and $pre -notmatch 'RESULT PASS') { Write-Host $pre }
 }
+$dom = Wait-Dom 'toggles-raf'
+$pre = Get-Pre $dom 'out'
+Check 'toggles (no requestAnimationFrame): RESULT PASS' ($pre -match 'RESULT PASS')
+if ($pre -and $pre -notmatch 'RESULT PASS') { Write-Host $pre }
 
 # --- real unpacked extension smoke test ---------------------------------------
 $smokeScript = Join-Path $testsRoot 'extension-smoke.ps1'

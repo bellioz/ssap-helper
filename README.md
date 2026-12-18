@@ -288,7 +288,8 @@ powershell -ExecutionPolicy Bypass -File chrome-ext/tests/run.ps1
   `clearHighlights`, регистр, несколько вхождений, нормализация пробелов,
   безопасность HTML);
 - `tests/toggles.test.html` — CSS-переключатели, `ads.js`, восстановление
-  скрытого, отчёт о рекламе;
+  скрытого, отчёт о рекламе; вариант `?raf=off` проверяет запасной `setTimeout`
+  для `sweepPlaceholders`, когда `requestAnimationFrame` не вызывается;
 - `tests/gate-site.test.html` — мастер-переключатель `realoem.com` в `gate.js`;
 - `tests/gate-race.test.html` — при медленном `chrome.storage` `gate.js` метит
   `data-roe-ready=pending`, а `content.js`/`ads.js` ждут готовности и не

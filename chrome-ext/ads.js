@@ -154,8 +154,16 @@
   function schedule() {
     if (!started || scheduled) return;
     scheduled = true;
-    requestAnimationFrame(function () {
+    var finished = false;
+    var fallbackTimer = null;
+    function run() {
+      if (finished) return;
+      finished = true;
       scheduled = false;
+      if (fallbackTimer !== null) {
+        clearTimeout(fallbackTimer);
+        fallbackTimer = null;
+      }
       if (!started) return;
       sweepAds(document);
       var now = Date.now();
@@ -163,7 +171,12 @@
         lastPlaceholderSweep = now;
         sweepPlaceholders();
       }
-    });
+    }
+    // rAF keeps the sweep in the paint cycle; the timer fallback still runs
+    // the sweep when frames are throttled (background tab, headless CI).
+    fallbackTimer = setTimeout(run, 100);
+    if (typeof requestAnimationFrame === 'function') requestAnimationFrame(run);
+    else run();
   }
 
   function start() {
