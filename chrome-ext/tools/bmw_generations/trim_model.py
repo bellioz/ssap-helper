@@ -55,6 +55,9 @@ class BmwTrim:
     code: str = ""
     note_ru: str = ""
     note_en: str = ""
+    trans2: str = ""
+    gears2: int = 0
+    code2: str = ""
 
     @property
     def start_year(self) -> int:
@@ -99,15 +102,24 @@ class BmwTrim:
                 text += f" · {self.torque_nm} {torque_label}"
         return text
 
-    def trans_text(self, locale: str) -> str:
-        """Коробка передач: число ступеней, тип и код."""
-        if self.trans == "ev":
+    def _trans_one(self, trans: str, gears: int, code: str, locale: str) -> str:
+        if trans == "ev":
             return "Одноступенчатый редуктор" if locale == "ru" else "Single-speed reduction gear"
-        label = TRANS_LABELS.get(self.trans, ("", ""))[0 if locale == "ru" else 1]
+        label = TRANS_LABELS.get(trans, ("", ""))[0 if locale == "ru" else 1]
+        if not gears:
+            return f"{label} {code}".strip()
         sep = "-" if locale == "ru" else ""
-        text = f"{self.gears}{sep}{label}"
-        if self.code:
-            text = f"{text} {self.code}"
+        text = f"{gears}{sep}{label}"
+        if code:
+            text = f"{text} {code}"
+        return text
+
+    def trans_text(self, locale: str) -> str:
+        """Коробка передач: число ступеней, тип и код; при наличии — вторая КПП."""
+        text = self._trans_one(self.trans, self.gears, self.code, locale)
+        if self.trans2:
+            alt = self._trans_one(self.trans2, self.gears2, self.code2, locale)
+            text = f"{text} / {alt}"
         return text
 
     def note(self, locale: str) -> str:
@@ -144,6 +156,9 @@ def T(
     code: str = "",
     note_ru: str = "",
     note_en: str = "",
+    trans2: str = "",
+    gears2: int = 0,
+    code2: str = "",
 ) -> BmwTrim:
     """Компактный конструктор версии: порядок аргументов фиксирован."""
     return BmwTrim(
@@ -160,4 +175,7 @@ def T(
         code=code,
         note_ru=note_ru,
         note_en=note_en,
+        trans2=trans2,
+        gears2=gears2,
+        code2=code2,
     )

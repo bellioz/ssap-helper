@@ -170,7 +170,22 @@
     check('G26 i4 xDrive40 2024, M60 2026', !!findTrim('G26', 'xDrive40', '2024') && !!findTrim('G26', 'M60 xDrive', '2026'));
     check('G60 i5 xDrive40 2025–2026', !!findTrim('G60', 'xDrive40', '2025–2026'));
     check('G09 XM 2023–2025 and Label 2024–2026', !!findTrim('G09', 'XM', '2023–2025') && !!findTrim('G09', 'XM Label', '2024–2026'));
-    check('E60/E61 550i has US-market 6MT rows', hasTrim('E60 / E61', '550i', '2006–2007', '6-МКПП') && hasTrim('E60 / E61', '550i', '2008–2010', '6-МКПП') && hasTrim('E60 / E61', '550i', '2008–2010', 'ZF 6HP28'));
+    var p550 = allTrims(function (item) {
+      return item.gen.chassis === 'E60 / E61' && item.trim.model === '550i';
+    });
+    check('E60/E61 550i one row per phase with AT and 6MT', p550.length === 2 && p550.every(function (item) {
+      return item.trim.transRu.indexOf('6-АКПП') !== -1 && item.trim.transRu.indexOf('6-МКПП') !== -1;
+    }));
+    check('E23 733i 4MT and 3AT in one row', (function () {
+      var t = findTrim('E23', '733i', '1978–1984');
+      return !!t && t.transRu.indexOf('4-МКПП') !== -1 && t.transRu.indexOf('3-АКПП') !== -1;
+    })());
+    check('E46 M3 SMG II and E53 X5 3.0i 6MT shown', (function () {
+      var m3 = findTrim('E46', 'M3', '2004–2006');
+      return !!m3 && m3.transRu.indexOf('SMG II') !== -1 && m3.transRu.indexOf('6-МКПП') !== -1 &&
+        hasTrim('E53', '3.0i', '2004–2006', '6-МКПП') && hasTrim('E53', '3.0i', '2004–2006', '5-АКПП');
+    })());
+    check('F30 340i, F80 M3 Competition, F87 M2 and G29 M40i show both gearboxes', hasTrim('F30', '340i', '2016–2018', '6-МКПП') && hasTrim('F30', '340i', '2016–2018', '8-АКПП') && hasTrim('F80', 'M3 Competition', '2018', '6-МКПП') && hasTrim('F80', 'M3 Competition', '2018', 'DCT') && hasTrim('F87', 'M2', '2018', '6-МКПП') && hasTrim('F87', 'M2', '2018', 'DCT') && hasTrim('G29', 'M40i', '2023–2026', '6-МКПП') && hasTrim('G29', 'M40i', '2023–2026', '8-АКПП'));
     check('F95/F96 X5 M and X6 M Competition-only LCI', !!findTrim('F95', 'X5 M Competition', '2024–2026') && !findTrim('F95', 'X5 M', '2024–2026') && !!findTrim('F96', 'X6 M Competition', '2024–2026'));
 
     search.blur();
