@@ -2,8 +2,9 @@
 <#
   Packages the extension into a single distributable file.
 
-    dist/SSAP-Helper-<version>.zip   unzip -> chrome://extensions -> Load unpacked
-    dist/SSAP-Helper-<version>.crx   optional, with -Crx
+    dist/SSAP-Helper-<version>.zip         unzip -> chrome://extensions -> Load unpacked
+    dist/SSAP-Helper-<version>.crx         optional, with -Crx
+    dist/SSAP-Helper-<version>-store.zip   ready for Chrome Web Store upload, with -Store
 
   Chrome cannot run an MV3 extension from a single JS file: it always needs a
   folder with manifest.json and its assets. The ZIP is that folder packed into
@@ -13,17 +14,26 @@
   Runtime files are taken from manifest.json (content scripts, popup, icons),
   so a new file only has to be declared in the manifest once.
 
+  The -Store package strips update_url (the Chrome Web Store manages updates
+  itself) and validates the manifest description length (max 132 characters).
+  It cannot be combined with -Crx.
+
   The signing key is kept in %LOCALAPPDATA%\SSAPHelper\pack-key.pem so
   repeated CRX builds keep the same extension ID. Set SSAP_PACK_KEY to a key
   path to use another key (CI release builds).
 
-  Usage:  powershell -ExecutionPolicy Bypass -File pack.ps1 [-Crx]
+  Usage:  powershell -ExecutionPolicy Bypass -File pack.ps1 [-Crx | -Store]
 #>
 param(
-  [switch]$Crx
+  [switch]$Crx,
+  [switch]$Store
 )
 
 $ErrorActionPreference = 'Stop'
+
+if ($Crx -and $Store) {
+  throw 'Use either -Crx or -Store, not both.'
+}
 
 $root = Split-Path -Parent $MyInvocation.MyCommand.Path
 $utf8 = New-Object System.Text.UTF8Encoding($false)
@@ -42,7 +52,7 @@ New-Item -ItemType Directory -Force $dist | Out-Null
 $files = @(Get-ExtensionRuntimeFiles -Root $root -Manifest $manifest -Encoding $utf8)
 
 # --- staging ------------------------------------------------------------------
-$stage = Join-Path $env:TEMP "realoem-enhancer-pack-$version"
+$stage = Join-Path $env:TEMP "realoem-enhancer-pack-$version$(if ($Store) { '-store' } else { '' })"
 Remove-Item $stage -Recurse -Force -ErrorAction SilentlyContinue
 New-Item -ItemType Directory -Force $stage | Out-Null
 
@@ -55,8 +65,23 @@ foreach ($relative in $files) {
   Copy-Item $source $destination -Force
 }
 
+if ($Store) {
+  $stageManifest = Join-Path $stage 'manifest.json'
+  $text = [System.IO.File]::ReadAllText($stageManifest, $utf8)
+  $text = [regex]::Replace($text, '(?m)^[ \t]*"update_url"\s*:\s*"[^"]*",?[ \t]*\r?\n', '')
+  $parsed = $text | ConvertFrom-Json
+  if ($parsed.PSObject.Properties.Name -contains 'update_url') {
+    throw 'Store manifest still contains update_url.'
+  }
+  if ([string]$parsed.description.Length -gt 132) {
+    throw "Store manifest description is too long: $($parsed.description.Length) characters (max 132)."
+  }
+  [System.IO.File]::WriteAllText($stageManifest, $text, $utf8)
+}
+
 # --- zip (forward slashes on every platform) ----------------------------------
-$zip = Join-Path $dist "SSAP-Helper-$version.zip"
+$zipName = if ($Store) { "SSAP-Helper-$version-store.zip" } else { "SSAP-Helper-$version.zip" }
+$zip = Join-Path $dist $zipName
 if (Test-Path $zip) { Remove-Item $zip -Force }
 Add-Type -AssemblyName System.IO.Compression
 Add-Type -AssemblyName System.IO.Compression.FileSystem

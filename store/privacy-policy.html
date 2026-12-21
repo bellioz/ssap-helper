@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SSAP Helper — Политика конфиденциальности</title>
+<style>
+  body { max-width: 760px; margin: 40px auto; padding: 0 20px; font: 16px/1.6 system-ui, sans-serif; color: #1f2328; }
+  h1 { font-size: 28px; margin-bottom: 8px; }
+  h2 { font-size: 20px; margin-top: 28px; }
+  code { background: #f3f4f6; padding: 1px 4px; border-radius: 4px; }
+  .muted { color: #57606a; }
+</style>
+</head>
+<body>
+<h1>Политика конфиденциальности SSAP Helper</h1>
+<p class="muted">Последнее обновление: 21 декабря 2026 г.</p>
+
+<p>SSAP Helper — расширение для Chrome, которое помогает работать с каталогами BMW на сайтах realoem.com, dec.vin и bimmer.work, а также содержит справочник поколений BMW.</p>
+
+<h2>Какие данные собираются</h2>
+<p>Расширение <strong>не собирает, не передаёт и не продаёт</strong> персональные данные. У расширения нет серверов, аналитики, рекламных идентификаторов и телеметрии.</p>
+
+<h2>Что хранится локально</h2>
+<p>Настройки расширения (включённые функции, выбранные вкладки, единицы измерения, тема оформления) сохраняются в <code>chrome.storage.sync</code>, чтобы синхронизироваться между устройствами через аккаунт Chrome пользователя. Эти данные не отправляются разработчику.</p>
+
+<h2>Обработка содержимого страниц</h2>
+<p>На сайтах realoem.com, dec.vin и bimmer.work расширение читает содержимое страницы только для выполнения своих функций: группировки таблиц, поиска и копирования кодов опций, скрытия рекламных и навязчивых элементов. Обработка происходит локально в браузере. Данные буфера обмена используются только по явному действию пользователя (кнопка копирования).</p>
+
+<h2>Необязательный веб-прокси</h2>
+<p>В настройках dec.vin можно включить режим работы через веб-прокси. При его включении расширение запрашивает дополнительное разрешение на доступ к сайтам и регистрирует обработчик страниц результата dec.vin. Обработчик проверяет, что страница относится к dec.vin, прежде чем применять функции расширения. Режим можно отключить в любой момент.</p>
+
+<h2>Блокировка рекламы</h2>
+<p>Статические правила <code>declarativeNetRequest</code> блокируют запросы к рекламным сетям, инициированные сайтом realoem.com. Правила не собирают и не передают информацию о пользователе.</p>
+
+<h2>Сторонние сайты</h2>
+<p>Расширение не изменяет политику конфиденциальности сайтов realoem.com, dec.vin и bimmer.work. При переходе на эти сайты действуют их собственные правила.</p>
+
+<h2>Изменения политики</h2>
+<p>Актуальная версия политики всегда доступна на этой странице. При существенных изменениях будет обновлена дата в начале документа.</p>
+
+<h2>Контакты</h2>
+<p>Вопросы можно задать через Issues репозитория: <a href="https://github.com/bellioz/ssap-helper/issues">github.com/bellioz/ssap-helper/issues</a>.</p>
+
+<hr>
+<h2>Privacy Policy (English summary)</h2>
+<p>SSAP Helper does not collect, transmit, or sell personal data. Settings are stored in <code>chrome.storage.sync</code> and are not sent to the developer. Page content on realoem.com, dec.vin, and bimmer.work is processed locally in the browser. Clipboard access is used only on explicit user action. The optional web-proxy mode for dec.vin requires an optional host permission granted by the user and can be disabled at any time. Static <code>declarativeNetRequest</code> rules block ad requests initiated by realoem.com.</p>
+</body>
+</html>

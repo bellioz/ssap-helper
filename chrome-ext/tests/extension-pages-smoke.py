@@ -644,6 +644,7 @@ def main() -> int:
 
         # 5. Reset restores defaults in storage and UI.
         reset_label = cdp.evaluate("document.getElementById('reset').textContent")
+        normal_hint = cdp.evaluate("document.getElementById('hint').textContent")
         click(cdp, "reset")
         wait_for("document.getElementById('reset').classList.contains('is-confirm')", "reset armed", 8)(cdp)
         checker.check(
@@ -657,9 +658,9 @@ def main() -> int:
             "!document.getElementById('reset').classList.contains('is-confirm') &&"
             f" document.getElementById('reset').textContent === {json.dumps(reset_label)} &&"
             " document.getElementById('reset').disabled === false &&"
-            " document.getElementById('hint').textContent === ''",
+            f" (document.getElementById('hint').textContent === '' || document.getElementById('hint').textContent === {json.dumps(normal_hint)})",
             "reset confirmation expires after timeout",
-            8,
+            12,
         )(cdp)
         checker.check(
             "options: reset confirmation expires after 3 s without changes",

@@ -137,8 +137,9 @@ unpacked-расширения в Edge/Chromium (локальный сервер 
 ## Один файл (дистрибутив)
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File pack.ps1        # только zip
-powershell -ExecutionPolicy Bypass -File pack.ps1 -Crx   # zip + crx
+powershell -ExecutionPolicy Bypass -File pack.ps1         # только zip
+powershell -ExecutionPolicy Bypass -File pack.ps1 -Crx    # zip + crx
+powershell -ExecutionPolicy Bypass -File pack.ps1 -Store  # zip для Chrome Web Store
 ```
 
 Результат — в `../dist/`:
@@ -147,10 +148,13 @@ powershell -ExecutionPolicy Bypass -File pack.ps1 -Crx   # zip + crx
 | --- | --- |
 | `SSAP-Helper-<версия>.zip` | распаковать и «Загрузить распакованное расширение» — надёжный путь; внутри только runtime-файлы, без исходников и скриптов сборки |
 | `SSAP-Helper-<версия>.crx` | один файл-установщик; Chrome может отказать в установке не из Web Store (`CRX_REQUIRED_PROOF_MISSING`), в Chromium/Edge обычно ставится |
+| `SSAP-Helper-<версия>-store.zip` | загрузить в Chrome Web Store Developer Dashboard (`-Store`): `update_url` удалён, описание проверено на лимит 132 символа; с `-Crx` не сочетается |
 
 `pack.ps1` сначала запускает `build.ps1`, затем берёт список runtime-файлов
 прямо из `manifest.json` (content scripts, popup, options, иконки и ссылки
 из HTML-страниц) и упаковывает их.
+В режиме `-Store` из `manifest.json` в архиве удаляется `update_url`:
+обновлениями опубликованного расширения управляет Chrome Web Store.
 Ключ подписи CRX хранится в `%LOCALAPPDATA%\SSAPHelper\pack-key.pem`,
 поэтому ID расширения не меняется между сборками — не удаляйте его, если
 будете обновлять CRX.

@@ -191,9 +191,13 @@ BlockAway, Proxyium, ProxyPal, Reflect4-хосты, ProxFree и другие.
 
 Для сборки одного файла: `chrome-ext/pack.ps1` (ZIP) или
 `chrome-ext/pack.ps1 -Crx` (дополнительно подписанный CRX) — результат в
-`dist/`. Для Web Store папку `chrome-ext` пакуют без `build.ps1`, `pack.ps1`,
-`src/`, `tests/`, `tools/` и README; `pack.ps1` собирает runtime-файлы по
-манифесту и ссылкам HTML, включая `generations.html`.
+`dist/`. Для загрузки в Chrome Web Store: `chrome-ext/pack.ps1 -Store` —
+собирает `dist/SSAP-Helper-<версия>-store.zip` без `update_url` (обновлениями
+управляет Store) и проверяет, что описание в манифесте не длиннее 132
+символов. Материалы для карточки Store и политика конфиденциальности лежат в
+`store/`. `pack.ps1` собирает runtime-файлы по манифесту и ссылкам HTML,
+включая `generations.html`, без `build.ps1`, `pack.ps1`, `src/`, `tests/`,
+`tools/` и README.
 
 ## Меню и настройки
 

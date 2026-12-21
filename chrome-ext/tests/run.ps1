@@ -739,6 +739,40 @@ if (Test-Path $zipPath) {
   )
 }
 
+# --- Chrome Web Store package -------------------------------------------------
+& (Join-Path $root 'pack.ps1') -Store | Out-Host
+$storeZipPath = Join-Path $repo "dist\SSAP-Helper-$version-store.zip"
+Check 'pack store: zip exists' (Test-Path $storeZipPath)
+if (Test-Path $storeZipPath) {
+  $storeArchive = [System.IO.Compression.ZipFile]::OpenRead($storeZipPath)
+  try {
+    $storeNames = @($storeArchive.Entries | ForEach-Object { $_.FullName })
+    $storeManifestEntry = $storeArchive.GetEntry('manifest.json')
+    $storeReader = New-Object System.IO.StreamReader($storeManifestEntry.Open(), $utf8)
+    try {
+      $storeManifest = $storeReader.ReadToEnd() | ConvertFrom-Json
+    } finally {
+      $storeReader.Dispose()
+    }
+  } finally {
+    $storeArchive.Dispose()
+  }
+
+  . (Join-Path $root 'tools\runtime-files.ps1')
+  $expectedStore = @(Get-ExtensionRuntimeFiles -Root $root -Manifest $manifest -Encoding $utf8)
+  $missingStore = @($expectedStore | Where-Object { $storeNames -notcontains $_ })
+  $extraStore = @($storeNames | Where-Object { $expectedStore -notcontains $_ })
+
+  Check 'pack store: update_url removed' (-not ($storeManifest.PSObject.Properties.Name -contains 'update_url'))
+  Check 'pack store: description fits 132-char limit' (
+    ([string]$storeManifest.description).Length -gt 0 -and ([string]$storeManifest.description).Length -le 132
+  ) "length $(([string]$storeManifest.description).Length)"
+  Check 'pack store: version matches' ($storeManifest.version -eq $version)
+  Check 'pack store: every runtime file inside' ($missingStore.Count -eq 0) ($missingStore -join ', ')
+  Check 'pack store: no unexpected files' ($extraStore.Count -eq 0) ($extraStore -join ', ')
+  Check 'pack store: has 128px icon' ($storeNames -contains 'icons/icon-128.png')
+}
+
 if (-not $KeepTemp) { Remove-Item $temp -Recurse -Force -ErrorAction SilentlyContinue }
 
 if ($script:fail -gt 0) {
