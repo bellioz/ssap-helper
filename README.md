@@ -160,7 +160,7 @@ BlockAway, Proxyium, ProxyPal, Reflect4-хосты, ProxFree и другие.
 `generations.html` — справочник версий BMW для рынка США. Исходные данные
 лежат в `chrome-ext/tools/bmw_generations/`, а скрипт
 `chrome-ext/tools/generate_generations.py` собирает из них
-`chrome-ext/generations-data.js` (105 поколений, 443 версий, 173 группы,
+`chrome-ext/generations-data.js` (105 поколений, 443 версии, 173 группы,
 модельные годы США 1975–2026). Готовый файл лежит внутри расширения.
 Мощность указана в американских hp (SAE net) и кВт, крутящий момент — в Н·м
 или lb-ft. В колонке трансмиссии через «/» перечислены все КПП, которые
@@ -345,13 +345,13 @@ powershell -ExecutionPolicy Bypass -File chrome-ext/tests/run.ps1
     записывают `*_master`, синхронизируются с `options.html`), `Esc` вызывает
     `window.close`, кнопка «Поколения BMW» открывает `generations.html` в
     новой вкладке;
-  - справочник поколений: загрузка 105 поколений / 443 версий / 173 групп,
+  - справочник поколений: загрузка 105 поколений / 443 версии / 173 групп,
     горячая клавиша `/` для фокуса поиска, поиск `G05` с безопасной
     подсветкой только видимых совпадений и снятием меток при очистке, пустое
     состояние и сброс фильтров, фильтр по году и чипу серии `X`,
     метрические/имперские единицы и тёмная/светлая тема с сохранением в
     `chrome.storage`;
-- `tests/generations.test.html` — 105 поколений / 443 версий, поиск, год,
+- `tests/generations.test.html` — 105 поколений / 443 версии, поиск, год,
   серии, единицы, CSV, печать;
 - согласованность `settings.json` ↔ `manifest.json` ↔ `popup.html` ↔
   `options.html` ↔ `content.js`, правила `declarativeNetRequest`, регистрация
@@ -412,13 +412,16 @@ chrome-ext/
   popup.*                popup: мастер-переключатель, «Поколения BMW», «Настройки»
   options.*              настройки: вкладки площадок, переключатели
   options-actions.js     действия настроек: отчёт о рекламе и web-proxy
-  filters/               realoem.txt, extra.txt, filters.css, site.css
+  filters/               realoem.txt, extra.txt (исходники косметических правил)
+  filters.css            сгенерированный CSS только для рекламы
+  site.css               минималистичный режим realoem.com
   rules/ads.json         статический ruleset declarativeNetRequest
   icons/                 иконка 16/32/48/128 + исходный SVG
-  build.ps1, pack.ps1    сборка и упаковка (ZIP/CRX)
+  build.ps1, pack.ps1    сборка и упаковка (ZIP/CRX/Store ZIP)
   tests/                 регрессионные тесты
+store/                   материалы Chrome Web Store: listing, политика, скриншоты
 .github/workflows/       CI (tests.yml, release.yml)
-dist/                    zip/crx (не коммитится)
+dist/                    zip/crx/store zip (не коммитится)
 ```
 
 Иконка — `chrome-ext/icons/icon.svg` (исходник; PNG 16/32/48/128 лежат рядом
@@ -426,11 +429,17 @@ dist/                    zip/crx (не коммитится)
 
 ## Репозиторий и релизы
 
-Репозиторий **приватный** (`bellioz/ssap-helper`), релизы и тег `v6.1.3`
-удалены. В `manifest.json` остался `update_url` на GitHub Releases прежней
-публичной схемы; для приватного репозитория автообновление по нему недоступно.
-Workflow `.github/workflows/release.yml` сохранён для ручной сборки релизов
-владельцем (нужен секрет `CRX_KEY_PEM`); обычный Chrome на Windows/macOS
+Репозиторий публичный: [`bellioz/ssap-helper`](https://github.com/bellioz/ssap-helper).
+Релизы публикуются на GitHub Releases (актуальный — `v6.3.8`): в каждом лежат
+ZIP, подписанный CRX и `updates.xml` для self-hosted автообновления. Workflow
+`.github/workflows/release.yml` собирает релиз по тегу `vX.Y.Z` и требует
+секрет `CRX_KEY_PEM`; workflow `.github/workflows/tests.yml` запускает тесты на
+каждый push и pull request.
+
+В `manifest.json` остаётся `update_url` на GitHub Releases для self-hosted
+CRX/установок вне Web Store (Linux и управляемые устройства). Для публикации в
+Chrome Web Store используйте `chrome-ext/pack.ps1 -Store` — отдельный ZIP без
+`update_url`, а также материалы из `store/`. Обычный Chrome на Windows/macOS
 обновляет расширения только из Web Store.
 
 ## Ограничения
@@ -455,5 +464,6 @@ Workflow `.github/workflows/release.yml` сохранён для ручной с
   сайтах» (`optional_host_permissions: ["*://*/*"]`); скрипт на чужих
   страницах сразу выходит, если не опознана проксированная страница dec.vin.
   Другие сайты не затрагиваются.
-- Версия расширения задаётся вручную в `manifest.json`; отдельного
-  автообновления для приватного репозитория нет.
+- Версия расширения задаётся вручную в `manifest.json` и поднимается при каждом
+  релизе; в Chrome Web Store обновления идут через Store, а для self-hosted CRX —
+  через `update_url` и `updates.xml` из GitHub Releases.

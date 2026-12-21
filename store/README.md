@@ -31,7 +31,9 @@ powershell -ExecutionPolicy Bypass -File chrome-ext\pack.ps1 -Store
    - удалённый код не используется;
    - обоснования разрешений уже сформулированы.
 5. Укажите Privacy policy URL — опубликуйте `store/privacy-policy.html`
-   (например, через GitHub Pages) и вставьте ссылку.
+   (например, через GitHub Pages; при публикации из корня `main` ссылка будет
+   `https://bellioz.github.io/ssap-helper/store/privacy-policy.html`) и вставьте
+   ссылку в карточку.
 6. **Distribution**: Public, бесплатно, нужные регионы.
 7. **Submit for review**, после одобрения — **Publish**.
 
