@@ -115,12 +115,12 @@
       }).length > 0;
     }
 
-    check('data metadata', !!data && data.generationCount === 105 && data.trimCount === 427 && data.minYear === 1975 && data.maxYear === 2026);
+    check('data metadata', !!data && data.generationCount === 105 && data.trimCount === 429 && data.minYear === 1975 && data.maxYear === 2026);
     check('version label', document.getElementById('gen-ver').textContent === 'vtest');
     check('year select populated', year.options.length === (data.maxYear - data.minYear + 1) + 1 && year.options[1].value === String(data.maxYear) && year.options[year.options.length - 1].value === String(data.minYear));
-    check('all trims rendered', rows.length === 427 && api.rowCount() === 427 && api.total === 427);
+    check('all trims rendered', rows.length === 429 && api.rowCount() === 429 && api.total === 429);
     check('all groups rendered', groups.length === expectedGroups && expectedGroups === 173);
-    check('initial count text', count.textContent === 'Показано версий: 427 из 427');
+    check('initial count text', count.textContent === 'Показано версий: 429 из 429');
     check('empty row hidden initially', empty.hidden === true);
     check('clear button hidden initially', clear.hidden === true);
     check('first group header', groups[0].textContent.indexOf('Pre-LCI (2008–2010)') !== -1 && groups[0].textContent.indexOf('1 серия') !== -1 && groups[0].textContent.indexOf('E82 / E88') !== -1);
@@ -176,6 +176,21 @@
     check('E60/E61 550i one row per phase with AT and 6MT', p550.length === 2 && p550.every(function (item) {
       return item.trim.transRu.indexOf('6-АКПП') !== -1 && item.trim.transRu.indexOf('6-МКПП') !== -1;
     }));
+    check('F10 xDrive and ActiveHybrid trims shown', (function () {
+      var f528 = findTrim('F10', '528i / 528i xDrive', '2012–2013');
+      var f535pre = findTrim('F10', '535i / 535i xDrive', '2011–2013');
+      var f550pre = findTrim('F10', '550i / 550i xDrive', '2011–2013');
+      var f535 = findTrim('F10', '535i / 535i xDrive', '2014–2016');
+      var f550 = findTrim('F10', '550i / 550i xDrive', '2014–2016');
+      var f535d = findTrim('F10', '535d / 535d xDrive', '2014–2016');
+      var fhyb = findTrim('F10', 'ActiveHybrid 5', '2012–2013');
+      return !!findTrim('F10', '528i', '2011') && !!f528 && f528.hp === 240 &&
+        !!f535pre && f535pre.hp === 300 && !!f550pre && f550pre.hp === 400 &&
+        !!f535 && f535.hp === 300 && f535.transRu.indexOf('8-АКПП') !== -1 && f535.transRu.indexOf('6-МКПП') !== -1 &&
+        !!f550 && f550.hp === 445 && f550.transRu.indexOf('6-МКПП') === -1 &&
+        !!f535d && f535d.hp === 255 && !!fhyb && fhyb.hp === 335 && fhyb.kw === 250 &&
+        !!findTrim('F10', 'ActiveHybrid 5', '2014–2016');
+    })());
     check('E23 733i 4MT and 3AT in one row', (function () {
       var t = findTrim('E23', '733i', '1978–1984');
       return !!t && t.transRu.indexOf('4-МКПП') !== -1 && t.transRu.indexOf('3-АКПП') !== -1;
@@ -206,8 +221,8 @@
 
     input(search, 'G05');
     var g05Count = api.visibleCount();
-    check('search G05 finds rows', g05Count > 0 && g05Count < 427);
-    check('search G05 count text', count.textContent === 'Показано версий: ' + g05Count + ' из 427');
+    check('search G05 finds rows', g05Count > 0 && g05Count < 429);
+    check('search G05 count text', count.textContent === 'Показано версий: ' + g05Count + ' из 429');
     check('search clear shown', clear.hidden === false);
     check('search G05 hides unrelated groups', document.querySelector('.gen-group').hidden === true);
     var g05Marks = document.querySelectorAll('.gen-row:not([hidden]) .roe-dv-match, .gen-group:not([hidden]) .roe-dv-match');
@@ -219,7 +234,7 @@
       document.querySelectorAll('.gen-row[hidden] .roe-dv-match, .gen-group[hidden] .roe-dv-match').length === 0);
 
     input(search, 'N55');
-    check('search N55 finds rows', api.visibleCount() > 0 && api.visibleCount() < 427);
+    check('search N55 finds rows', api.visibleCount() > 0 && api.visibleCount() < 429);
     var n55Marks = document.querySelectorAll('.gen-row:not([hidden]) .roe-dv-match');
     check('search N55 highlights engine fragments',
       n55Marks.length > 0 && Array.prototype.some.call(n55Marks, function (m) {
@@ -229,24 +244,24 @@
     input(search, 'zzzz');
     check('no matches hides all rows', api.visibleCount() === 0 && Array.prototype.every.call(rows, function (r) { return r.hidden; }));
     check('no matches hides all groups', Array.prototype.every.call(groups, function (g) { return g.hidden; }));
-    check('no matches shows empty row', empty.hidden === false && count.textContent === 'Показано версий: 0 из 427');
+    check('no matches shows empty row', empty.hidden === false && count.textContent === 'Показано версий: 0 из 429');
     check('no matches removes all marks', document.querySelectorAll('.roe-dv-match').length === 0);
 
     document.getElementById('gen-reset').click();
-    check('empty reset restores all', api.visibleCount() === 427 && search.value === '' && year.value === '' && chip('all').classList.contains('is-active') && empty.hidden === true);
+    check('empty reset restores all', api.visibleCount() === 429 && search.value === '' && year.value === '' && chip('all').classList.contains('is-active') && empty.hidden === true);
     check('empty reset leaves no marks', document.querySelectorAll('.roe-dv-match').length === 0);
 
     input(search, 'x5');
     check('x5 search creates marks', document.querySelectorAll('.roe-dv-match').length > 0);
-    check('clear button clears search', (clear.click(), search.value === '' && api.visibleCount() === 427 && clear.hidden === true));
+    check('clear button clears search', (clear.click(), search.value === '' && api.visibleCount() === 429 && clear.hidden === true));
     check('clear button removes marks', document.querySelectorAll('.roe-dv-match').length === 0);
 
     change(year, '2010');
     var expected2010 = countYear(2010);
     check('year filter 2010 count', expected2010 > 0 && api.visibleCount() === expected2010);
-    check('year filter count text', count.textContent === 'Показано версий: ' + expected2010 + ' из 427');
+    check('year filter count text', count.textContent === 'Показано версий: ' + expected2010 + ' из 429');
     change(year, '');
-    check('year cleared restores all', api.visibleCount() === 427);
+    check('year cleared restores all', api.visibleCount() === 429);
 
     chip('3').click();
     var expected3 = countSeries('3');
@@ -254,7 +269,7 @@
     chip('X').click();
     check('series X filter', api.visibleCount() === countSeries('X') && document.querySelector('.gen-group').hidden === true);
     chip('all').click();
-    check('series all restores', api.visibleCount() === 427 && chip('all').classList.contains('is-active'));
+    check('series all restores', api.visibleCount() === 429 && chip('all').classList.contains('is-active'));
 
     check('units default metric button', unitsBtn.textContent === 'Метрические' && unitsBtn.getAttribute('aria-pressed') === 'false');
     unitsBtn.click();
@@ -281,7 +296,7 @@
     var csv = api.buildCsv();
     var lines = csv.split('\r\n').filter(Boolean);
     check('CSV header', csv.indexOf('Поколение;Фаза;Модель;Годы выпуска;Двигатель;Мощность;Трансмиссия;Примечание\r\n') === 0);
-    check('CSV all rows', lines.length === 1 + 427);
+    check('CSV all rows', lines.length === 1 + 429);
     check('CSV first row', lines[1].indexOf('1 серия · купе / кабриолет · E82 / E88;Pre-LCI;128i;2008–2010;') === 0);
     check('CSV quotes semicolon note', lines[1].indexOf('"Базовый 128i; 6-МКПП в стандарте."') !== -1);
 
