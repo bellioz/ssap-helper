@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>SSAP Helper - background service worker test</title>
+<style>#out { white-space: pre-wrap; background: #f6f6f6; padding: 8px; }</style>
+<script>
+  window.__state = {
+    granted: true,
+    scripts: [{
+      id: 'decvin-proxy',
+      js: ['settings.js', 'decvin.js'],
+      matches: ['*://*/*'],
+      excludeMatches: ['*://*.dec.vin/*'],
+      runAt: 'document_end',
+      allFrames: false,
+      persistAcrossSessions: true
+    }],
+    registered: [],
+    unregistered: []
+  };
+  window.__listeners = { installed: [], startup: [], added: [], removed: [] };
+  window.chrome = {
+    runtime: {
+      lastError: null,
+      onInstalled: { addListener: function (fn) { window.__listeners.installed.push(fn); } },
+      onStartup: { addListener: function (fn) { window.__listeners.startup.push(fn); } }
+    },
+    scripting: {
+      getRegisteredContentScripts: function (cb) {
+        setTimeout(function () { cb(window.__state.scripts.slice()); }, 0);
+      },
+      registerContentScripts: function (scripts, cb) {
+        window.__state.scripts = scripts.slice();
+        window.__state.registered.push(scripts);
+        setTimeout(function () { if (cb) cb(); }, 0);
+      },
+      unregisterContentScripts: function (filter, cb) {
+        window.__state.unregistered.push(filter);
+        window.__state.scripts = [];
+        setTimeout(function () { if (cb) cb(); }, 0);
+      }
+    },
+    permissions: {
+      contains: function (query, cb) {
+        setTimeout(function () { cb(window.__state.granted); }, 0);
+      },
+      onAdded: { addListener: function (fn) { window.__listeners.added.push(fn); } },
+      onRemoved: { addListener: function (fn) { window.__listeners.removed.push(fn); } }
+    }
+  };
+</script>
+<script src="../background.js"></script>
+</head>
+<body>
+<pre id="out">выполняется…</pre>
+<script>
+(function () {
+  'use strict';
+  function sleep(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
+  function fire(list, arg) { list.forEach(function (fn) { fn(arg); }); }
+
+  async function run() {
+    var results = [];
+    function check(name, cond) { results.push((cond ? 'PASS ' : 'FAIL ') + name); }
+    var st = window.__state;
+    var expectedJs = ['settings.js', 'content-style.js', 'option-search.js', 'decvin.js'];
+
+    await sleep(80);
+    check('stale registration was detected', st.unregistered.length === 1 &&
+      st.unregistered[0].ids && st.unregistered[0].ids[0] === 'decvin-proxy');
+    check('stale registration was replaced', st.registered.length === 1 &&
+      st.scripts.length === 1 && st.scripts[0].id === 'decvin-proxy');
+    var desc = st.registered[0] && st.registered[0][0];
+    check('new registration carries guard and all scripts', !!desc &&
+      desc.matches.join('|') === '*://*/*' &&
+      desc.excludeMatches.join('|') === '*://*.dec.vin/*' &&
+      desc.js.join('|') === expectedJs.join('|') &&
+      desc.runAt === 'document_end' &&
+      desc.allFrames === false &&
+      desc.persistAcrossSessions === true);
+
+    var unregBefore = st.unregistered.length;
+    var regBefore = st.registered.length;
+    fire(window.__listeners.startup, null);
+    await sleep(60);
+    check('fresh registration is left unchanged', st.registered.length === regBefore &&
+      st.unregistered.length === unregBefore && st.scripts.length === 1);
+
+    st.granted = false;
+    fire(window.__listeners.removed, null);
+    await sleep(60);
+    check('revoked permission unregisters proxy script', st.scripts.length === 0 &&
+      st.unregistered.length === unregBefore + 1);
+
+    st.granted = true;
+    fire(window.__listeners.added, null);
+    await sleep(60);
+    check('granted permission registers full proxy script', st.scripts.length === 1 &&
+      st.registered.length === regBefore + 1 &&
+      st.scripts[0].js.join('|') === expectedJs.join('|'));
+
+    var failed = results.filter(function (r) { return r.indexOf('FAIL') === 0; }).length;
+    document.getElementById('out').textContent =
+      results.join('\n') + '\nRESULT ' + (failed ? 'FAIL (' + failed + ')' : 'PASS');
+  }
+  run();
+})();
+</script>
+</body>
+</html>

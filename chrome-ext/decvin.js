@@ -33,6 +33,10 @@
   // On dec.vin/result.html the static manifest script and the optional proxy
   // script both match; only the first one may initialise.
   if (window.SSAP_DECVIN) return;
+  // The dynamic proxy script is registered on every host, so bounce from
+  // unrelated pages before checking proxy-only dependencies; otherwise Google
+  // Drive and other sites log missing option-search.js/content-style.js.
+  if (!pageSupported()) return;
 
   var SETTINGS = self.__ROE_SETTINGS;
   if (!SETTINGS) {
@@ -96,14 +100,12 @@
     return isDecvinHost((location.hostname || '').toLowerCase()) || isProxyPage();
   }
 
-  if (!pageSupported()) return;
-
   var DEFAULTS = SETTINGS.defaults;
   var FEATURE_SEARCH = 'decvin_search';
   var FEATURE_CLEAN = 'decvin_clean';
   var SITE_KEY = (self.__ROE_SITE_KEYS || {}).decvin || '';
 
-  var VERSION = '6.3.1';
+  var VERSION = '6.3.2';
   var STYLE_ID = 'roe-dv-style';
   var CLEAN_STYLE_ID = 'roe-dv-clean';
   var CLEAN_CSS = '#mileagePromo,#epicvinPromo{display:none!important;}';

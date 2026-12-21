@@ -89,7 +89,9 @@ sweep использует запасной `setTimeout`), флаги катал
 истечением его таймера), согласованность
 `settings.json` ↔ `manifest.json` ↔ `popup.html` ↔ `options.html` ↔
 `content.js`, наличие `background.js`, правила регистрации `decvin-proxy`
-и проверки `pageSupported()` в `decvin.js`, а также состав ZIP. Независимые
+(`tests/background.test.html` проверяет замену устаревшей регистрации и
+снятие/регистрацию по разрешению) и проверки `pageSupported()` в `decvin.js`,
+а также состав ZIP. Независимые
 DOM-фикстуры и catalog-кейсы запускаются в отдельных профилях Chrome
 (одновременно не более 6). В начале запускается `tests/build-errors.ps1`: на временных копиях
 минимального дерева проверяется, что `build.ps1` отклоняет битые
@@ -333,16 +335,23 @@ CroxyProxy открывает dec.vin не под доменом `dec.vin` и н
   / `onRemoved`, `runtime.onInstalled` / `onStartup`) и регистрирует через
   `chrome.scripting.registerContentScripts()` динамический content script
   `decvin-proxy`: `matches: ["*://*/*"]`, `excludeMatches:
-  ["*://*.dec.vin/*"]`, `js: ["settings.js", "decvin.js"]`, `runAt:
-  "document_end"`. При отзыве разрешения скрипт снимается. Прямой dec.vin
-  исключён (его закрывает статический скрипт из манифеста), а если оба скрипта
-  всё же встретятся на одной странице, второй выходит по `window.SSAP_DECVIN`.
-- `decvin.js` перед работой проверяет `pageSupported()`: либо это сам
-  `dec.vin`, либо проксированная страница dec.vin — у неё в заголовке
-  `dec.vin` или бренд `DEC.VIN`, либо (для CroxyProxy и его зеркал
-  `croxyproxy.com`, `blockaway.net`) есть маркеры `html[__cpp]`,
-  `__cpgenerated`, `__cpo=` в адресе и `<base href>` на `dec.vin`. На всех
-  остальных страницах скрипт сразу выходит, ничего не трогая.
+  ["*://*.dec.vin/*"]`, `js: ["settings.js", "content-style.js",
+  "option-search.js", "decvin.js"]`, `runAt: "document_end"`. При отзыве
+  разрешения скрипт снимается. Динамическая регистрация переживает обновление
+  расширения, поэтому service worker сверяет её файлы/метаданные с текущими:
+  устаревшую (например старый список `["settings.js", "decvin.js"]`) снимает и
+  регистрирует заново. Прямой dec.vin исключён (его закрывает статический
+  скрипт из манифеста), а если оба скрипта всё же встретятся на одной странице,
+  второй выходит по `window.SSAP_DECVIN`.
+- `decvin.js` первым делом (после `window.SSAP_DECVIN`) проверяет
+  `pageSupported()`: либо это сам `dec.vin`, либо проксированная страница
+  dec.vin — у неё в заголовке `dec.vin` или бренд `DEC.VIN`, либо (для
+  CroxyProxy и его зеркал `croxyproxy.com`, `blockaway.net`) есть маркеры
+  `html[__cpp]`, `__cpgenerated`, `__cpo=` в адресе и `<base href>` на dec.vin.
+  На всех остальных страницах скрипт сразу выходит до проверки
+  `settings.js`/`option-search.js`/`content-style.js` и ничего не пишет в
+  консоль. Это важно, потому что динамический `decvin-proxy` матчит `*://*/*`
+  на всех сайтах (Google Drive и т.п.).
 - Работают: движок CroxyProxy и его белые метки/зеркала (`croxyproxy.com`,
   `croxyproxy.net`, `croxyproxy.rocks`, `croxy.network`, `croxy.org`,
   `blockaway.net`, `proxyium.com`, `proxypal.net`, `datatech.icu`,

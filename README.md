@@ -101,10 +101,14 @@ manufacturer service history» (`#mileagePromo`) и «EpicVIN VEHICLE HISTORY»
 непрозрачный `/secure-link/...`. Кнопка **«Включить работу через web-proxy»** на
 вкладке dec.vin запрашивает необязательный доступ ко всем сайтам, после чего
 `background.js` регистрирует динамический content script `decvin-proxy`
-(`*://*/*`, кроме `*.dec.vin`). `decvin.js` сразу выходит на чужих страницах и
-работает только там, где страница опознана как dec.vin (заголовок/бренд
-`DEC.VIN`, а для Croxy — маркеры прокси и `<base href>` на dec.vin). Повторное
-нажатие отзывает разрешение. Под кнопкой — спойлер **«Веб-прокси, с которыми
+(`*://*/*`, кроме `*.dec.vin`, файлы `settings.js`, `content-style.js`,
+`option-search.js`, `decvin.js`). Если сохранённая регистрация устарела
+(например, остался старый список без `option-search.js`), service worker
+снимает её и регистрирует заново. `decvin.js` до проверки модулей вызывает
+`pageSupported()` и сразу выходит на чужих страницах (Google Drive и т.п.), не
+засоряя консоль; работает только там, где страница опознана как dec.vin
+(заголовок/бренд `DEC.VIN`, а для Croxy — маркеры прокси и `<base href>` на
+dec.vin). Повторное нажатие отзывает разрешение. Под кнопкой — спойлер **«Веб-прокси, с которыми
 работает расширение»** со ссылками на проверенные сервисы: зеркала CroxyProxy,
 BlockAway, Proxyium, ProxyPal, Reflect4-хосты, ProxFree и другие.
 
@@ -296,6 +300,9 @@ powershell -ExecutionPolicy Bypass -File chrome-ext/tests/run.ps1
   работают по отсутствующим атрибутам (для включённого и выключенного каталога);
 - `tests/decvin.test.html` — поиск опций, счётчик, очистка, перерисовка,
   промо-блоки, мастер-переключатели;
+- `tests/background.test.html` — service worker: замена устаревшей регистрации
+  `decvin-proxy` (старый список без `option-search.js`), пропуск актуальной
+  регистрации, снятие/регистрация по разрешению web-proxy;
 - `tests/bimmerwork.test.html` — поиск опций, светлая тема панели, чистка промо
   и баннеров, компактный вид, обратимость переключателей;
 - `tests/storage-delay-decvin.test.html` и

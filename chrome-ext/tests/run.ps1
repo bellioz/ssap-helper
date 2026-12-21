@@ -285,6 +285,7 @@ $delayUrl = $testsBaseUrl + 'storage-delay-bimmerwork.test.html?case='
 Start-Dom ($delayUrl + 'on') 'delay-bimmer-on' 5000
 Start-Dom ($delayUrl + 'off') 'delay-bimmer-off' 5000
 Start-Dom ($testsBaseUrl + 'toggles.test.html?raf=off') 'toggles-raf' 7000
+Start-Dom ($testsBaseUrl + 'background.test.html') 'background' 4000
 foreach ($name in @('delay-decvin-on', 'delay-decvin-off', 'delay-bimmer-on', 'delay-bimmer-off')) {
   $dom = Wait-Dom $name
   $pre = Get-Pre $dom 'out'
@@ -294,6 +295,10 @@ foreach ($name in @('delay-decvin-on', 'delay-decvin-off', 'delay-bimmer-on', 'd
 $dom = Wait-Dom 'toggles-raf'
 $pre = Get-Pre $dom 'out'
 Check 'toggles (no requestAnimationFrame): RESULT PASS' ($pre -match 'RESULT PASS')
+if ($pre -and $pre -notmatch 'RESULT PASS') { Write-Host $pre }
+$dom = Wait-Dom 'background'
+$pre = Get-Pre $dom 'out'
+Check 'background: RESULT PASS' ($pre -match 'RESULT PASS')
 if ($pre -and $pre -notmatch 'RESULT PASS') { Write-Host $pre }
 
 # --- real unpacked extension smoke test ---------------------------------------
@@ -403,6 +408,16 @@ if ($settings) {
     ($decvinSrc -match 'hasDecvinIdentity') -and
     ($decvinSrc -match 'if \(window\.SSAP_DECVIN\) return;') -and
     ($decvinSrc -match 'if \(!pageSupported\(\)\) return;')
+  )
+  $supportPos = $decvinSrc.IndexOf('if (!pageSupported()) return;')
+  $settingsPos = $decvinSrc.IndexOf('var SETTINGS = self.__ROE_SETTINGS;')
+  Check 'croxy: decvin.js bails out before dependency checks on unrelated pages' (
+    $supportPos -ge 0 -and $settingsPos -gt $supportPos
+  )
+  Check 'croxy: background refreshes stale registered proxy script' (
+    ($backgroundJs -match 'function sameScript') -and
+    ($backgroundJs -match 'function registerScript') -and
+    ($backgroundJs -match 'sameScript\(existing\)')
   )
   if (Test-Path $settingsJsPath) {
     $js = [System.IO.File]::ReadAllText($settingsJsPath, $utf8)

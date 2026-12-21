@@ -24,27 +24,69 @@
     persistAcrossSessions: true
   };
 
-  function isRegistered(done) {
+  function findRegistered(done) {
     chrome.scripting.getRegisteredContentScripts(function (scripts) {
-      if (chrome.runtime.lastError) { done(false); return; }
-      done((scripts || []).some(function (script) { return script.id === SCRIPT_ID; }));
+      if (chrome.runtime.lastError) {
+        void chrome.runtime.lastError;
+        done(null);
+        return;
+      }
+      var found = null;
+      (scripts || []).forEach(function (script) {
+        if (script.id === SCRIPT_ID) found = script;
+      });
+      done(found);
+    });
+  }
+
+  function sameList(a, b) {
+    return JSON.stringify(a || []) === JSON.stringify(b || []);
+  }
+
+  function sameScript(script) {
+    return !!script &&
+      sameList(script.js, DESCRIPTION.js) &&
+      sameList(script.matches, DESCRIPTION.matches) &&
+      sameList(script.excludeMatches, DESCRIPTION.excludeMatches) &&
+      (script.runAt || 'document_idle') === DESCRIPTION.runAt &&
+      !!script.allFrames === DESCRIPTION.allFrames &&
+      (script.persistAcrossSessions === undefined ||
+        script.persistAcrossSessions === DESCRIPTION.persistAcrossSessions);
+  }
+
+  function registerScript(done) {
+    chrome.scripting.registerContentScripts([DESCRIPTION], function () {
+      void chrome.runtime.lastError;
+      if (done) done();
     });
   }
 
   function ensureRegistered(done) {
-    isRegistered(function (exists) {
-      var callback = function () {
-        void chrome.runtime.lastError;
+    findRegistered(function (existing) {
+      if (!existing) {
+        registerScript(done);
+        return;
+      }
+      if (sameScript(existing)) {
         if (done) done();
-      };
-      if (exists) chrome.scripting.updateContentScripts([DESCRIPTION], callback);
-      else chrome.scripting.registerContentScripts([DESCRIPTION], callback);
+        return;
+      }
+      // A dynamic registration survives extension updates. Re-register it
+      // when its file list/metadata is stale (for example an old
+      // ["settings.js", "decvin.js"] entry without option-search.js).
+      chrome.scripting.unregisterContentScripts({ ids: [SCRIPT_ID] }, function () {
+        void chrome.runtime.lastError;
+        registerScript(done);
+      });
     });
   }
 
   function ensureUnregistered(done) {
-    isRegistered(function (exists) {
-      if (!exists) { if (done) done(); return; }
+    findRegistered(function (existing) {
+      if (!existing) {
+        if (done) done();
+        return;
+      }
       chrome.scripting.unregisterContentScripts({ ids: [SCRIPT_ID] }, function () {
         void chrome.runtime.lastError;
         if (done) done();
