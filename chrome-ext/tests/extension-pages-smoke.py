@@ -694,14 +694,14 @@ def main() -> int:
         generations_url = base + "/generations.html"
         navigate(cdp, generations_url, "document.querySelectorAll('#gen-rows .gen-row').length > 0")
         wait_for(
-            "document.querySelectorAll('#gen-rows .gen-row').length === 425 &&"
+            "document.querySelectorAll('#gen-rows .gen-row').length === 427 &&"
             " document.querySelectorAll('#gen-rows .gen-group').length === 173",
             "generations dataset rendered",
             10,
         )(cdp)
         checker.check(
             "generations: dataset rendered and counted",
-            "425" in (cdp.evaluate("document.getElementById('gen-count').textContent") or ""),
+            "427" in (cdp.evaluate("document.getElementById('gen-count').textContent") or ""),
         )
         checker.check(
             "generations: version label",
@@ -736,8 +736,8 @@ def main() -> int:
         g05_count = cdp.evaluate("window.SSAP_GENERATIONS.visibleCount()")
         checker.check(
             "generations: search G05 filters rows",
-            0 < (g05_count or 0) < 425 and
-            "425" in (cdp.evaluate("document.getElementById('gen-count').textContent") or "") and
+            0 < (g05_count or 0) < 427 and
+            "427" in (cdp.evaluate("document.getElementById('gen-count').textContent") or "") and
             cdp.evaluate("!document.getElementById('gen-search-clear').hidden") and
             cdp.evaluate("document.querySelectorAll('#gen-rows .gen-group[hidden]').length > 0"),
             str(g05_count),
@@ -754,7 +754,7 @@ def main() -> int:
             ),
         )
         click(cdp, "gen-search-clear")
-        wait_for("window.SSAP_GENERATIONS.visibleCount() === 425", "search clear", 8)(cdp)
+        wait_for("window.SSAP_GENERATIONS.visibleCount() === 427", "search clear", 8)(cdp)
         checker.check(
             "generations: clear search restores rows",
             cdp.evaluate("document.getElementById('gen-search').value === '' && document.getElementById('gen-search-clear').hidden === true"),
@@ -773,7 +773,7 @@ def main() -> int:
             cdp.evaluate("document.getElementById('gen-empty').hidden === false"),
         )
         click(cdp, "gen-reset")
-        wait_for("window.SSAP_GENERATIONS.visibleCount() === 425", "reset filters", 8)(cdp)
+        wait_for("window.SSAP_GENERATIONS.visibleCount() === 427", "reset filters", 8)(cdp)
         checker.check(
             "generations: reset filters clears input and empty state",
             cdp.evaluate("document.getElementById('gen-search').value === '' && document.getElementById('gen-empty').hidden === true"),
@@ -787,7 +787,7 @@ def main() -> int:
         year_count = cdp.evaluate("window.SSAP_GENERATIONS.visibleCount()")
         checker.check(
             "generations: year filter narrows rows",
-            0 < (year_count or 0) < 425 and
+            0 < (year_count or 0) < 427 and
             str(year_count) in (cdp.evaluate("document.getElementById('gen-count').textContent") or ""),
             str(year_count),
         )
@@ -795,12 +795,12 @@ def main() -> int:
             "(function () { var el = document.getElementById('gen-year');"
             " el.value = ''; el.dispatchEvent(new Event('change', { bubbles: true })); })()"
         )
-        wait_for("window.SSAP_GENERATIONS.visibleCount() === 425", "year clear", 8)(cdp)
+        wait_for("window.SSAP_GENERATIONS.visibleCount() === 427", "year clear", 8)(cdp)
         cdp.evaluate("document.querySelector('.gen-chip[data-series=\"X\"]').click()")
         series_count = cdp.evaluate("window.SSAP_GENERATIONS.visibleCount()")
         checker.check(
             "generations: series chip filters rows",
-            0 < (series_count or 0) < 425 and
+            0 < (series_count or 0) < 427 and
             cdp.evaluate(
                 "document.querySelector('.gen-chip[data-series=\"X\"]').classList.contains('is-active') &&"
                 " document.querySelector('.gen-chip[data-series=\"X\"]').getAttribute('aria-pressed') === 'true' &&"
@@ -809,7 +809,7 @@ def main() -> int:
             str(series_count),
         )
         cdp.evaluate("document.querySelector('.gen-chip[data-series=\"all\"]').click()")
-        wait_for("window.SSAP_GENERATIONS.visibleCount() === 425", "series clear", 8)(cdp)
+        wait_for("window.SSAP_GENERATIONS.visibleCount() === 427", "series clear", 8)(cdp)
 
         # Metric/imperial units and theme toggle.
         metric_power = cdp.evaluate("document.querySelector('.gen-power').textContent")
