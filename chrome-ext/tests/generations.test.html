@@ -102,18 +102,69 @@
     var rows = document.querySelectorAll('.gen-row');
     var groups = document.querySelectorAll('.gen-group');
     var expectedGroups = data.generations.reduce(function (n, g) { return n + g.groups.length; }, 0);
+    function findTrim(chassis, model, years) {
+      var hits = allTrims(function (item) {
+        return item.gen.chassis === chassis && item.trim.model === model && item.trim.years === years;
+      });
+      return hits.length ? hits[0].trim : null;
+    }
 
-    check('data metadata', !!data && data.generationCount === 105 && data.trimCount === 376 && data.minYear === 1975 && data.maxYear === 2026);
+    check('data metadata', !!data && data.generationCount === 105 && data.trimCount === 425 && data.minYear === 1975 && data.maxYear === 2026);
     check('version label', document.getElementById('gen-ver').textContent === 'vtest');
     check('year select populated', year.options.length === (data.maxYear - data.minYear + 1) + 1 && year.options[1].value === String(data.maxYear) && year.options[year.options.length - 1].value === String(data.minYear));
-    check('all trims rendered', rows.length === 376 && api.rowCount() === 376 && api.total === 376);
-    check('all groups rendered', groups.length === expectedGroups && expectedGroups === 174);
-    check('initial count text', count.textContent === 'Показано версий: 376 из 376');
+    check('all trims rendered', rows.length === 425 && api.rowCount() === 425 && api.total === 425);
+    check('all groups rendered', groups.length === expectedGroups && expectedGroups === 173);
+    check('initial count text', count.textContent === 'Показано версий: 425 из 425');
     check('empty row hidden initially', empty.hidden === true);
     check('clear button hidden initially', clear.hidden === true);
     check('first group header', groups[0].textContent.indexOf('Pre-LCI (2008–2010)') !== -1 && groups[0].textContent.indexOf('1 серия') !== -1 && groups[0].textContent.indexOf('E82 / E88') !== -1);
     check('lci group badge styled', !!document.querySelector('.gen-group .gen-phase.is-lci'));
     check('group header scrolls with table (not sticky)', getComputedStyle(document.querySelector('.gen-group th')).position === 'static');
+
+    var tF44 = findTrim('F44', '228i', '2021–2024');
+    check('F44 228i FWD from MY2021 with SAE hp/kW', !!tF44 && tF44.startYear === 2021 && tF44.hp === 228 && tF44.kw === 170);
+    var tE31 = findTrim('E31', '840Ci', '1996–1997');
+    check('E31 840Ci 1996–1997 uses M62', !!tE31 && tE31.engineRu.indexOf('M62') !== -1 && tE31.torqueNm === 420);
+    check('E28 M5 US only MY1988', !!findTrim('E28', 'M5', '1988') && !findTrim('E28', 'M5', '1985–1988'));
+    var g01Old = findTrim('G01', 'M40i', '2018–2019');
+    var g01New = findTrim('G01', 'M40i', '2020–2021');
+    check('G01 X3 M40i 355 hp then 382 hp from MY2020', !!g01Old && g01Old.hp === 355 && !!g01New && g01New.hp === 382);
+    check('F15 X5 xDrive40e 2016–2018', !!findTrim('F15', 'xDrive40e', '2016–2018'));
+    check('G05/G07 xDrive50i ends MY2020', !!findTrim('G05', 'xDrive50i', '2019–2020') && !!findTrim('G07', 'xDrive50i', '2019–2020') && !findTrim('G07', 'xDrive50i', '2019–2022'));
+    var e89 = findTrim('E89', 'sDrive28i', '2014–2016');
+    check('E89 Z4 sDrive28i 2012–2016', !!findTrim('E89', 'sDrive28i', '2012–2013') && !!e89 && e89.hp === 240 && !findTrim('E89', 'sDrive30i', '2014–2016'));
+    var e89dct = findTrim('E89', 'sDrive35i', '2009–2013');
+    check('E89 Z4 sDrive35i uses DCT', !!e89dct && e89dct.transRu.indexOf('РКПП') !== -1);
+    var g11 = findTrim('G11 / G12', 'M760i xDrive', '2020–2022');
+    check('G11 M760i LCI 600 hp / 850 Nm', !!g11 && g11.hp === 600 && g11.torqueNm === 850);
+    check('G11 740e and 750i LCI trims present', !!findTrim('G11 / G12', '740e xDrive', '2017–2019') && !!findTrim('G11 / G12', '750i xDrive', '2020–2022'));
+    var m2 = findTrim('F87', 'M2', '2018');
+    check('F87 M2 2018 LCI and Competition 2019–2021', !!m2 && m2.phase === 'lci' && !!findTrim('F87', 'M2', '2016–2017') && !!findTrim('F87', 'M2 Competition', '2019–2021'));
+    var m3cs = findTrim('F80', 'M3 CS', '2018');
+    check('F80 M3 CS 453 hp / 600 Nm', !!m3cs && m3cs.hp === 453 && m3cs.torqueNm === 600);
+    var m3c = findTrim('G80', 'M3 Competition', '2021–2024');
+    var m3cx = findTrim('G80', 'M3 Competition xDrive', '2025–2026');
+    check('G80 M3 Competition RWD and 523 hp xDrive LCI', !!m3c && m3c.hp === 503 && !!m3cx && m3cx.hp === 523);
+    var m3base = findTrim('G80', 'M3', '2025–2026');
+    check('G80 M3 base manual only', !!m3base && m3base.transRu.indexOf('6-МКПП') === 0);
+    var m4cs = findTrim('G82 / G83', 'M4 CS', '2025');
+    check('G82 M4 CS 2025 and CSL 2023', !!m4cs && m4cs.hp === 543 && !!findTrim('G82 / G83', 'M4 CSL', '2023'));
+    var g22 = findTrim('G22 / G23', 'M440i xDrive', '2025–2026');
+    check('G22 M440i LCI 386 hp / 540 Nm', !!g22 && g22.hp === 386 && g22.torqueNm === 540);
+    check('G20 330e ends MY2024 and M340i 386 hp from MY2025', !!findTrim('G20', '330e', '2023–2024') && !findTrim('G20', '330e', '2023–2026') && !!findTrim('G20', 'M340i', '2025–2026') && findTrim('G20', 'M340i', '2025–2026').hp === 386);
+    check('E84 X1 single 2013–2015 group without US LCI', !!findTrim('E84', 'xDrive35i', '2013–2015') && !findTrim('E84', 'sDrive28i / xDrive28i', '2014–2015'));
+    check('F12 650i xDrive Gran Coupe LCI 2016–2019', !!findTrim('F12 / F13 / F06', '650i xDrive Gran Coupe', '2016–2019'));
+    var ixM60 = findTrim('I20', 'M60', '2023–2025');
+    var ix45 = findTrim('I20', 'xDrive45', '2026');
+    var ix60 = findTrim('I20', 'xDrive60', '2026');
+    var ix70 = findTrim('I20', 'M70 xDrive', '2026');
+    check('I20 iX M60 1100 Nm and 2026 LCI lineup', !!ixM60 && ixM60.torqueNm === 1100 && !!ix45 && ix45.hp === 402 && !!ix60 && ix60.hp === 536 && !!ix70 && ix70.torqueNm === 1100);
+    var i7m70 = findTrim('G70', 'M70 xDrive', '2024–2026');
+    check('G70 i7 eDrive50 and M70 1100 Nm', !!findTrim('G70', 'eDrive50', '2024–2026') && !!i7m70 && i7m70.torqueNm === 1100);
+    check('G26 i4 xDrive40 2024, M60 2026', !!findTrim('G26', 'xDrive40', '2024') && !!findTrim('G26', 'M60 xDrive', '2026'));
+    check('G60 i5 xDrive40 2025–2026', !!findTrim('G60', 'xDrive40', '2025–2026'));
+    check('G09 XM 2023–2025 and Label 2024–2026', !!findTrim('G09', 'XM', '2023–2025') && !!findTrim('G09', 'XM Label', '2024–2026'));
+    check('F95/F96 X5 M and X6 M Competition-only LCI', !!findTrim('F95', 'X5 M Competition', '2024–2026') && !findTrim('F95', 'X5 M', '2024–2026') && !!findTrim('F96', 'X6 M Competition', '2024–2026'));
 
     search.blur();
     var slashSearch = new KeyboardEvent('keydown', { key: '/', bubbles: true, cancelable: true });
@@ -129,12 +180,12 @@
     year.dispatchEvent(ctrlKSearch);
     check('Ctrl+K focuses generations search',
       document.activeElement === search && ctrlKSearch.defaultPrevented);
-    check('first power metric', document.querySelector('.gen-power').textContent.indexOf('230 л.с.') !== -1 && document.querySelector('.gen-power').textContent.indexOf('271 Н·м') !== -1);
+    check('first power metric', document.querySelector('.gen-power').textContent.indexOf('230 hp') !== -1 && document.querySelector('.gen-power').textContent.indexOf('172 кВт') !== -1 && document.querySelector('.gen-power').textContent.indexOf('271 Н·м') !== -1);
 
     input(search, 'G05');
     var g05Count = api.visibleCount();
-    check('search G05 finds rows', g05Count > 0 && g05Count < 376);
-    check('search G05 count text', count.textContent === 'Показано версий: ' + g05Count + ' из 376');
+    check('search G05 finds rows', g05Count > 0 && g05Count < 425);
+    check('search G05 count text', count.textContent === 'Показано версий: ' + g05Count + ' из 425');
     check('search clear shown', clear.hidden === false);
     check('search G05 hides unrelated groups', document.querySelector('.gen-group').hidden === true);
     var g05Marks = document.querySelectorAll('.gen-row:not([hidden]) .roe-dv-match, .gen-group:not([hidden]) .roe-dv-match');
@@ -146,7 +197,7 @@
       document.querySelectorAll('.gen-row[hidden] .roe-dv-match, .gen-group[hidden] .roe-dv-match').length === 0);
 
     input(search, 'N55');
-    check('search N55 finds rows', api.visibleCount() > 0 && api.visibleCount() < 376);
+    check('search N55 finds rows', api.visibleCount() > 0 && api.visibleCount() < 425);
     var n55Marks = document.querySelectorAll('.gen-row:not([hidden]) .roe-dv-match');
     check('search N55 highlights engine fragments',
       n55Marks.length > 0 && Array.prototype.some.call(n55Marks, function (m) {
@@ -156,24 +207,24 @@
     input(search, 'zzzz');
     check('no matches hides all rows', api.visibleCount() === 0 && Array.prototype.every.call(rows, function (r) { return r.hidden; }));
     check('no matches hides all groups', Array.prototype.every.call(groups, function (g) { return g.hidden; }));
-    check('no matches shows empty row', empty.hidden === false && count.textContent === 'Показано версий: 0 из 376');
+    check('no matches shows empty row', empty.hidden === false && count.textContent === 'Показано версий: 0 из 425');
     check('no matches removes all marks', document.querySelectorAll('.roe-dv-match').length === 0);
 
     document.getElementById('gen-reset').click();
-    check('empty reset restores all', api.visibleCount() === 376 && search.value === '' && year.value === '' && chip('all').classList.contains('is-active') && empty.hidden === true);
+    check('empty reset restores all', api.visibleCount() === 425 && search.value === '' && year.value === '' && chip('all').classList.contains('is-active') && empty.hidden === true);
     check('empty reset leaves no marks', document.querySelectorAll('.roe-dv-match').length === 0);
 
     input(search, 'x5');
     check('x5 search creates marks', document.querySelectorAll('.roe-dv-match').length > 0);
-    check('clear button clears search', (clear.click(), search.value === '' && api.visibleCount() === 376 && clear.hidden === true));
+    check('clear button clears search', (clear.click(), search.value === '' && api.visibleCount() === 425 && clear.hidden === true));
     check('clear button removes marks', document.querySelectorAll('.roe-dv-match').length === 0);
 
     change(year, '2010');
     var expected2010 = countYear(2010);
     check('year filter 2010 count', expected2010 > 0 && api.visibleCount() === expected2010);
-    check('year filter count text', count.textContent === 'Показано версий: ' + expected2010 + ' из 376');
+    check('year filter count text', count.textContent === 'Показано версий: ' + expected2010 + ' из 425');
     change(year, '');
-    check('year cleared restores all', api.visibleCount() === 376);
+    check('year cleared restores all', api.visibleCount() === 425);
 
     chip('3').click();
     var expected3 = countSeries('3');
@@ -181,7 +232,7 @@
     chip('X').click();
     check('series X filter', api.visibleCount() === countSeries('X') && document.querySelector('.gen-group').hidden === true);
     chip('all').click();
-    check('series all restores', api.visibleCount() === 376 && chip('all').classList.contains('is-active'));
+    check('series all restores', api.visibleCount() === 425 && chip('all').classList.contains('is-active'));
 
     check('units default metric button', unitsBtn.textContent === 'Метрические' && unitsBtn.getAttribute('aria-pressed') === 'false');
     unitsBtn.click();
@@ -208,7 +259,7 @@
     var csv = api.buildCsv();
     var lines = csv.split('\r\n').filter(Boolean);
     check('CSV header', csv.indexOf('Поколение;Фаза;Модель;Годы выпуска;Двигатель;Мощность;Трансмиссия;Примечание\r\n') === 0);
-    check('CSV all rows', lines.length === 1 + 376);
+    check('CSV all rows', lines.length === 1 + 425);
     check('CSV first row', lines[1].indexOf('1 серия · купе / кабриолет · E82 / E88;Pre-LCI;128i;2008–2010;') === 0);
     check('CSV quotes semicolon note', lines[1].indexOf('"Базовый 128i; 6-МКПП в стандарте."') !== -1);
 

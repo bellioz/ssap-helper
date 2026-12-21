@@ -1,7 +1,7 @@
 """Модель данных для версий (trim) внутри поколения BMW.
 
 Версия описывает конкретную модификацию для рынка США: двигатель,
-мощность, крутящий момент и трансмиссию. Фаза ``pre``/``lci`` задаётся
+мощность (американские hp, SAE net), крутящий момент и трансмиссию. Фаза ``pre``/``lci`` задаётся
 вручную, потому что LCI у разных кузовов наступает в разные годы и не
 всегда совпадает с первым модельным годом версии.
 """
@@ -77,7 +77,8 @@ class BmwTrim:
 
     @property
     def kw(self) -> int:
-        return round(self.hp * 0.7355)
+        # hp в данных — американские SAE net (1 hp = 0.7457 кВт).
+        return round(self.hp * 0.7457)
 
     @property
     def torque_lbft(self) -> int | None:
@@ -87,7 +88,7 @@ class BmwTrim:
         """Мощность и момент; ``units`` — metric или imperial."""
         if units is None:
             units = "metric" if locale == "ru" else "imperial"
-        hp_label = "л.с." if locale == "ru" else "hp"
+        hp_label = "hp"
         kw_label = "кВт" if locale == "ru" else "kW"
         text = f"{self.hp} {hp_label} ({self.kw} {kw_label})"
         if self.torque_nm:

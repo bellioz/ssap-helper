@@ -41,7 +41,7 @@
   } catch (e) { /* localStorage may be unavailable */ }
 
   function formatPower(trim, unitSystem) {
-    var text = trim.hp + ' л.с. (' + trim.kw + ' кВт)';
+    var text = trim.hp + ' hp (' + trim.kw + ' кВт)';
     if (trim.torqueNm) {
       text += unitSystem === 'imperial'
         ? ' · ' + trim.torqueLbft + ' lb-ft'
