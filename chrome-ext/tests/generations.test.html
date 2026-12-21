@@ -115,12 +115,12 @@
       }).length > 0;
     }
 
-    check('data metadata', !!data && data.generationCount === 105 && data.trimCount === 429 && data.minYear === 1975 && data.maxYear === 2026);
+    check('data metadata', !!data && data.generationCount === 105 && data.trimCount === 443 && data.minYear === 1975 && data.maxYear === 2026);
     check('version label', document.getElementById('gen-ver').textContent === 'vtest');
     check('year select populated', year.options.length === (data.maxYear - data.minYear + 1) + 1 && year.options[1].value === String(data.maxYear) && year.options[year.options.length - 1].value === String(data.minYear));
-    check('all trims rendered', rows.length === 429 && api.rowCount() === 429 && api.total === 429);
+    check('all trims rendered', rows.length === 443 && api.rowCount() === 443 && api.total === 443);
     check('all groups rendered', groups.length === expectedGroups && expectedGroups === 173);
-    check('initial count text', count.textContent === 'Показано версий: 429 из 429');
+    check('initial count text', count.textContent === 'Показано версий: 443 из 443');
     check('empty row hidden initially', empty.hidden === true);
     check('clear button hidden initially', clear.hidden === true);
     check('first group header', groups[0].textContent.indexOf('Pre-LCI (2008–2010)') !== -1 && groups[0].textContent.indexOf('1 серия') !== -1 && groups[0].textContent.indexOf('E82 / E88') !== -1);
@@ -155,11 +155,11 @@
     check('G80 M3 base manual only', !!m3base && m3base.transRu.indexOf('6-МКПП') === 0);
     var m4cs = findTrim('G82 / G83', 'M4 CS', '2025');
     check('G82 M4 CS 2025 and CSL 2023', !!m4cs && m4cs.hp === 543 && !!findTrim('G82 / G83', 'M4 CSL', '2023'));
-    var g22 = findTrim('G22 / G23', 'M440i xDrive', '2025–2026');
+    var g22 = findTrim('G22 / G23', 'M440i / M440i xDrive', '2025–2026');
     check('G22 M440i LCI 386 hp / 540 Nm', !!g22 && g22.hp === 386 && g22.torqueNm === 540);
-    check('G20 330e ends MY2024 and M340i 386 hp from MY2025', !!findTrim('G20', '330e', '2023–2024') && !findTrim('G20', '330e', '2023–2026') && !!findTrim('G20', 'M340i', '2025–2026') && findTrim('G20', 'M340i', '2025–2026').hp === 386);
+    check('G20 330e ends MY2024 and M340i 386 hp from MY2025', !!findTrim('G20', '330e / 330e xDrive', '2023–2024') && !findTrim('G20', '330e / 330e xDrive', '2023–2026') && !!findTrim('G20', 'M340i / M340i xDrive', '2025–2026') && findTrim('G20', 'M340i / M340i xDrive', '2025–2026').hp === 386);
     check('E84 X1 single 2013–2015 group without US LCI', !!findTrim('E84', 'xDrive35i', '2013–2015') && !findTrim('E84', 'sDrive28i / xDrive28i', '2014–2015'));
-    check('F12 650i xDrive Gran Coupe LCI 2016–2019', !!findTrim('F12 / F13 / F06', '650i xDrive Gran Coupe', '2016–2019'));
+    check('F12 650i Gran Coupe LCI 2016–2019', !!findTrim('F12 / F13 / F06', '650i Gran Coupe / 650i xDrive Gran Coupe', '2016–2019'));
     var ixM60 = findTrim('I20', 'M60', '2023–2025');
     var ix45 = findTrim('I20', 'xDrive45', '2026');
     var ix60 = findTrim('I20', 'xDrive60', '2026');
@@ -200,7 +200,94 @@
       return !!m3 && m3.transRu.indexOf('SMG II') !== -1 && m3.transRu.indexOf('6-МКПП') !== -1 &&
         hasTrim('E53', '3.0i', '2004–2006', '6-МКПП') && hasTrim('E53', '3.0i', '2004–2006', '5-АКПП');
     })());
-    check('F30 340i, F80 M3 Competition, F87 M2 and G29 M40i show both gearboxes', hasTrim('F30', '340i', '2016–2018', '6-МКПП') && hasTrim('F30', '340i', '2016–2018', '8-АКПП') && hasTrim('F80', 'M3 Competition', '2018', '6-МКПП') && hasTrim('F80', 'M3 Competition', '2018', 'DCT') && hasTrim('F87', 'M2', '2018', '6-МКПП') && hasTrim('F87', 'M2', '2018', 'DCT') && hasTrim('G29', 'M40i', '2023–2026', '6-МКПП') && hasTrim('G29', 'M40i', '2023–2026', '8-АКПП'));
+    check('F30 xDrive, ActiveHybrid 3 and wagon/GT variants', (function () {
+      var f328 = findTrim('F30', '328i / 328i xDrive', '2016');
+      var f330 = findTrim('F30', '330i / 330i xDrive', '2017–2018');
+      var fah3 = findTrim('F30', 'ActiveHybrid 3', '2013–2015');
+      var f31 = findTrim('F31', '328i xDrive', '2014–2015');
+      var f34 = findTrim('F34', '328i xDrive GT', '2014–2016');
+      return !!findTrim('F30', '320i / 320i xDrive', '2013–2015') &&
+        !!f328 && f328.hp === 240 && !!f330 && f330.hp === 248 &&
+        !!fah3 && fah3.hp === 335 && fah3.kw === 250 &&
+        !!f31 && f31.hp === 240 && !!findTrim('F31', '328i xDrive', '2016') &&
+        !!f34 && !findTrim('F34', '328i GT', '2014–2016') &&
+        !!findTrim('F34', '340i xDrive GT', '2017–2019');
+    })());
+    check('Other xDrive rows across E60/E90/F32/G22/G26/G42', (function () {
+      return hasTrim('E60 / E61', '528i / 528i xDrive', '2008–2010', '6-АКПП') &&
+        !!findTrim('E60 / E61', '535i / 535i xDrive', '2008–2010') &&
+        !!findTrim('E90 / E91', '328i / 328i xDrive', '2009–2012') &&
+        !!findTrim('E92 / E93', '335i / 335i xDrive', '2011–2013') &&
+        !!findTrim('F32 / F33', '428i / 428i xDrive', '2014–2016') &&
+        !!findTrim('F36', '440i Gran Coupe / 440i xDrive Gran Coupe', '2018–2020') &&
+        !!findTrim('G22 / G23', 'M440i / M440i xDrive', '2021–2024') &&
+        !!findTrim('G26' , '430i Gran Coupe / 430i xDrive Gran Coupe', '2022–2024') &&
+        !!findTrim('G42', '230i / 230i xDrive', '2022–2024') &&
+        !!findTrim('G42', 'M240i / M240i xDrive', '2025–2026');
+    })());
+    check('G30/G60/G11/G70/G15 xDrive variants and 540d', (function () {
+      var g540d = findTrim('G30', '540d xDrive', '2018');
+      var g740 = findTrim('G11 / G12', '740i / 740i xDrive', '2016–2019');
+      var g750 = findTrim('G11 / G12', '750i / 750i xDrive', '2016–2019');
+      var g70 = findTrim('G70', '740i / 740i xDrive', '2023–2026');
+      return !!findTrim('G30', '530i / 530i xDrive', '2017–2020') &&
+        !!findTrim('G30', '540i / 540i xDrive', '2021–2023') &&
+        !!findTrim('G30', '530e / 530e xDrive', '2018–2020') &&
+        !!g540d && g540d.hp === 261 && g540d.torqueNm === 620 &&
+        !!findTrim('G60', '530i / 530i xDrive', '2024–2026') &&
+        !!g740 && !!g750 && !!findTrim('G11 / G12', '740i / 740i xDrive', '2020–2022') &&
+        !!g70 && !!findTrim('G15 / G14 / G16', '840i / 840i xDrive', '2023–2026');
+    })());
+    check('F01/E65 seven-series diesel, hybrids and 760i', (function () {
+      var a7v8 = findTrim('F01 / F02', 'ActiveHybrid 7 / ActiveHybrid 7L', '2011–2012');
+      var a7i6 = findTrim('F01 / F02', 'ActiveHybrid 7L', '2013–2015');
+      var ld = findTrim('F01 / F02', '740Ld xDrive', '2015');
+      var s760 = findTrim('E65 / E66', '760i', '2004–2005');
+      return !!a7v8 && a7v8.hp === 455 && a7v8.torqueNm === 700 &&
+        !!a7i6 && a7i6.hp === 349 && a7i6.torqueNm === 500 &&
+        !!ld && ld.hp === 255 && ld.torqueNm === 560 &&
+        !!findTrim('F01 / F02', '750i / 750Li / 750i xDrive / 750Li xDrive', '2009–2012') &&
+        !!s760 && s760.hp === 438 && !!findTrim('E65 / E66', '760i', '2006');
+    })());
+    check('E70/E71 X5/X6 xDrive and ActiveHybrid X6', (function () {
+      var x48 = findTrim('E70', 'xDrive48i', '2009–2010');
+      var ahx6 = findTrim('E71', 'ActiveHybrid X6', '2010–2011');
+      var x35n54 = findTrim('E71', 'xDrive35i', '2008–2010');
+      var x35n55 = findTrim('E71', 'xDrive35i', '2011–2012');
+      return !!x48 && x48.hp === 350 && !!ahx6 && ahx6.hp === 480 && ahx6.torqueNm === 780 &&
+        !!x35n54 && x35n54.engineRu.indexOf('N54') !== -1 &&
+        !!x35n55 && x35n55.engineRu.indexOf('N55') !== -1 && x35n55.transRu.indexOf('8-АКПП') !== -1;
+    })());
+    check('F25/F26/U11/I20 xDrive corrections', (function () {
+      var old28 = findTrim('F25', 'xDrive28i', '2011–2012');
+      var new28 = findTrim('F25', 'xDrive28i', '2013–2014');
+      var sd = findTrim('F25', 'sDrive28i / xDrive28i', '2015–2017');
+      var ix40 = findTrim('I20', 'xDrive40', '2024–2025');
+      return !!old28 && old28.engineRu.indexOf('N52') !== -1 &&
+        !!new28 && new28.engineRu.indexOf('N20') !== -1 &&
+        !!sd && !!findTrim('F26', 'xDrive35i', '2015–2016') &&
+        !findTrim('F26', 'xDrive35i', '2017–2018') &&
+        !!findTrim('U11', 'M35i xDrive', '2024–2026') &&
+        !!ix40 && ix40.hp === 322 && ix40.torqueNm === 630;
+    })());
+    check('Classic additions E23 L7, E28 524td, E36 318ti/323is, E85 3.0i', (function () {
+      var l7 = findTrim('E23', '735i / L7', '1985–1987');
+      var td = findTrim('E28', '524td', '1985–1986');
+      var ti = findTrim('E36', '318i / 318is / 318ti', '1996–1999');
+      var c323 = findTrim('E36', '323is / 323iC', '1998–1999');
+      var z4 = findTrim('E85', '3.0i', '2006–2008');
+      return !!l7 && l7.hp === 182 && l7.torqueNm === 290 &&
+        !!td && td.hp === 114 && td.engineRu.indexOf('дизель') !== -1 &&
+        !!ti && !!c323 && c323.hp === 168 &&
+        !!z4 && z4.hp === 215 && z4.torqueNm === 250;
+    })());
+    check('G87 M2 CS 2026 and F12 M6 2012', (function () {
+      var cs = findTrim('G87', 'M2 CS', '2026');
+      var m6 = findTrim('F12 / F13 / F06', 'M6', '2012–2015');
+      return !!cs && cs.hp === 523 && cs.torqueNm === 650 && cs.transRu.indexOf('8-АКПП') !== -1 &&
+        !!m6 && m6.phase === 'pre';
+    })());
+    check('F30 340i, F80 M3 Competition, F87 M2 and G29 M40i show both gearboxes', hasTrim('F30', '340i / 340i xDrive', '2016–2018', '6-МКПП') && hasTrim('F30', '340i / 340i xDrive', '2016–2018', '8-АКПП') && hasTrim('F80', 'M3 Competition', '2018', '6-МКПП') && hasTrim('F80', 'M3 Competition', '2018', 'DCT') && hasTrim('F87', 'M2', '2018', '6-МКПП') && hasTrim('F87', 'M2', '2018', 'DCT') && hasTrim('G29', 'M40i', '2023–2026', '6-МКПП') && hasTrim('G29', 'M40i', '2023–2026', '8-АКПП'));
     check('F95/F96 X5 M and X6 M Competition-only LCI', !!findTrim('F95', 'X5 M Competition', '2024–2026') && !findTrim('F95', 'X5 M', '2024–2026') && !!findTrim('F96', 'X6 M Competition', '2024–2026'));
 
     search.blur();
@@ -221,8 +308,8 @@
 
     input(search, 'G05');
     var g05Count = api.visibleCount();
-    check('search G05 finds rows', g05Count > 0 && g05Count < 429);
-    check('search G05 count text', count.textContent === 'Показано версий: ' + g05Count + ' из 429');
+    check('search G05 finds rows', g05Count > 0 && g05Count < 443);
+    check('search G05 count text', count.textContent === 'Показано версий: ' + g05Count + ' из 443');
     check('search clear shown', clear.hidden === false);
     check('search G05 hides unrelated groups', document.querySelector('.gen-group').hidden === true);
     var g05Marks = document.querySelectorAll('.gen-row:not([hidden]) .roe-dv-match, .gen-group:not([hidden]) .roe-dv-match');
@@ -234,7 +321,7 @@
       document.querySelectorAll('.gen-row[hidden] .roe-dv-match, .gen-group[hidden] .roe-dv-match').length === 0);
 
     input(search, 'N55');
-    check('search N55 finds rows', api.visibleCount() > 0 && api.visibleCount() < 429);
+    check('search N55 finds rows', api.visibleCount() > 0 && api.visibleCount() < 443);
     var n55Marks = document.querySelectorAll('.gen-row:not([hidden]) .roe-dv-match');
     check('search N55 highlights engine fragments',
       n55Marks.length > 0 && Array.prototype.some.call(n55Marks, function (m) {
@@ -244,24 +331,24 @@
     input(search, 'zzzz');
     check('no matches hides all rows', api.visibleCount() === 0 && Array.prototype.every.call(rows, function (r) { return r.hidden; }));
     check('no matches hides all groups', Array.prototype.every.call(groups, function (g) { return g.hidden; }));
-    check('no matches shows empty row', empty.hidden === false && count.textContent === 'Показано версий: 0 из 429');
+    check('no matches shows empty row', empty.hidden === false && count.textContent === 'Показано версий: 0 из 443');
     check('no matches removes all marks', document.querySelectorAll('.roe-dv-match').length === 0);
 
     document.getElementById('gen-reset').click();
-    check('empty reset restores all', api.visibleCount() === 429 && search.value === '' && year.value === '' && chip('all').classList.contains('is-active') && empty.hidden === true);
+    check('empty reset restores all', api.visibleCount() === 443 && search.value === '' && year.value === '' && chip('all').classList.contains('is-active') && empty.hidden === true);
     check('empty reset leaves no marks', document.querySelectorAll('.roe-dv-match').length === 0);
 
     input(search, 'x5');
     check('x5 search creates marks', document.querySelectorAll('.roe-dv-match').length > 0);
-    check('clear button clears search', (clear.click(), search.value === '' && api.visibleCount() === 429 && clear.hidden === true));
+    check('clear button clears search', (clear.click(), search.value === '' && api.visibleCount() === 443 && clear.hidden === true));
     check('clear button removes marks', document.querySelectorAll('.roe-dv-match').length === 0);
 
     change(year, '2010');
     var expected2010 = countYear(2010);
     check('year filter 2010 count', expected2010 > 0 && api.visibleCount() === expected2010);
-    check('year filter count text', count.textContent === 'Показано версий: ' + expected2010 + ' из 429');
+    check('year filter count text', count.textContent === 'Показано версий: ' + expected2010 + ' из 443');
     change(year, '');
-    check('year cleared restores all', api.visibleCount() === 429);
+    check('year cleared restores all', api.visibleCount() === 443);
 
     chip('3').click();
     var expected3 = countSeries('3');
@@ -269,7 +356,7 @@
     chip('X').click();
     check('series X filter', api.visibleCount() === countSeries('X') && document.querySelector('.gen-group').hidden === true);
     chip('all').click();
-    check('series all restores', api.visibleCount() === 429 && chip('all').classList.contains('is-active'));
+    check('series all restores', api.visibleCount() === 443 && chip('all').classList.contains('is-active'));
 
     check('units default metric button', unitsBtn.textContent === 'Метрические' && unitsBtn.getAttribute('aria-pressed') === 'false');
     unitsBtn.click();
@@ -296,7 +383,7 @@
     var csv = api.buildCsv();
     var lines = csv.split('\r\n').filter(Boolean);
     check('CSV header', csv.indexOf('Поколение;Фаза;Модель;Годы выпуска;Двигатель;Мощность;Трансмиссия;Примечание\r\n') === 0);
-    check('CSV all rows', lines.length === 1 + 429);
+    check('CSV all rows', lines.length === 1 + 443);
     check('CSV first row', lines[1].indexOf('1 серия · купе / кабриолет · E82 / E88;Pre-LCI;128i;2008–2010;') === 0);
     check('CSV quotes semicolon note', lines[1].indexOf('"Базовый 128i; 6-МКПП в стандарте."') !== -1);
 

@@ -247,6 +247,21 @@ GROUPS: tuple[tuple[tuple[str, str, str], tuple[BmwTrim, ...]], ...] = (
                 "Обновление 2025 м.г.: 473 л.с.; 6-МКПП или 8-АКПП.",
                 "MY2025 update: 473 hp; 6MT or 8AT.",
             ),
+            T(
+                "M2 CS",
+                "2026",
+                ALL,
+                "3.0L S58 I6",
+                "gas",
+                "tt",
+                523,
+                650,
+                "at",
+                8,
+                "ZF 8HP76",
+                "Лимитированная версия CS; 479 lb-ft (650 Н·м); только 8-АКПП.",
+                "Limited CS version; 479 lb-ft (650 Nm); 8AT only.",
+            ),
         ),
     ),
     (
@@ -1009,7 +1024,7 @@ GROUPS: tuple[tuple[tuple[str, str, str], tuple[BmwTrim, ...]], ...] = (
         (
             T(
                 "M6",
-                "2013–2015",
+                "2012–2015",
                 PRE,
                 "4.4L S63 V8",
                 "gas",
@@ -1019,8 +1034,8 @@ GROUPS: tuple[tuple[tuple[str, str, str], tuple[BmwTrim, ...]], ...] = (
                 "dct",
                 7,
                 "DCT",
-                "Купе, кабриолет и Gran Coupe.",
-                "Coupe, convertible and Gran Coupe.",
+                "В MY2012 только кабриолет с DCT; купе, кабриолет и Gran Coupe с MY2013; 6-МКПП с MY2013.",
+                "For MY2012 only the convertible with DCT; coupe, convertible and Gran Coupe from MY2013; 6MT from MY2013.",
             ),
             T(
                 "M6",
