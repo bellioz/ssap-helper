@@ -420,6 +420,7 @@ chrome-ext/
   build.ps1, pack.ps1    сборка и упаковка (ZIP/CRX/Store ZIP)
   tests/                 регрессионные тесты
 store/                   материалы Chrome Web Store: listing, политика, скриншоты
+index.html, site/        сайт расширения для GitHub Pages (site.css, site.js, og.png)
 .github/workflows/       CI (tests.yml, release.yml)
 dist/                    zip/crx/store zip (не коммитится)
 ```
@@ -430,7 +431,9 @@ dist/                    zip/crx/store zip (не коммитится)
 ## Репозиторий и релизы
 
 Репозиторий публичный: [`bellioz/ssap-helper`](https://github.com/bellioz/ssap-helper).
-Релизы публикуются на GitHub Releases (актуальный — `v6.3.8`): в каждом лежат
+Сайт расширения на GitHub Pages: <https://bellioz.github.io/ssap-helper/>
+(исходник — `index.html` и `site/`). Релизы публикуются на GitHub Releases
+(актуальный — `v6.3.8`): в каждом лежат
 ZIP, подписанный CRX и `updates.xml` для self-hosted автообновления. Workflow
 `.github/workflows/release.yml` собирает релиз по тегу `vX.Y.Z` и требует
 секрет `CRX_KEY_PEM`; workflow `.github/workflows/tests.yml` запускает тесты на

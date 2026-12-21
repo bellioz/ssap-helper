@@ -1,0 +1,356 @@
+<!DOCTYPE html>
+<html lang="ru" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SSAP Helper — расширение для каталогов BMW</title>
+<meta name="description" content="SSAP Helper — расширение для Chrome: группировка partxref по рынкам, копирование кодов опций, поиск опций на dec.vin и bimmer.work, блокировка рекламы и справочник поколений BMW для рынка США.">
+<meta name="theme-color" content="#5a8ef0">
+<link rel="canonical" href="https://bellioz.github.io/ssap-helper/">
+<link rel="icon" type="image/svg+xml" href="chrome-ext/icons/icon.svg">
+<link rel="icon" type="image/png" sizes="32x32" href="chrome-ext/icons/icon-32.png">
+<link rel="apple-touch-icon" href="chrome-ext/icons/icon-128.png">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="ru_RU">
+<meta property="og:site_name" content="SSAP Helper">
+<meta property="og:title" content="SSAP Helper — расширение для каталогов BMW">
+<meta property="og:description" content="Удобная работа с realoem.com, dec.vin и bimmer.work: рынки в partxref, коды опций, поиск по опциям, чистка рекламы и справочник поколений BMW.">
+<meta property="og:url" content="https://bellioz.github.io/ssap-helper/">
+<meta property="og:image" content="https://bellioz.github.io/ssap-helper/site/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="SSAP Helper — расширение для каталогов BMW">
+<meta name="twitter:description" content="Улучшения realoem.com, dec.vin и bimmer.work, блокировка рекламы и офлайн-справочник поколений BMW.">
+<meta name="twitter:image" content="https://bellioz.github.io/ssap-helper/site/og.png">
+<script>
+  (function () {
+    try {
+      var saved = localStorage.getItem('ssap-site-theme');
+      var theme = saved || (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+      document.documentElement.setAttribute('data-theme', theme);
+    } catch (e) { /* ignore */ }
+  })();
+</script>
+<link rel="stylesheet" href="site/site.css">
+</head>
+<body>
+<a class="skip-link" href="#main">К содержанию</a>
+
+<header class="site-header">
+  <div class="container header-inner">
+    <a class="brand" href="./" aria-label="SSAP Helper — на главную">
+      <img src="chrome-ext/icons/icon.svg" alt="" width="36" height="36">
+      <span>SSAP Helper</span>
+    </a>
+    <nav class="nav" aria-label="Основная навигация">
+      <a href="#features">Возможности</a>
+      <a href="#screenshots">Скриншоты</a>
+      <a href="#install">Установка</a>
+      <a href="#privacy">Приватность</a>
+      <a href="https://github.com/bellioz/ssap-helper" rel="noopener">GitHub</a>
+    </nav>
+    <button class="theme-toggle" id="theme-toggle" type="button" aria-label="Переключить тему" title="Переключить тему">
+      <svg class="icon-sun" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><circle cx="12" cy="12" r="4.2" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 2v2.4M12 19.6V22M4.9 4.9l1.7 1.7M17.4 17.4l1.7 1.7M2 12h2.4M19.6 12H22M4.9 19.1l1.7-1.7M17.4 6.6l1.7-1.7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+      <svg class="icon-moon" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M20.5 14.2A8.5 8.5 0 0 1 9.8 3.5a8.5 8.5 0 1 0 10.7 10.7Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>
+    </button>
+  </div>
+</header>
+
+<main id="main">
+  <section class="hero">
+    <div class="container hero-grid">
+      <div class="hero-copy">
+        <p class="eyebrow"><span class="dot"></span>Расширение для Chrome · Manifest V3</p>
+        <h1>Каталоги BMW<br><span class="gradient-text">без лишнего шума</span></h1>
+        <p class="lead">SSAP Helper делает <strong>realoem.com</strong>, <strong>dec.vin</strong> и <strong>bimmer.work</strong> удобнее: собирает применимость деталей по рынкам, превращает коды опций в текст, ищет опции по коду и названию, убирает рекламу и добавляет автономный справочник поколений BMW для рынка США.</p>
+        <div class="hero-actions">
+          <a class="btn btn-primary" href="#install">
+            <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M12 3v11m0 0 4-4m-4 4-4-4M5 20h14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            Установить
+          </a>
+          <a class="btn btn-ghost" href="https://github.com/bellioz/ssap-helper" rel="noopener">
+            <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M12 2a10 10 0 0 0-3.16 19.49c.5.09.68-.22.68-.48v-1.7c-2.78.6-3.37-1.34-3.37-1.34-.45-1.16-1.11-1.47-1.11-1.47-.91-.62.07-.61.07-.61 1 .07 1.53 1.03 1.53 1.03.9 1.53 2.35 1.09 2.92.83.09-.65.35-1.09.63-1.34-2.22-.25-4.56-1.11-4.56-4.95 0-1.09.39-1.99 1.03-2.69-.1-.25-.45-1.27.1-2.65 0 0 .84-.27 2.75 1.03a9.5 9.5 0 0 1 5 0c1.91-1.3 2.75-1.03 2.75-1.03.55 1.38.2 2.4.1 2.65.64.7 1.03 1.6 1.03 2.69 0 3.85-2.34 4.7-4.57 4.95.36.31.68.92.68 1.85V21c0 .27.18.58.69.48A10 10 0 0 0 12 2Z" fill="currentColor"/></svg>
+            Исходный код
+          </a>
+        </div>
+        <ul class="hero-points" aria-label="Ключевые особенности">
+          <li>Никакой телеметрии</li>
+          <li>Работает локально</li>
+          <li>Бесплатно</li>
+        </ul>
+      </div>
+      <div class="hero-visual" aria-hidden="true">
+        <div class="glow"></div>
+        <div class="browser-card">
+          <div class="browser-bar"><span></span><span></span><span></span><div class="browser-url">chrome-extension://…/generations.html</div></div>
+          <img src="store/screenshots/01-generations.png" alt="" width="1280" height="800">
+        </div>
+        <div class="float-badge badge-a"><b>443</b><span>версии BMW</span></div>
+        <div class="float-badge badge-b"><b>105</b><span>поколений</span></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="stats" aria-label="Кратко">
+    <div class="container stats-grid">
+      <div class="stat"><strong>3</strong><span>сайта в одном расширении</span></div>
+      <div class="stat"><strong>150</strong><span>строк с несколькими КПП в справочнике</span></div>
+      <div class="stat"><strong>443</strong><span>версии для рынка США</span></div>
+      <div class="stat"><strong>0</strong><span>собираемых персональных данных</span></div>
+    </div>
+  </section>
+
+  <section id="features" class="section">
+    <div class="container">
+      <div class="section-head">
+        <p class="eyebrow">Возможности</p>
+        <h2>Всё для работы с каталогами BMW</h2>
+        <p>Расширение объединяет инструменты для трёх сайтов и офлайн-справочник в одном лёгком пакете.</p>
+      </div>
+
+      <div class="cards">
+        <article class="card">
+          <div class="card-icon icon-blue" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="24" height="24"><path d="M4 6h16M4 12h16M4 18h10" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M17 16l3 3-3 3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </div>
+          <h3>realoem.com</h3>
+          <p>Группировка <code>partxref</code> на <strong>US Models</strong> и <strong>Other Markets</strong> с метками LCI / Pre-LCI, сортировкой и копированием таблицы в TSV.</p>
+          <ul class="ticks">
+            <li>Коды опций отображаются обычным текстом</li>
+            <li>Копирование опций «For vehicles with» только со значением <code>Yes</code></li>
+            <li>Подсветка <code>Yes</code> / <code>No</code> и чистка рекламы</li>
+          </ul>
+        </article>
+
+        <article class="card">
+          <div class="card-icon icon-cyan" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="24" height="24"><circle cx="11" cy="11" r="6.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="m16 16 4.5 4.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+          </div>
+          <h3>dec.vin</h3>
+          <p>Панель поиска по опциям прямо на странице результата: поиск по коду и названию, счётчик, подсветка совпадений и очистка по <code>Esc</code>.</p>
+          <ul class="ticks">
+            <li>Скрытие промо-блоков service history и EpicVIN</li>
+            <li>Опциональная работа через веб-прокси (CroxyProxy, ProxFree и др.)</li>
+            <li>Горячие клавиши <code>/</code> и <code>Ctrl+K</code></li>
+          </ul>
+        </article>
+
+        <article class="card">
+          <div class="card-icon icon-violet" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="24" height="24"><rect x="3" y="4" width="18" height="14" rx="2.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M8 21h8M12 18v3M7 9h4M7 12h7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+          </div>
+          <h3>bimmer.work</h3>
+          <p>Поиск по опциям в светлом стиле сайта, компактное отображение списка и чистка рекламных блоков на страницах декодера.</p>
+          <ul class="ticks">
+            <li>Фильтр по английскому и немецкому названию</li>
+            <li>Компактный вид: код и название в одной строке</li>
+            <li>Скрытие баннеров, донатов и EpicVIN</li>
+          </ul>
+        </article>
+
+        <article class="card card-wide">
+          <div class="card-icon icon-amber" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="24" height="24"><path d="M4 19V5m0 14h16M8 15l3-3 3 2 5-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </div>
+          <h3>Поколения BMW — справочник для США</h3>
+          <p>Автономная страница внутри расширения: <strong>105 поколений</strong>, <strong>443 версии</strong> и 173 группы с 1975 по 2026 модельный год. Вся таблица работает офлайн и не делает сетевых запросов.</p>
+          <ul class="ticks ticks-grid">
+            <li>Поиск по модели, двигателю, шасси и примечаниям</li>
+            <li>Фильтр по модельному году и сериям</li>
+            <li>Метрические и имперские единицы</li>
+            <li>Экспорт в CSV и печать</li>
+            <li>Все КПП версии в одной строке через «/»</li>
+            <li>Тёмная тема и подсветка совпадений</li>
+          </ul>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <section id="screenshots" class="section section-alt">
+    <div class="container">
+      <div class="section-head">
+        <p class="eyebrow">Скриншоты</p>
+        <h2>Как это выглядит</h2>
+        <p>Справочник поколений, поиск по нему и страница настроек расширения.</p>
+      </div>
+      <div class="shots">
+        <figure class="shot shot-large">
+          <div class="browser-card small-bar">
+            <div class="browser-bar"><span></span><span></span><span></span><div class="browser-url">generations.html</div></div>
+            <img src="store/screenshots/01-generations.png" alt="Страница справочника «Поколения и версии BMW» с таблицей моделей, двигателей, мощности и трансмиссий" width="1280" height="800" loading="lazy">
+          </div>
+          <figcaption>Справочник поколений: 105 поколений и 443 версии для рынка США</figcaption>
+        </figure>
+        <div class="shots-row">
+          <figure class="shot">
+            <div class="browser-card small-bar">
+              <div class="browser-bar"><span></span><span></span><span></span><div class="browser-url">generations.html — поиск F30</div></div>
+              <img src="store/screenshots/02-generations-search.png" alt="Поиск по справочнику поколений: отфильтрованы строки F30 с подсветкой совпадений" width="1280" height="800" loading="lazy">
+            </div>
+            <figcaption>Мгновенный поиск и подсветка совпадений</figcaption>
+          </figure>
+          <figure class="shot">
+            <div class="browser-card small-bar">
+              <div class="browser-bar"><span></span><span></span><span></span><div class="browser-url">options.html</div></div>
+              <img src="store/screenshots/03-options.png" alt="Страница настроек SSAP Helper с вкладками realoem.com, dec.vin и bimmer.work" width="1280" height="800" loading="lazy">
+            </div>
+            <figcaption>Настройки по площадкам: можно включать функции независимо</figcaption>
+          </figure>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="install" class="section">
+    <div class="container install-grid">
+      <div>
+        <div class="section-head left">
+          <p class="eyebrow">Установка</p>
+          <h2>Как установить</h2>
+          <p>Расширение распространяется как пакет для Chrome / Edge / Chromium. Публикация в Chrome Web Store подготовлена — ссылка появится после прохождения проверки.</p>
+        </div>
+        <div class="notice">
+          <strong>Chrome Web Store:</strong> скоро. Пока можно установить распакованную версию из GitHub Releases.
+        </div>
+        <ol class="steps">
+          <li>
+            <span class="step-num">1</span>
+            <div>
+              <h3>Скачайте ZIP</h3>
+              <p>Откройте <a href="https://github.com/bellioz/ssap-helper/releases/latest" rel="noopener">последний релиз</a> и скачайте <code>SSAP-Helper-&lt;версия&gt;.zip</code> (для Chrome Web Store позже будет отдельная установка в один клик).</p>
+            </div>
+          </li>
+          <li>
+            <span class="step-num">2</span>
+            <div>
+              <h3>Распакуйте архив</h3>
+              <p>Извлеките файлы в отдельную папку. Внутри должен лежать <code>manifest.json</code>.</p>
+            </div>
+          </li>
+          <li>
+            <span class="step-num">3</span>
+            <div>
+              <h3>Загрузите в браузер</h3>
+              <p>Откройте <code>chrome://extensions/</code>, включите <strong>Режим разработчика</strong>, нажмите <strong>Загрузить распакованное расширение</strong> и выберите папку.</p>
+            </div>
+          </li>
+          <li>
+            <span class="step-num">4</span>
+            <div>
+              <h3>Откройте каталог</h3>
+              <p>Зайдите на <strong>realoem.com</strong>, <strong>dec.vin</strong> или <strong>bimmer.work</strong>. Справочник поколений открывается из popup кнопкой «Поколения BMW».</p>
+            </div>
+          </li>
+        </ol>
+        <div class="install-actions">
+          <a class="btn btn-primary" href="https://github.com/bellioz/ssap-helper/releases/latest" rel="noopener">
+            <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M12 3v11m0 0 4-4m-4 4-4-4M5 20h14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            Скачать последний релиз
+          </a>
+          <a class="btn btn-ghost" href="https://github.com/bellioz/ssap-helper/releases" rel="noopener">Все релизы</a>
+        </div>
+      </div>
+      <aside class="install-side">
+        <h3>Что нужно</h3>
+        <ul class="ticks">
+          <li>Chrome 111+ (Manifest V3)</li>
+          <li>Windows, macOS или Linux</li>
+          <li>Никаких аккаунтов и API-ключей</li>
+        </ul>
+        <hr>
+        <h3>Поддерживаемые сайты</h3>
+        <div class="site-pills">
+          <span class="pill">realoem.com</span>
+          <span class="pill">dec.vin</span>
+          <span class="pill">bimmer.work</span>
+        </div>
+        <hr>
+        <p class="small">CRX-файл из релиза удобен для Chromium/Edge, но обычный Chrome на Windows/macOS может блокировать установку CRX не из Web Store — используйте ZIP и «Загрузить распакованное расширение».</p>
+      </aside>
+    </div>
+  </section>
+
+  <section id="privacy" class="section section-alt">
+    <div class="container privacy-grid">
+      <div class="section-head left">
+        <p class="eyebrow">Приватность</p>
+        <h2>Работает локально</h2>
+        <p>У расширения нет серверов, аналитики и рекламных идентификаторов. Настройки хранятся в <code>chrome.storage.sync</code> и не отправляются разработчику.</p>
+      </div>
+      <div class="privacy-cards">
+        <div class="mini-card">
+          <h3>Без сбора данных</h3>
+          <p>Расширение не собирает, не передаёт и не продаёт персональные данные.</p>
+        </div>
+        <div class="mini-card">
+          <h3>Без удалённого кода</h3>
+          <p>Весь код входит в пакет расширения и проверяется тестами перед релизом.</p>
+        </div>
+        <div class="mini-card">
+          <h3>Прозрачные разрешения</h3>
+          <p><code>storage</code>, <code>activeTab</code>, <code>declarativeNetRequest</code>, <code>clipboardWrite</code> и <code>scripting</code> — только для заявленных функций.</p>
+        </div>
+        <div class="mini-card">
+          <h3>Открытый исходный код</h3>
+          <p>Исходники, тесты и история изменений доступны на GitHub.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="container">
+      <div class="section-head">
+        <p class="eyebrow">Вопросы</p>
+        <h2>Частые вопросы</h2>
+      </div>
+      <div class="faq">
+        <details>
+          <summary>Расширение бесплатное?</summary>
+          <p>Да, SSAP Helper распространяется бесплатно.</p>
+        </details>
+        <details>
+          <summary>Собирает ли расширение данные?</summary>
+          <p>Нет. Настройки хранятся в <code>chrome.storage.sync</code>, содержимое страниц обрабатывается локально в браузере. Подробнее — в <a href="store/privacy-policy.html">политике конфиденциальности</a>.</p>
+        </details>
+        <details>
+          <summary>Будет ли расширение в Chrome Web Store?</summary>
+          <p>Пакет и карточка подготовлены, публикация ожидает проверки Chrome Web Store. До этого можно установить распакованную версию из GitHub Releases.</p>
+        </details>
+        <details>
+          <summary>Работает ли в Edge или Chromium?</summary>
+          <p>Да. Для установки распакованной версии подойдёт любой браузер на Chromium с поддержкой Manifest V3 (Chrome 111+, Edge, Chromium).</p>
+        </details>
+        <details>
+          <summary>Откуда данные в справочнике поколений?</summary>
+          <p>Справочник собран по материалам EPA, BMW USA, пресс-релизам и брошюрам. Данные лежат внутри расширения и не требуют интернета.</p>
+        </details>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="site-footer">
+  <div class="container footer-inner">
+    <div class="footer-brand">
+      <img src="chrome-ext/icons/icon.svg" alt="" width="28" height="28">
+      <div>
+        <strong>SSAP Helper</strong>
+        <span>Расширение для каталогов BMW · v6.3.8</span>
+      </div>
+    </div>
+    <div class="footer-links">
+      <a href="https://github.com/bellioz/ssap-helper" rel="noopener">GitHub</a>
+      <a href="https://github.com/bellioz/ssap-helper/releases" rel="noopener">Релизы</a>
+      <a href="https://github.com/bellioz/ssap-helper/issues" rel="noopener">Issues</a>
+      <a href="store/privacy-policy.html">Конфиденциальность</a>
+    </div>
+  </div>
+  <div class="container footer-note">
+    <p>Не является официальным продуктом BMW AG. BMW и названия моделей используются только для идентификации автомобилей. Иконки и скриншоты принадлежат их правообладателям.</p>
+  </div>
+</footer>
+
+<script src="site/site.js"></script>
+</body>
+</html>
