@@ -272,10 +272,23 @@
     return AUCTION ? AUCTION.findVin(document, location.href) : '';
   }
 
-  // Auction photos live only on the Vehicle tab, above the vehicle summary table.
+  // The Vehicle tab has a summary table whose first row is labelled VIN.
+  function findVehicleTable() {
+    var tables = document.querySelectorAll('table');
+    for (var i = 0; i < tables.length; i++) {
+      var rows = tables[i].rows || tables[i].querySelectorAll('tr');
+      for (var j = 0; j < rows.length && j < 3; j++) {
+        var cell = rows[j].querySelector('th, td');
+        if (cell && /^\s*VIN:?\s*$/i.test(cell.textContent || '')) return tables[i];
+      }
+    }
+    return null;
+  }
+
+  // Auction photos live only on the Vehicle tab, above its summary table.
   function findAuctionAnchor() {
-    var vehicle = document.getElementById('vehicle');
-    return vehicle ? (vehicle.closest('.table-responsive') || vehicle) : null;
+    var table = findVehicleTable();
+    return table ? (table.closest('.table-responsive') || table) : null;
   }
 
   function cleanupAuctionEl() {

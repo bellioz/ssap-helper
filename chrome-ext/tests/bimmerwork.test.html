@@ -75,9 +75,10 @@
 <script src="../bimmerwork.js"></script>
 </head>
 <body>
-<table id="vehicle">
+<div class="table-responsive" id="vehicleWrap">
+<table class="table table-striped table-condensed">
   <tbody>
-    <tr><th>VIN</th><td>WBA3A5C51DF453297</td></tr>
+    <tr><th>VIN</th><td><i class="bi-upc"></i>&nbsp;<code>WBA3A5C51DF453297</code></td></tr>
     <tr id="promo-row">
       <td colspan="2">
         <div id="epic_report">
@@ -96,6 +97,7 @@
     <tr id="market-row"><th>Market</th><td>USA (left Steering)</td></tr>
   </tbody>
 </table>
+</div>
 <table id="options">
   <tbody>
     <tr id="carvertical-row">
@@ -172,7 +174,7 @@
     var auctionGallery = document.getElementById('roe-auction');
     check('auction photo gallery injected before vehicle table',
       !!auctionGallery && auctionGallery.getAttribute('data-vin') === window.__auctionVin &&
-      auctionGallery.nextElementSibling === document.getElementById('vehicle'));
+      auctionGallery.nextElementSibling === document.getElementById('vehicleWrap'));
     check('auction gallery uses light theme and has 2 photos',
       !!auctionGallery && auctionGallery.classList.contains('roe-auction-light') &&
       auctionGallery.querySelectorAll('.roe-auction-item').length === 2);
@@ -358,7 +360,7 @@
     applySettings({ bimmerwork_master: true });
     await waitFor(function () { return !!document.getElementById('roe-auction'); });
     check('site master on -> auction gallery restored', !!document.getElementById('roe-auction') &&
-      document.getElementById('roe-auction').nextElementSibling === document.getElementById('vehicle'));
+      document.getElementById('roe-auction').nextElementSibling === document.getElementById('vehicleWrap'));
     check('site master on -> report hidden', hidden(report) && !!document.getElementById('roe-bw-clean'));
     check('site master on -> compact restored',
       hidden(optionPhotoCell) && hidden(germanWrap) &&
@@ -421,8 +423,8 @@
     check('auction gallery is not rebuilt on unrelated DOM mutation',
       document.getElementById('roe-auction') === galleryRef);
 
-    // Options tab has no #vehicle table: keep auction photos off it even if VIN is elsewhere on the page.
-    var vehicleTable = document.getElementById('vehicle');
+    // Options tab has no vehicle VIN table: keep auction photos off it even if VIN is elsewhere on the page.
+    var vehicleTable = document.getElementById('vehicleWrap');
     vehicleTable.parentNode.removeChild(vehicleTable);
     var optionsVinInput = document.createElement('input');
     optionsVinInput.type = 'text';

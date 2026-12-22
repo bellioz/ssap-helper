@@ -427,8 +427,9 @@ script `bidcars` (`settings.js`, `content-style.js`, `auction.js`, `bidcars.js`)
   `AUCTION.findVin` (URL/JSON-LD/title/`vin`-поля, строка таблицы с меткой
   `VIN`, значение `<input>`, текст страницы), читает запись из `auction_cars`
   и вставляет светлую карточку `#roe-auction.roe-auction-light` перед таблицей
-  `#vehicle` только на вкладке Vehicle; если `#vehicle` нет (вкладка Options),
-  карточка не показывается. Карточка переживает перерисовку через
+  автомобиля (`.table-responsive`, у которой первая строка — `VIN`) только на
+  вкладке Vehicle; если такой таблицы нет (вкладка Options), карточка не
+  показывается. Карточка переживает перерисовку через
   `MutationObserver`, обновляется по `chrome.storage.onChanged`
   (`auction_cars`) и скрывается при выключении `bimmerwork_auction`, мастера
   bimmer.work или общего мастера.
