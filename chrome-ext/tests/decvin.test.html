@@ -86,6 +86,9 @@
 <body>
 <div id="mileagePromo"><div class="promo"><div class="promo-title">BMW / MINI manufacturer service history</div></div></div>
 <div id="epicvinPromo"><section class="epicvin-card"><h3>EPICVIN VEHICLE HISTORY</h3></section></div>
+<div id="content">
+<div class="section" id="vehiclePhotosSection"><div class="section-head"><h3>Vehicle photos</h3></div><div class="photo-row"></div></div>
+<div class="section" id="paintSection"><div class="section-head"><h3>Paint &amp; interior</h3></div></div>
 <div id="contentBottom">
   <div class="section">
     <div class="eq-kind">
@@ -113,6 +116,7 @@
       </div>
     </div>
   </div>
+</div>
 </div>
 
 <pre id="out">выполняется…</pre>
@@ -194,8 +198,10 @@
     check('auction gallery lot link is safe',
       document.querySelector('#roe-auction .roe-auction-lot').href === window.__auctionRecord.lotUrl &&
       document.querySelector('#roe-auction .roe-auction-lot').rel.indexOf('noopener') !== -1);
-    check('auction gallery sits inside contentBottom',
-      document.getElementById('roe-auction').parentNode === document.getElementById('contentBottom'));
+    check('auction gallery sits under Vehicle photos section',
+      document.getElementById('roe-auction').parentNode === document.getElementById('content') &&
+      document.getElementById('roe-auction').previousElementSibling === document.getElementById('vehiclePhotosSection') &&
+      document.getElementById('roe-auction').nextElementSibling === document.getElementById('paintSection'));
     check('panel opens with search focused', document.activeElement === panelInput());
     panelInput().blur();
     var slashShortcut = new KeyboardEvent('keydown', { key: '/', bubbles: true, cancelable: true });
@@ -278,8 +284,9 @@
     var bottom = document.getElementById('contentBottom');
     bottom.innerHTML = COMPARE_HTML;
     await sleep(250);
-    check('rerender -> auction gallery reattached', !!document.getElementById('roe-auction') &&
-      document.getElementById('roe-auction').parentNode === bottom);
+    check('rerender -> auction gallery reattached under Vehicle photos', !!document.getElementById('roe-auction') &&
+      document.getElementById('roe-auction').parentNode === document.getElementById('content') &&
+      document.getElementById('roe-auction').previousElementSibling === document.getElementById('vehiclePhotosSection'));
     check('rerender -> panel reattached', !!panelInput() && document.querySelector('.roe-dv-panel').parentNode === bottom);
     check('rerender -> query preserved', panelInput().value === 'xenon');
     check('rerender -> count 1 of 2', panelCount() === 'Показано: 1 из 2');
@@ -398,6 +405,16 @@
     check('auction photo fallback requested via service worker', window.__photoFallbackMessages.some(function (m) {
       return m && m.type === 'roe:fetch-image' && m.url === window.__auctionPhotos[0];
     }));
+    if (fallbackItem) fallbackItem.click();
+    await sleep(60);
+    var lb = document.querySelector('#roe-auction .roe-lightbox');
+    var lbImg = document.querySelector('#roe-auction .roe-lightbox-img');
+    check('auction lightbox opens and uses resolved proxy photo', !!lb && lb.hidden === false &&
+      !!lbImg && lbImg.getAttribute('src').indexOf('data:image/jpeg;base64,AQID') === 0 &&
+      document.querySelector('#roe-auction .roe-lightbox-count').textContent === '1 / 2');
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
+    check('auction lightbox closes on Escape', !!lb && lb.hidden === true &&
+      !document.documentElement.classList.contains('roe-auction-lock'));
 
     var failed = results.filter(function (r) { return r.indexOf('FAIL') === 0; }).length;
     var pre = document.getElementById('out');

@@ -379,10 +379,29 @@
     '.roe-auction-remove:hover{color:var(--accent-b,#F2A93B);border-color:var(--accent-b,#F2A93B);}',
     '.roe-auction-remove:disabled{opacity:.6;cursor:default;}',
     '.roe-auction-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(9rem,1fr));gap:.5rem;}',
-    '.roe-auction-item{display:block;aspect-ratio:4/3;overflow:hidden;background:#0d1014;border:.0625rem solid var(--line,#262B32);}',
+    '.roe-auction-item{display:block;aspect-ratio:4/3;overflow:hidden;background:#0d1014;border:.0625rem solid var(--line,#262B32);cursor:zoom-in;}',
     '.roe-auction-item img{display:block;width:100%;height:100%;object-fit:cover;}',
     '.roe-auction-item:hover img{opacity:.9;}',
-    '@media print{.roe-auction{display:none!important;}}'
+    '.roe-lightbox{position:fixed;inset:0;z-index:2147483000;display:flex;flex-direction:column;background:rgba(8,9,11,.96);color:#EDEFF2;font-family:"IBM Plex Sans",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;}',
+    '.roe-lightbox[hidden]{display:none!important;}',
+    '.roe-lightbox-top{display:flex;align-items:center;gap:1rem;padding:.75rem 1rem;border-bottom:.0625rem solid #262B32;background:#111418;flex:0 0 auto;}',
+    '.roe-lightbox-count{font-family:"IBM Plex Mono",ui-monospace,monospace;font-size:.75rem;color:#9aa6b5;white-space:nowrap;}',
+    '.roe-lightbox-title{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:.875rem;font-weight:600;}',
+    '.roe-lightbox-close{width:2.25rem;height:2.25rem;flex:0 0 auto;border:.0625rem solid #2c3644;background:#181d24;color:#EDEFF2;font-size:1.4rem;line-height:1;cursor:pointer;border-radius:6px;}',
+    '.roe-lightbox-close:hover{border-color:#3FA9F5;color:#fff;}',
+    '.roe-lightbox-stage{position:relative;flex:1 1 auto;min-height:0;display:flex;align-items:center;justify-content:center;padding:1rem 4.75rem;}',
+    '.roe-lightbox-img{max-width:100%;max-height:100%;object-fit:contain;background:#0d1014;border:.0625rem solid #262B32;box-shadow:0 18px 50px rgba(0,0,0,.45);}',
+    '.roe-lightbox-nav{position:absolute;top:50%;transform:translateY(-50%);width:3rem;height:3.5rem;border:.0625rem solid #2c3644;background:rgba(17,20,24,.88);color:#EDEFF2;font-size:2rem;line-height:1;cursor:pointer;border-radius:8px;z-index:2;}',
+    '.roe-lightbox-nav:hover{background:#1c2532;border-color:#3FA9F5;color:#fff;}',
+    '.roe-lightbox-prev{left:1rem;}',
+    '.roe-lightbox-next{right:1rem;}',
+    '.roe-lightbox-thumbs{flex:0 0 auto;display:flex;gap:.375rem;overflow-x:auto;padding:.625rem 1rem;border-top:.0625rem solid #262B32;background:#111418;}',
+    '.roe-lightbox-thumb{flex:0 0 auto;width:5.25rem;height:3.5rem;padding:0;border:2px solid transparent;background:#0d1014;overflow:hidden;cursor:pointer;border-radius:4px;opacity:.65;}',
+    '.roe-lightbox-thumb.is-active{border-color:#3FA9F5;opacity:1;}',
+    '.roe-lightbox-thumb img{width:100%;height:100%;object-fit:cover;display:block;}',
+    '.roe-auction-lock{overflow:hidden!important;}',
+    '@media (max-width:640px){.roe-lightbox-stage{padding:1rem 3.25rem;}.roe-lightbox-nav{width:2.5rem;height:3rem;font-size:1.5rem;}.roe-lightbox-prev{left:.375rem;}.roe-lightbox-next{right:.375rem;}}',
+    '@media print{.roe-auction,.roe-lightbox{display:none!important;}}'
   ].join('\n');
 
   function createGallery(car, opts) {
@@ -394,11 +413,41 @@
       if (photo && photos.indexOf(photo) === -1) photos.push(photo);
     }
     var vin = normalizeVin(car && car.vin);
+    var fallback = typeof opts.fallback === 'function' ? opts.fallback : null;
+    var preloadPhotos = !!opts.preloadPhotos;
     var section = document.createElement('section');
     section.id = 'roe-auction';
     section.className = 'roe-auction';
     section.setAttribute('data-roe-auction', '');
     section.setAttribute('aria-label', 'Фото с аукциона');
+
+    var items = [];
+    var thumbButtons = [];
+    var currentIndex = 0;
+    var lightboxOpen = false;
+    var lastFocus = null;
+
+    function photoAlt(index) {
+      return (car && car.title ? car.title + ' — ' : '') + 'фото ' + (index + 1);
+    }
+
+    function photoFallback(img, url) {
+      if (!fallback || !url || img.getAttribute('data-photo-fallback') === '1') return;
+      fallback(url, img);
+    }
+
+    function bindPhoto(img, url) {
+      img.setAttribute('data-photo-url', url);
+      img.setAttribute('referrerpolicy', 'no-referrer');
+      img.referrerPolicy = 'no-referrer';
+      img.addEventListener('error', function () {
+        if (img.getAttribute('data-photo-fallback') === '1') return;
+        var src = img.getAttribute('src') || '';
+        if (src.indexOf('https://') !== 0) return;
+        photoFallback(img, url);
+      });
+      if (preloadPhotos) photoFallback(img, url);
+    }
 
     var head = document.createElement('div');
     head.className = 'roe-auction-head';
@@ -432,6 +481,227 @@
       head.appendChild(lotLink);
     }
 
+    // ── lightbox DOM ───────────────────────────────────────────────
+    var lightbox = document.createElement('div');
+    lightbox.className = 'roe-lightbox';
+    lightbox.hidden = true;
+    lightbox.setAttribute('role', 'dialog');
+    lightbox.setAttribute('aria-modal', 'true');
+    lightbox.setAttribute('aria-label', 'Просмотр фотографий');
+
+    var lbTop = document.createElement('div');
+    lbTop.className = 'roe-lightbox-top';
+    var lbCount = document.createElement('span');
+    lbCount.className = 'roe-lightbox-count';
+    lbTop.appendChild(lbCount);
+    var lbTitle = document.createElement('span');
+    lbTitle.className = 'roe-lightbox-title';
+    lbTitle.textContent = String(car && car.title || vin || '');
+    lbTop.appendChild(lbTitle);
+    var closeButton = document.createElement('button');
+    closeButton.type = 'button';
+    closeButton.className = 'roe-lightbox-close';
+    closeButton.setAttribute('aria-label', 'Закрыть просмотр');
+    closeButton.title = 'Закрыть (Esc)';
+    closeButton.textContent = '×';
+    lbTop.appendChild(closeButton);
+    lightbox.appendChild(lbTop);
+
+    var stage = document.createElement('div');
+    stage.className = 'roe-lightbox-stage';
+    var prevButton = document.createElement('button');
+    prevButton.type = 'button';
+    prevButton.className = 'roe-lightbox-nav roe-lightbox-prev';
+    prevButton.setAttribute('aria-label', 'Предыдущее фото');
+    prevButton.title = 'Предыдущее фото (←)';
+    prevButton.textContent = '‹';
+    stage.appendChild(prevButton);
+    var mainImg = document.createElement('img');
+    mainImg.className = 'roe-lightbox-img';
+    mainImg.alt = '';
+    mainImg.setAttribute('referrerpolicy', 'no-referrer');
+    mainImg.referrerPolicy = 'no-referrer';
+    mainImg.addEventListener('error', function () {
+      if (mainImg.getAttribute('data-photo-fallback') === '1') return;
+      var url = mainImg.getAttribute('data-photo-url') || '';
+      var src = mainImg.getAttribute('src') || '';
+      if (url && src.indexOf('https://') === 0) photoFallback(mainImg, url);
+    });
+    stage.appendChild(mainImg);
+    var nextButton = document.createElement('button');
+    nextButton.type = 'button';
+    nextButton.className = 'roe-lightbox-nav roe-lightbox-next';
+    nextButton.setAttribute('aria-label', 'Следующее фото');
+    nextButton.title = 'Следующее фото (→)';
+    nextButton.textContent = '›';
+    stage.appendChild(nextButton);
+    lightbox.appendChild(stage);
+
+    var thumbs = document.createElement('div');
+    thumbs.className = 'roe-lightbox-thumbs';
+    lightbox.appendChild(thumbs);
+    section.appendChild(lightbox);
+
+    function showIndex(next) {
+      if (!photos.length) return;
+      currentIndex = ((next % photos.length) + photos.length) % photos.length;
+      var url = photos[currentIndex];
+      var gridItem = items[currentIndex];
+      var gridImg = gridItem ? gridItem.querySelector('img') : null;
+      var src = gridImg ? (gridImg.getAttribute('src') || url) : url;
+      mainImg.setAttribute('data-photo-url', url);
+      if (src.indexOf('data:') === 0 || src.indexOf('blob:') === 0) {
+        mainImg.setAttribute('data-photo-fallback', '1');
+        mainImg.removeAttribute('referrerpolicy');
+      } else {
+        mainImg.removeAttribute('data-photo-fallback');
+        mainImg.setAttribute('referrerpolicy', 'no-referrer');
+        mainImg.referrerPolicy = 'no-referrer';
+      }
+      mainImg.src = src;
+      mainImg.alt = photoAlt(currentIndex);
+      if (src.indexOf('https://') === 0 && preloadPhotos) photoFallback(mainImg, url);
+      lbCount.textContent = (currentIndex + 1) + ' / ' + photos.length;
+      for (var t = 0; t < thumbButtons.length; t++) {
+        var active = t === currentIndex;
+        thumbButtons[t].classList.toggle('is-active', active);
+        if (active) thumbButtons[t].setAttribute('aria-current', 'true');
+        else thumbButtons[t].removeAttribute('aria-current');
+      }
+      var activeThumb = thumbButtons[currentIndex];
+      if (activeThumb && activeThumb.scrollIntoView) {
+        try { activeThumb.scrollIntoView({ block: 'nearest', inline: 'center' }); } catch (e) { /* ignore */ }
+      }
+    }
+
+    function makeThumb(index) {
+      var url = photos[index];
+      var thumb = document.createElement('button');
+      thumb.type = 'button';
+      thumb.className = 'roe-lightbox-thumb';
+      thumb.setAttribute('aria-label', 'Фото ' + (index + 1));
+      thumb.setAttribute('data-photo-url', url);
+      thumb.addEventListener('click', function (event) {
+        event.stopPropagation();
+        showIndex(index);
+      });
+      var gridImg = items[index] ? items[index].querySelector('img') : null;
+      var src = gridImg ? (gridImg.getAttribute('src') || url) : url;
+      var timg = document.createElement('img');
+      timg.alt = '';
+      timg.setAttribute('data-photo-url', url);
+      if (src.indexOf('data:') === 0 || src.indexOf('blob:') === 0) {
+        timg.setAttribute('data-photo-fallback', '1');
+      } else {
+        timg.setAttribute('referrerpolicy', 'no-referrer');
+        timg.referrerPolicy = 'no-referrer';
+        timg.addEventListener('error', function () {
+          if (timg.getAttribute('data-photo-fallback') === '1') return;
+          photoFallback(timg, url);
+        });
+      }
+      timg.src = src;
+      if (src.indexOf('https://') === 0 && preloadPhotos) photoFallback(timg, url);
+      thumb.appendChild(timg);
+      return thumb;
+    }
+
+    function renderThumbs() {
+      thumbs.textContent = '';
+      thumbButtons = [];
+      for (var k = 0; k < photos.length; k++) {
+        var thumb = makeThumb(k);
+        thumbs.appendChild(thumb);
+        thumbButtons.push(thumb);
+      }
+    }
+
+    function onKeyDown(event) {
+      if (!lightboxOpen) return;
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        event.stopPropagation();
+        closeLightbox();
+        return;
+      }
+      if (event.key === 'ArrowLeft') {
+        event.preventDefault();
+        event.stopPropagation();
+        showIndex(currentIndex - 1);
+        return;
+      }
+      if (event.key === 'ArrowRight') {
+        event.preventDefault();
+        event.stopPropagation();
+        showIndex(currentIndex + 1);
+        return;
+      }
+      if (event.key === 'Tab') {
+        var focusables = [closeButton, prevButton, nextButton].concat(thumbButtons);
+        var pos = focusables.indexOf(document.activeElement);
+        if (event.shiftKey) pos = pos <= 0 ? focusables.length - 1 : pos - 1;
+        else pos = (pos + 1) % focusables.length;
+        event.preventDefault();
+        event.stopPropagation();
+        if (focusables[pos]) focusables[pos].focus();
+        return;
+      }
+      event.stopPropagation();
+    }
+
+    function openLightbox(index) {
+      if (!photos.length) return;
+      lastFocus = document.activeElement;
+      renderThumbs();
+      lightboxOpen = true;
+      lightbox.hidden = false;
+      document.documentElement.classList.add('roe-auction-lock');
+      window.addEventListener('keydown', onKeyDown, true);
+      showIndex(index);
+      try { closeButton.focus(); } catch (e) { /* ignore */ }
+    }
+
+    function closeLightbox() {
+      if (!lightboxOpen) return;
+      lightboxOpen = false;
+      lightbox.hidden = true;
+      document.documentElement.classList.remove('roe-auction-lock');
+      window.removeEventListener('keydown', onKeyDown, true);
+      if (lastFocus && lastFocus.isConnected && typeof lastFocus.focus === 'function') {
+        try { lastFocus.focus(); } catch (e) { /* ignore */ }
+      }
+      lastFocus = null;
+    }
+
+    closeButton.addEventListener('click', function (event) {
+      event.stopPropagation();
+      closeLightbox();
+    });
+    prevButton.addEventListener('click', function (event) {
+      event.stopPropagation();
+      showIndex(currentIndex - 1);
+    });
+    nextButton.addEventListener('click', function (event) {
+      event.stopPropagation();
+      showIndex(currentIndex + 1);
+    });
+    lightbox.addEventListener('click', function (event) {
+      event.stopPropagation();
+      if (event.target === lightbox || event.target === stage) closeLightbox();
+    });
+    var touchX = null;
+    stage.addEventListener('touchstart', function (event) {
+      if (event.touches && event.touches.length === 1) touchX = event.touches[0].clientX;
+    }, { passive: true });
+    stage.addEventListener('touchend', function (event) {
+      if (touchX === null) return;
+      var touch = event.changedTouches && event.changedTouches[0];
+      var dx = touch ? touch.clientX - touchX : 0;
+      touchX = null;
+      if (Math.abs(dx) > 40) showIndex(currentIndex + (dx < 0 ? 1 : -1));
+    }, { passive: true });
+    section._roeGalleryCleanup = closeLightbox;
+
     var removeButton = document.createElement('button');
     removeButton.type = 'button';
     removeButton.className = 'roe-auction-remove';
@@ -442,6 +712,7 @@
       removeButton.disabled = true;
       removeCar(vin, function (ok) {
         if (ok) {
+          closeLightbox();
           if (section.parentNode) section.parentNode.removeChild(section);
           if (opts.onRemoved) opts.onRemoved();
         } else {
@@ -456,19 +727,28 @@
     var grid = document.createElement('div');
     grid.className = 'roe-auction-grid';
     for (var p = 0; p < photos.length; p++) {
-      var link = document.createElement('a');
-      link.className = 'roe-auction-item';
-      link.href = photos[p];
-      link.target = '_blank';
-      link.rel = 'noopener noreferrer';
-      var img = document.createElement('img');
-      img.src = photos[p];
-      img.alt = (car && car.title ? car.title + ' — ' : '') + 'фото ' + (p + 1);
-      img.loading = 'lazy';
-      img.referrerPolicy = 'no-referrer';
-      img.setAttribute('referrerpolicy', 'no-referrer');
-      link.appendChild(img);
-      grid.appendChild(link);
+      (function (index) {
+        var photoUrl = photos[index];
+        var link = document.createElement('a');
+        link.className = 'roe-auction-item';
+        link.href = photoUrl;
+        link.target = '_blank';
+        link.rel = 'noopener noreferrer';
+        link.setAttribute('data-photo-url', photoUrl);
+        link.addEventListener('click', function (event) {
+          if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+          event.preventDefault();
+          openLightbox(index);
+        });
+        var img = document.createElement('img');
+        img.alt = photoAlt(index);
+        img.loading = 'lazy';
+        img.src = photoUrl;
+        bindPhoto(img, photoUrl);
+        link.appendChild(img);
+        grid.appendChild(link);
+        items.push(link);
+      })(p);
     }
     section.appendChild(grid);
     if (vin) section.setAttribute('data-vin', vin);

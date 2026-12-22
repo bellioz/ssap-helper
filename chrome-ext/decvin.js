@@ -112,7 +112,7 @@
   var FEATURE_AUCTION = 'decvin_auction';
   var SITE_KEY = (self.__ROE_SITE_KEYS || {}).decvin || '';
 
-  var VERSION = '6.3.11';
+  var VERSION = '6.3.12';
   var STYLE_ID = 'roe-dv-style';
   var CLEAN_STYLE_ID = 'roe-dv-clean';
   var AUCTION_STYLE_ID = AUCTION ? AUCTION.GALLERY_STYLE_ID : 'roe-auction-style';
@@ -132,6 +132,7 @@
   var auctionSeq = 0;
   var auctionPhotoCache = {};
   var auctionPhotoBlobCache = {};
+  var auctionPhotoPending = {};
   var observer = null;
   var search = SEARCH.createSearch({
     styleId: STYLE_ID,
@@ -367,8 +368,27 @@
     return document.querySelector('main, #app, .content') || null;
   }
 
+  function findVehiclePhotosSection() {
+    var content = document.getElementById('content');
+    if (!content || !content.children) return null;
+    for (var i = 0; i < content.children.length; i++) {
+      var section = content.children[i];
+      if (!section.classList || !section.classList.contains('section')) continue;
+      var heading = section.querySelector('h3');
+      if (heading && /^\s*Vehicle photos\s*$/i.test(heading.textContent || '')) return section;
+    }
+    return null;
+  }
+
+  function cleanupAuctionEl() {
+    if (auctionEl && typeof auctionEl._roeGalleryCleanup === 'function') {
+      try { auctionEl._roeGalleryCleanup(); } catch (e) { /* ignore */ }
+    }
+  }
+
   function removeAuction() {
     auctionSeq++;
+    cleanupAuctionEl();
     if (auctionEl && auctionEl.parentNode) auctionEl.parentNode.removeChild(auctionEl);
     auctionEl = null;
     if (observer) observer.takeRecords();
@@ -390,59 +410,88 @@
     }
   }
 
+  function applyAuctionPhoto(url, img, dataUrl) {
+    if (!url || !img || !dataUrl) return;
+    var blobUrl = auctionPhotoBlobCache[url] || dataUrlToBlobUrl(dataUrl);
+    if (blobUrl) auctionPhotoBlobCache[url] = blobUrl;
+    var scope = document;
+    try {
+      if (img.closest) scope = img.closest('.roe-auction') || document;
+    } catch (e) { scope = document; }
+    var imgs = scope.querySelectorAll ? scope.querySelectorAll('img[data-photo-url]') : [];
+    var i;
+    for (i = 0; i < imgs.length; i++) {
+      if (imgs[i].getAttribute('data-photo-url') !== url) continue;
+      if (imgs[i].getAttribute('data-photo-fallback') !== '1') {
+        imgs[i].setAttribute('data-photo-fallback', '1');
+        imgs[i].removeAttribute('referrerpolicy');
+      }
+      if (imgs[i].getAttribute('src') !== dataUrl) imgs[i].src = dataUrl;
+    }
+    if (img.getAttribute('data-photo-fallback') !== '1') {
+      img.setAttribute('data-photo-fallback', '1');
+      img.removeAttribute('referrerpolicy');
+    }
+    if (img.getAttribute('src') !== dataUrl) img.src = dataUrl;
+    if (blobUrl && scope.querySelectorAll) {
+      var links = scope.querySelectorAll('.roe-auction-item[data-photo-url]');
+      for (i = 0; i < links.length; i++) {
+        if (links[i].getAttribute('data-photo-url') === url) links[i].href = blobUrl;
+      }
+    }
+  }
+
   // On proxied dec.vin pages (CroxyProxy and similar) the proxy service worker
   // intercepts mercury.bid.cars image requests and routes them through the
   // proxy IP, where the CDN returns a Cloudflare challenge. Fetch such images
   // directly in the extension service worker and swap in the data URL.
-  function wireAuctionPhotos(gallery) {
-    if (!gallery || !gallery.querySelectorAll) return;
-    var items = gallery.querySelectorAll('.roe-auction-item');
-    for (var i = 0; i < items.length; i++) {
-      (function (item) {
-        var img = item.querySelector('img');
-        if (!img) return;
-        var url = img.getAttribute('src') || '';
-        if (!/^https:\/\/mercury\.bid\.cars\//i.test(url)) return;
-        var requested = false;
-
-        function applyPhoto(dataUrl) {
-          if (!dataUrl || !img.isConnected) return;
-          var blobUrl = auctionPhotoBlobCache[url] || dataUrlToBlobUrl(dataUrl);
-          if (blobUrl) auctionPhotoBlobCache[url] = blobUrl;
-          img.setAttribute('data-photo-fallback', '1');
-          img.removeAttribute('referrerpolicy');
-          img.src = dataUrl;
-          if (blobUrl) item.href = blobUrl;
-        }
-
-        function requestFallback() {
-          if (requested || img.getAttribute('data-photo-fallback') === '1') return;
-          requested = true;
-          if (auctionPhotoCache[url]) {
-            applyPhoto(auctionPhotoCache[url]);
-            return;
-          }
-          if (typeof chrome === 'undefined' || !chrome.runtime ||
-              typeof chrome.runtime.sendMessage !== 'function') {
-            return;
-          }
-          chrome.runtime.sendMessage({ type: 'roe:fetch-image', url: url }, function (response) {
-            if (chrome.runtime && chrome.runtime.lastError) return;
-            if (!response || !response.ok || !response.dataUrl) return;
-            auctionPhotoCache[url] = response.dataUrl;
-            applyPhoto(response.dataUrl);
-          });
-        }
-
-        img.addEventListener('error', function () {
-          if (img.getAttribute('data-photo-fallback') === '1') return;
-          requestFallback();
-        });
-        if (isProxyPage() || (img.complete && img.naturalWidth === 0)) {
-          requestFallback();
-        }
-      })(items[i]);
+  function resolveAuctionPhoto(url, img) {
+    if (!url || !img) return;
+    if (!/^https:\/\/mercury\.bid\.cars\//i.test(url)) return;
+    if (img.getAttribute('data-photo-fallback') === '1') return;
+    if (auctionPhotoCache[url]) {
+      applyAuctionPhoto(url, img, auctionPhotoCache[url]);
+      return;
     }
+    var pending = auctionPhotoPending[url];
+    if (pending) {
+      if (pending.imgs.indexOf(img) === -1) pending.imgs.push(img);
+      return;
+    }
+    if (typeof chrome === 'undefined' || !chrome.runtime ||
+        typeof chrome.runtime.sendMessage !== 'function') {
+      return;
+    }
+    pending = auctionPhotoPending[url] = { imgs: [img] };
+    chrome.runtime.sendMessage({ type: 'roe:fetch-image', url: url }, function (response) {
+      var entry = auctionPhotoPending[url];
+      if (entry) delete auctionPhotoPending[url];
+      if (chrome.runtime && chrome.runtime.lastError) return;
+      if (!response || !response.ok || !response.dataUrl) return;
+      auctionPhotoCache[url] = response.dataUrl;
+      var list = entry ? entry.imgs.slice() : [img];
+      for (var i = 0; i < list.length; i++) {
+        applyAuctionPhoto(url, list[i], response.dataUrl);
+      }
+    });
+  }
+
+  function placeAuction(gallery) {
+    var anchor = findVehiclePhotosSection();
+    var old = auctionEl;
+    if (anchor && anchor.parentNode) {
+      anchor.parentNode.insertBefore(gallery, anchor.nextSibling);
+      if (old && old !== gallery && old.parentNode) old.parentNode.removeChild(old);
+      return true;
+    }
+    if (old && old.parentNode) {
+      old.parentNode.replaceChild(gallery, old);
+      return true;
+    }
+    var host = findAuctionHost();
+    if (!host) return false;
+    host.insertBefore(gallery, host.firstChild);
+    return true;
   }
 
   function refreshAuction() {
@@ -466,9 +515,10 @@
         removeAuction();
         return;
       }
-      var host = findAuctionHost();
-      if (!host) return;
+      cleanupAuctionEl();
       var gallery = AUCTION.createGallery(car, {
+        preloadPhotos: isProxyPage(),
+        fallback: resolveAuctionPhoto,
         onRemoved: function () {
           if (auctionEl === gallery) {
             auctionEl = null;
@@ -478,13 +528,8 @@
         }
       });
       gallery.setAttribute('data-vin', vin);
-      if (auctionEl && auctionEl.parentNode) {
-        auctionEl.parentNode.replaceChild(gallery, auctionEl);
-      } else {
-        host.insertBefore(gallery, host.firstChild);
-      }
+      if (!placeAuction(gallery)) return;
       auctionEl = gallery;
-      wireAuctionPhotos(gallery);
       if (observer) observer.takeRecords();
       if (auctionObserver) auctionObserver.takeRecords();
     });
@@ -494,6 +539,7 @@
     if (auctionObserver) return;
     auctionObserver = new MutationObserver(function (mutations) {
       if (!auctionEnabled) return;
+      if (auctionEl && auctionEl.querySelector && auctionEl.querySelector('.roe-lightbox:not([hidden])')) return;
       var relevant = false;
       for (var i = 0; i < mutations.length; i++) {
         if (!isOwnMutation(mutations[i])) {

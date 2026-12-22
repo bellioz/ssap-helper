@@ -141,6 +141,47 @@
     check('gallery: title and meta', gallery.querySelector('.roe-auction-title').textContent === car.title &&
       gallery.querySelector('.roe-auction-meta').textContent === 'IAAI · 3 фото');
     document.body.appendChild(gallery);
+
+    var lightbox = gallery.querySelector('.roe-lightbox');
+    var items = gallery.querySelectorAll('.roe-auction-item');
+    var overlayImg = gallery.querySelector('.roe-lightbox-img');
+    var overlayCount = gallery.querySelector('.roe-lightbox-count');
+    check('lightbox: hidden initially', !!lightbox && lightbox.hidden === true &&
+      lightbox.getAttribute('role') === 'dialog' && lightbox.getAttribute('aria-modal') === 'true');
+    items[0].click();
+    check('lightbox: opens on photo click and locks scroll', lightbox.hidden === false &&
+      document.documentElement.classList.contains('roe-auction-lock'));
+    check('lightbox: starts at first photo', overlayCount.textContent === '1 / 3' &&
+      overlayImg.getAttribute('src') === P1 && overlayImg.alt === car.title + ' — фото 1');
+    check('lightbox: builds thumbnail strip', gallery.querySelectorAll('.roe-lightbox-thumb').length === 3 &&
+      gallery.querySelectorAll('.roe-lightbox-thumb')[0].classList.contains('is-active'));
+    gallery.querySelector('.roe-lightbox-next').click();
+    check('lightbox: next button moves right', overlayCount.textContent === '2 / 3' &&
+      overlayImg.getAttribute('src') === P2 &&
+      gallery.querySelectorAll('.roe-lightbox-thumb')[1].classList.contains('is-active') &&
+      !gallery.querySelectorAll('.roe-lightbox-thumb')[0].classList.contains('is-active'));
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowLeft', bubbles: true, cancelable: true }));
+    check('lightbox: arrow left moves back', overlayCount.textContent === '1 / 3' && overlayImg.getAttribute('src') === P1);
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowLeft', bubbles: true, cancelable: true }));
+    check('lightbox: arrow left wraps to last photo', overlayCount.textContent === '3 / 3' && overlayImg.getAttribute('src') === P3);
+    gallery.querySelectorAll('.roe-lightbox-thumb')[1].click();
+    check('lightbox: thumbnail click selects photo', overlayCount.textContent === '2 / 3' && overlayImg.getAttribute('src') === P2);
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
+    check('lightbox: Escape closes and unlocks scroll', lightbox.hidden === true &&
+      !document.documentElement.classList.contains('roe-auction-lock'));
+    items[2].click();
+    check('lightbox: reopens on selected photo', lightbox.hidden === false && overlayCount.textContent === '3 / 3');
+    gallery.querySelector('.roe-lightbox-close').click();
+    check('lightbox: close button closes', lightbox.hidden === true &&
+      !document.documentElement.classList.contains('roe-auction-lock'));
+    items[0].click();
+    gallery.querySelector('.roe-lightbox-stage').click();
+    check('lightbox: backdrop click closes', lightbox.hidden === true);
+    items[0].click();
+    gallery._roeGalleryCleanup();
+    check('lightbox: gallery cleanup closes overlay', lightbox.hidden === true &&
+      !document.documentElement.classList.contains('roe-auction-lock'));
+
     gallery.querySelector('.roe-auction-remove').click();
     await sleep(40);
     check('gallery: remove deletes local record and element', removedCallback === true &&
