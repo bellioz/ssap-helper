@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>SSAP Helper — bid.cars auction helpers test</title>
+<style>#out { white-space: pre-wrap; background: #f6f6f6; padding: 8px; }</style>
+<script>
+  window.__local = {};
+  window.__localSets = [];
+  window.chrome = {
+    runtime: {
+      lastError: null
+    },
+    storage: {
+      local: {
+        get: function (key, cb) {
+          var out = {};
+          if (typeof key === 'string') out[key] = window.__local[key];
+          else if (key && typeof key === 'object') {
+            for (var k in key) out[k] = window.__local[k] !== undefined ? window.__local[k] : key[k];
+          }
+          setTimeout(function () { cb(out); }, 0);
+        },
+        set: function (patch, cb) {
+          window.__localSets.push(patch);
+          for (var k in patch) window.__local[k] = patch[k];
+          setTimeout(function () { if (cb) cb(); }, 0);
+        }
+      }
+    }
+  };
+</script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "Vehicle",
+  "url": "https://bid.cars/ru/lot/0-46385353/2011-BMW-5-Series-WBAFR9C55BC757373",
+  "name": "2011 BMW 5 Series, 550I | WBAFR9C55BC757373 | Bid History | BidCars",
+  "description": "2011 BMW 5 Series, 550I VIN: WBAFR9C55BC757373 Лот: 0-46385353 IAAI",
+  "vehicleIdentificationNumber": "WBAFR9C55BC757373",
+  "purchaseDate": "2026-10-29"
+}
+</script>
+<script src="../auction.js"></script>
+</head>
+<body>
+<div id="productContainer">
+  <div class="top-buttons new-ver"><a class="open-fullscreen" href="#">Просмотр 3 Фотографии</a></div>
+  <div id="productCarousel" class="f-carousel">
+    <div class="f-carousel__slide" data-src="https://pluto.bid.car/0-46385353/2011-BMW-5-Series-WBAFR9C55BC757373-2.jpg"></div>
+    <div class="f-carousel__slide" data-src="https://pluto.bid.car/0-46385353/2011-BMW-5-Series-WBAFR9C55BC757373-1.jpg"></div>
+    <div class="f-carousel__slide" data-src="https://pluto.bid.car/0-46385353/2011-BMW-5-Series-WBAFR9C55BC757373-3.jpg"></div>
+  </div>
+</div>
+<img src="https://mercury.bid.cars/0-46385353/2011-BMW-5-Series-WBAFR9C55BC757373-1.jpg" alt="WBAFR9C55BC757373 2011 BMW 5 Series photo no. 1">
+<img src="https://mercury.bid.cars/0-46385353/2011-BMW-5-Series-WBAFR9C55BC757373-2.jpg?dup=1" alt="duplicate photo 2">
+<img src="https://mercury.bid.cars/0-45456517/2011-BMW-5-Series-WBAFR7C57BC608421-1.jpg" alt="similar lot WBAFR7C57BC608421">
+<img src="https://bid.cars/images/logo.svg" alt="BidCars">
+<pre id="out">выполняется…</pre>
+<script>
+(function () {
+  'use strict';
+  var A = self.__ROE_AUCTION;
+  function sleep(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
+  var LOT_URL = 'https://bid.cars/ru/lot/0-46385353/2011-BMW-5-Series-WBAFR9C55BC757373';
+  var VIN = 'WBAFR9C55BC757373';
+  var P1 = 'https://mercury.bid.cars/0-46385353/2011-BMW-5-Series-' + VIN + '-1.jpg';
+  var P2 = 'https://mercury.bid.cars/0-46385353/2011-BMW-5-Series-' + VIN + '-2.jpg';
+  var P3 = 'https://mercury.bid.cars/0-46385353/2011-BMW-5-Series-' + VIN + '-3.jpg';
+
+  async function run() {
+    var results = [];
+    function check(name, cond) { results.push((cond ? 'PASS ' : 'FAIL ') + name); }
+
+    check('module exposed', !!A && typeof A.extractBidCars === 'function');
+    if (!A) {
+      document.getElementById('out').textContent = results.join('\n') + '\nRESULT FAIL (1)';
+      return;
+    }
+
+    check('normalizeVin accepts lowercase and spaces', A.normalizeVin('  wbafr9c55bc757373 ') === VIN);
+    check('normalizeVin rejects short value', A.normalizeVin('WBAFR9C55BC75737') === '');
+    check('extractVins finds all VINs in text',
+      A.extractVins('VIN: ' + VIN + ', other WBADT43452G296123.').join('|') === VIN + '|WBADT43452G296123');
+    check('vinFromUrl reads dec.vin ?vins=', A.vinFromUrl('https://dec.vin/result.html?vins=' + VIN) === VIN);
+    check('vinFromUrl reads first of several vins', A.vinFromUrl('https://dec.vin/result.html?vins=' + VIN + ',WBADT43452G296123') === VIN);
+    check('vinFromUrl reads bid.cars lot path', A.vinFromUrl(LOT_URL) === VIN);
+    check('vinFromUrl returns empty for unrelated URL', A.vinFromUrl('https://dec.vin/result.html') === '');
+    check('findVin falls back to JSON-LD', A.findVin(document, 'https://dec.vin/result.html') === VIN);
+
+    check('normalizePhotoUrl keeps mercury https', A.normalizePhotoUrl(P1) === P1);
+    check('normalizePhotoUrl maps pluto full-size to mercury', A.normalizePhotoUrl('https://pluto.bid.car/x/' + VIN + '-4.jpg') === 'https://mercury.bid.cars/x/' + VIN + '-4.jpg');
+    check('normalizePhotoUrl drops query', A.normalizePhotoUrl(P1 + '?a=1') === P1);
+    check('normalizePhotoUrl rejects foreign host', A.normalizePhotoUrl('https://evil.example/' + VIN + '-1.jpg') === '');
+    check('normalizePhotoUrl rejects http and non-images', A.normalizePhotoUrl('http://mercury.bid.cars/x-1.jpg') === '' && A.normalizePhotoUrl('https://mercury.bid.cars/page.html') === '');
+
+    var car = A.extractBidCars(document, LOT_URL);
+    check('extract: VIN', car.vin === VIN);
+    check('extract: lot id and canonical URL', car.lotId === '0-46385353' && car.lotUrl === LOT_URL);
+    check('extract: title from JSON-LD', car.title === '2011 BMW 5 Series, 550I');
+    check('extract: auction name', car.auction === 'IAAI');
+    check('extract: auction date', car.date === '2026-10-29');
+    check('extract: 3 photos sorted and mapped to mercury', car.photos.join('|') === [P1, P2, P3].join('|'));
+    check('extract: no similar lot photo', car.photos.every(function (u) { return u.indexOf(VIN) !== -1; }));
+
+    var bad = await new Promise(function (res) { A.saveCar({ vin: '', photos: [P1] }, res); });
+    check('save rejects missing VIN', bad && bad.ok === false && bad.error === 'VIN не найден');
+    var noPhotos = await new Promise(function (res) { A.saveCar({ vin: VIN, photos: [] }, res); });
+    check('save rejects empty photos', noPhotos && noPhotos.ok === false && noPhotos.error === 'Фото не найдены');
+
+    var saved = await new Promise(function (res) { A.saveCar(car, res); });
+    check('save succeeds', saved && saved.ok === true && saved.car && saved.car.vin === VIN);
+    check('save writes local storage', !!window.__local.auction_cars && !!window.__local.auction_cars[VIN] &&
+      window.__local.auction_cars[VIN].photos.join('|') === [P1, P2, P3].join('|'));
+    var loaded = await new Promise(function (res) { A.getByVin(VIN, res); });
+    check('getByVin returns saved record', !!loaded && loaded.photos.length === 3 && loaded.title === car.title);
+    var missing = await new Promise(function (res) { A.getByVin('WBADT43452G296123', res); });
+    check('getByVin returns null for unknown VIN', missing === null);
+    var all = await new Promise(function (res) { A.getAll(res); });
+    check('getAll lists saved VINs', Object.keys(all).join('|') === VIN);
+
+    var overwritten = await new Promise(function (res) { A.saveCar({ vin: VIN, lotUrl: LOT_URL, photos: [P2] }, res); });
+    check('save overwrites same VIN', overwritten.ok && overwritten.car.photos.join('|') === P2);
+
+    var removed = await new Promise(function (res) { A.removeCar(VIN, res); });
+    check('removeCar deletes record', removed === true && (!window.__local.auction_cars || !window.__local.auction_cars[VIN]));
+
+    await new Promise(function (res) { A.saveCar(car, res); });
+    var gallery = A.createGallery(car, { onRemoved: function () { removedCallback = true; } });
+    var removedCallback = false;
+    check('gallery: section markup', gallery.id === 'roe-auction' && gallery.classList.contains('roe-auction') &&
+      gallery.getAttribute('data-vin') === VIN);
+    check('gallery: 3 photo links', gallery.querySelectorAll('.roe-auction-item').length === 3);
+    var imgs = gallery.querySelectorAll('.roe-auction-item img');
+    check('gallery: images use no-referrer and mercury URLs',
+      imgs.length === 3 && imgs[0].getAttribute('src') === P1 &&
+      imgs[0].getAttribute('referrerpolicy') === 'no-referrer' && imgs[0].referrerPolicy === 'no-referrer');
+    var lotLink = gallery.querySelector('.roe-auction-lot');
+    check('gallery: lot link safe', !!lotLink && lotLink.href === LOT_URL && lotLink.target === '_blank' &&
+      lotLink.rel.indexOf('noopener') !== -1 && lotLink.rel.indexOf('noreferrer') !== -1);
+    check('gallery: title and meta', gallery.querySelector('.roe-auction-title').textContent === car.title &&
+      gallery.querySelector('.roe-auction-meta').textContent === 'IAAI · 3 фото');
+    document.body.appendChild(gallery);
+    gallery.querySelector('.roe-auction-remove').click();
+    await sleep(40);
+    check('gallery: remove deletes local record and element', removedCallback === true &&
+      !document.getElementById('roe-auction') && !window.__local.auction_cars[VIN]);
+
+    var failed = results.filter(function (r) { return r.indexOf('FAIL') === 0; }).length;
+    document.getElementById('out').textContent =
+      results.join('\n') + '\nRESULT ' + (failed ? 'FAIL (' + failed + ')' : 'PASS');
+  }
+
+  run();
+})();
+</script>
+</body>
+</html>

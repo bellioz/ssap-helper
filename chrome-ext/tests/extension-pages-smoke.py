@@ -589,7 +589,7 @@ def main() -> int:
                 f" return inputs.map(function (i) {{ return i.id; }}).join('|') === {json.dumps('|'.join(expected_site_ids))} &&"
                 f" names === {json.dumps('|'.join(expected_site_titles))} &&"
                 " box.classList.contains('is-off') && box.getAttribute('role') === 'group' &&"
-                " inputs.length === 3 && inputs.every(function (i) { return i.disabled; });"
+                f" inputs.length === {len(expected_site_ids)} && inputs.every(function (i) {{ return i.disabled; }});"
                 " })()"
             ),
         )

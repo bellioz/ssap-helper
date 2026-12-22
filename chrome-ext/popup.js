@@ -110,6 +110,7 @@
     if (host === 'realoem.com' || /\.realoem\.com$/.test(host)) return 'realoem';
     if (host === 'dec.vin' || /\.dec\.vin$/.test(host)) return 'decvin';
     if (host === 'bimmer.work' || /\.bimmer\.work$/.test(host)) return 'bimmerwork';
+    if (host === 'bid.cars' || /\.bid\.cars$/.test(host)) return 'bidcars';
     return '';
   }
 

@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "name": "SSAP Helper",
-  "version": "6.3.9",
-  "description": "SSAP Helper: понятные таблицы запчастей BMW на realoem.com, поиск опций на dec.vin и bimmer.work, без рекламы и справочник моделей.",
+  "version": "6.3.10",
+  "description": "SSAP Helper: таблицы запчастей BMW на realoem.com, поиск опций на dec.vin и bimmer.work, фото с bid.cars и справочник моделей.",
   "update_url": "https://github.com/bellioz/ssap-helper/releases/latest/download/updates.xml",
   "minimum_chrome_version": "111",
   "icons": {
@@ -26,7 +26,7 @@
     "open_in_tab": true
   },
   "permissions": ["storage", "activeTab", "declarativeNetRequest", "clipboardWrite", "scripting"],
-  "optional_host_permissions": ["*://*/*"],
+  "optional_host_permissions": ["*://*/*", "*://*.bid.cars/*"],
   "background": {
     "service_worker": "background.js"
   },
@@ -58,7 +58,7 @@
     },
     {
       "matches": ["*://*.dec.vin/*"],
-      "js": ["settings.js", "content-style.js", "option-search.js", "decvin.js"],
+      "js": ["settings.js", "content-style.js", "option-search.js", "auction.js", "decvin.js"],
       "run_at": "document_end",
       "all_frames": false
     },

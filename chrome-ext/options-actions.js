@@ -1,7 +1,8 @@
 /*
  * Side-effect actions of the options page:
  *   - report  — request the ad report from the active realoem.com tab;
- *   - croxy   — request/revoke optional all-sites permission for dec.vin proxy.
+ *   - croxy   — request/revoke optional all-sites permission for dec.vin proxy;
+ *   - bidcars — request/revoke optional bid.cars permission for photo saving.
  *
  * options.js builds the UI and passes the panels root plus a hint setter;
  * this module owns Chrome API calls, permission listeners and clipboard fallback.
@@ -10,19 +11,25 @@
 (function (global) {
   'use strict';
 
-  var PROXY_ORIGINS = ['*://*/*'];
+  var PERMISSION_ACTIONS = {
+    croxy: {
+      origin: '*://*/*',
+      onHint: 'Работа через web-proxy включена',
+      offHint: 'Работа через web-proxy отключена',
+      failOffHint: 'Не удалось отключить работу через web-proxy'
+    },
+    bidcars: {
+      origin: '*://*.bid.cars/*',
+      onHint: 'Сохранение фото с bid.cars включено',
+      offHint: 'Сохранение фото с bid.cars отключено',
+      failOffHint: 'Не удалось отключить сохранение фото с bid.cars'
+    }
+  };
 
   function create(opts) {
     opts = opts || {};
     var root = opts.root || null;
     var setHint = opts.setHint || function () {};
-    var croxyEnabled = false;
-
-    function croxyButton() {
-      return root && root.querySelector
-        ? root.querySelector('[data-action="croxy"]')
-        : null;
-    }
 
     function hasPermissionsApi() {
       return !!(chrome.permissions &&
@@ -31,69 +38,97 @@
         typeof chrome.permissions.remove === 'function');
     }
 
-    function renderCroxy(enabled) {
-      croxyEnabled = !!enabled;
-      var button = croxyButton();
-      if (!button) return;
-      button.classList.toggle('is-on', croxyEnabled);
-      button.setAttribute('aria-pressed', croxyEnabled ? 'true' : 'false');
-      var labelOn = button.getAttribute('data-label-on');
-      if (labelOn) {
-        if (!button.getAttribute('data-label-off')) {
-          button.setAttribute('data-label-off', button.textContent);
+    function createPermissionAction(kind, config) {
+      var origins = [config.origin];
+      var enabled = false;
+
+      function button() {
+        return root && root.querySelector
+          ? root.querySelector('[data-action="' + kind + '"]')
+          : null;
+      }
+
+      function render(on) {
+        enabled = !!on;
+        var btn = button();
+        if (!btn) return;
+        btn.classList.toggle('is-on', enabled);
+        btn.setAttribute('aria-pressed', enabled ? 'true' : 'false');
+        var labelOn = btn.getAttribute('data-label-on');
+        if (labelOn) {
+          if (!btn.getAttribute('data-label-off')) {
+            btn.setAttribute('data-label-off', btn.textContent);
+          }
+          btn.textContent = enabled ? labelOn : btn.getAttribute('data-label-off');
         }
-        button.textContent = croxyEnabled ? labelOn : button.getAttribute('data-label-off');
       }
-    }
 
-    function refreshCroxy() {
-      if (!hasPermissionsApi()) return;
-      chrome.permissions.contains({ origins: PROXY_ORIGINS }, function (granted) {
-        if (chrome.runtime.lastError) granted = false;
-        renderCroxy(granted);
-      });
-    }
-
-    function toggleCroxy() {
-      var button = croxyButton();
-      if (!button) return;
-      if (!hasPermissionsApi()) {
-        setHint('Разрешения недоступны в этом браузере');
-        return;
-      }
-      if (croxyEnabled) {
-        chrome.permissions.remove({ origins: PROXY_ORIGINS }, function (removed) {
-          var failed = !!chrome.runtime.lastError || !removed;
-          renderCroxy(failed);
-          setHint(failed
-            ? 'Не удалось отключить работу через web-proxy'
-            : 'Работа через web-proxy отключена');
+      function refresh() {
+        if (!hasPermissionsApi()) return;
+        chrome.permissions.contains({ origins: origins }, function (granted) {
+          if (chrome.runtime.lastError) granted = false;
+          render(granted);
         });
-        return;
       }
-      chrome.permissions.request({ origins: PROXY_ORIGINS }, function (granted) {
-        var ok = !!granted && !chrome.runtime.lastError;
-        renderCroxy(ok);
-        setHint(ok
-          ? 'Работа через web-proxy включена'
-          : 'Разрешение не выдано');
-      });
+
+      function toggle() {
+        var btn = button();
+        if (!btn) return;
+        if (!hasPermissionsApi()) {
+          setHint('Разрешения недоступны в этом браузере');
+          return;
+        }
+        if (enabled) {
+          chrome.permissions.remove({ origins: origins }, function (removed) {
+            var failed = !!chrome.runtime.lastError || !removed;
+            render(failed);
+            setHint(failed ? config.failOffHint : config.offHint);
+          });
+          return;
+        }
+        chrome.permissions.request({ origins: origins }, function (granted) {
+          var ok = !!granted && !chrome.runtime.lastError;
+          render(ok);
+          setHint(ok ? config.onHint : 'Разрешение не выдано');
+        });
+      }
+
+      function init() {
+        var btn = button();
+        if (!btn) return;
+        if (!hasPermissionsApi()) {
+          btn.disabled = true;
+          return;
+        }
+        refresh();
+        if (chrome.permissions.onAdded && chrome.permissions.onAdded.addListener) {
+          chrome.permissions.onAdded.addListener(function () { refresh(); });
+        }
+        if (chrome.permissions.onRemoved && chrome.permissions.onRemoved.addListener) {
+          chrome.permissions.onRemoved.addListener(function () { refresh(); });
+        }
+      }
+
+      return {
+        toggle: toggle,
+        init: init,
+        refresh: refresh,
+        isEnabled: function () { return enabled; }
+      };
     }
 
-    function initCroxy() {
-      var button = croxyButton();
-      if (!button) return;
-      if (!hasPermissionsApi()) {
-        button.disabled = true;
-        return;
-      }
-      refreshCroxy();
-      if (chrome.permissions.onAdded && chrome.permissions.onAdded.addListener) {
-        chrome.permissions.onAdded.addListener(function () { refreshCroxy(); });
-      }
-      if (chrome.permissions.onRemoved && chrome.permissions.onRemoved.addListener) {
-        chrome.permissions.onRemoved.addListener(function () { refreshCroxy(); });
-      }
+    var permissionActions = {};
+    Object.keys(PERMISSION_ACTIONS).forEach(function (kind) {
+      permissionActions[kind] = createPermissionAction(kind, PERMISSION_ACTIONS[kind]);
+    });
+
+    function toggleCroxy() { permissionActions.croxy.toggle(); }
+    function toggleBidcars() { permissionActions.bidcars.toggle(); }
+
+    function initPermissions() {
+      Object.keys(permissionActions).forEach(function (kind) {
+        permissionActions[kind].init();
+      });
     }
 
     function fallbackCopy(text) {
@@ -148,10 +183,12 @@
     return {
       handlers: {
         report: runAdReport,
-        croxy: toggleCroxy
+        croxy: toggleCroxy,
+        bidcars: toggleBidcars
       },
-      initCroxy: initCroxy,
-      isCroxyEnabled: function () { return croxyEnabled; }
+      initPermissions: initPermissions,
+      isCroxyEnabled: function () { return permissionActions.croxy.isEnabled(); },
+      isBidcarsEnabled: function () { return permissionActions.bidcars.isEnabled(); }
     };
   }
 

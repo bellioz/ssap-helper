@@ -25,6 +25,11 @@
  *
  * Cleanup: #mileagePromo (BMW / MINI service history) and #epicvinPromo
  * (EpicVIN report) are hidden with a dedicated style element.
+ *
+ * Auction photos: when the decoded VIN has a record saved from bid.cars in
+ * chrome.storage.local (auction.js), a gallery block is inserted above the
+ * option list; it follows VIN changes/re-renders and can be switched off with
+ * the decvin_auction setting.
  */
 
 (function () {
@@ -53,6 +58,7 @@
     console.error('[SSAP Helper] content-style.js is missing');
     return;
   }
+  var AUCTION = self.__ROE_AUCTION || null;
 
   function isDecvinHost(host) {
     return host === 'dec.vin' || /\.dec\.vin$/i.test(host);
@@ -103,11 +109,13 @@
   var DEFAULTS = SETTINGS.defaults;
   var FEATURE_SEARCH = 'decvin_search';
   var FEATURE_CLEAN = 'decvin_clean';
+  var FEATURE_AUCTION = 'decvin_auction';
   var SITE_KEY = (self.__ROE_SITE_KEYS || {}).decvin || '';
 
-  var VERSION = '6.3.9';
+  var VERSION = '6.3.10';
   var STYLE_ID = 'roe-dv-style';
   var CLEAN_STYLE_ID = 'roe-dv-clean';
+  var AUCTION_STYLE_ID = AUCTION ? AUCTION.GALLERY_STYLE_ID : 'roe-auction-style';
   var CLEAN_CSS = '#mileagePromo,#epicvinPromo{display:none!important;}';
   var HIDDEN_CLASS = 'roe-dv-hidden';
   var BEST_CLASS = 'roe-dv-best';
@@ -117,6 +125,11 @@
 
   var enabled = false;
   var cleanEnabled = false;
+  var auctionEnabled = false;
+  var auctionEl = null;
+  var auctionObserver = null;
+  var auctionTimer = null;
+  var auctionSeq = 0;
   var observer = null;
   var search = SEARCH.createSearch({
     styleId: STYLE_ID,
@@ -262,13 +275,16 @@
     host.insertBefore(search.buildPanel(), host.firstChild);
     search.focusInitial();
     applyFilter();
+    refreshAuction();
   }
 
   function isOwnNode(node) {
     if (!node) return false;
     var panel = search.panel();
     if (node === panel) return true;
-    return !!(panel && panel.contains(node));
+    if (panel && panel.contains(node)) return true;
+    if (auctionEl && (node === auctionEl || auctionEl.contains(node))) return true;
+    return false;
   }
 
   function isOwnMutation(mutation) {
@@ -341,6 +357,113 @@
     for (var j = 0; j < best.length; j++) best[j].classList.remove(BEST_CLASS);
   }
 
+  /* ───────────────────────── auction photos ───────────────────────── */
+
+  function findAuctionHost() {
+    var bottom = document.getElementById('contentBottom');
+    if (bottom) return bottom;
+    return document.querySelector('main, #app, .content') || null;
+  }
+
+  function removeAuction() {
+    auctionSeq++;
+    if (auctionEl && auctionEl.parentNode) auctionEl.parentNode.removeChild(auctionEl);
+    auctionEl = null;
+    if (observer) observer.takeRecords();
+    if (auctionObserver) auctionObserver.takeRecords();
+  }
+
+  function refreshAuction() {
+    if (!auctionEnabled || !AUCTION) {
+      removeAuction();
+      return;
+    }
+    if (typeof chrome === 'undefined' || !chrome.storage ||
+        !chrome.storage.local || typeof chrome.storage.local.get !== 'function') {
+      return;
+    }
+    var vin = AUCTION.findVin(document, location.href);
+    if (!vin) {
+      removeAuction();
+      return;
+    }
+    var seq = ++auctionSeq;
+    AUCTION.getByVin(vin, function (car) {
+      if (seq !== auctionSeq || !auctionEnabled) return;
+      if (!car || !car.photos || !car.photos.length) {
+        removeAuction();
+        return;
+      }
+      var host = findAuctionHost();
+      if (!host) return;
+      var gallery = AUCTION.createGallery(car, {
+        onRemoved: function () {
+          if (auctionEl === gallery) {
+            auctionEl = null;
+            if (observer) observer.takeRecords();
+            if (auctionObserver) auctionObserver.takeRecords();
+          }
+        }
+      });
+      gallery.setAttribute('data-vin', vin);
+      if (auctionEl && auctionEl.parentNode) {
+        auctionEl.parentNode.replaceChild(gallery, auctionEl);
+      } else {
+        host.insertBefore(gallery, host.firstChild);
+      }
+      auctionEl = gallery;
+      if (observer) observer.takeRecords();
+      if (auctionObserver) auctionObserver.takeRecords();
+    });
+  }
+
+  function startAuctionObserver() {
+    if (auctionObserver) return;
+    auctionObserver = new MutationObserver(function (mutations) {
+      if (!auctionEnabled) return;
+      var relevant = false;
+      for (var i = 0; i < mutations.length; i++) {
+        if (!isOwnMutation(mutations[i])) {
+          relevant = true;
+          break;
+        }
+      }
+      if (!relevant || auctionTimer) return;
+      auctionTimer = setTimeout(function () {
+        auctionTimer = null;
+        if (auctionEnabled) refreshAuction();
+      }, 100);
+    });
+    auctionObserver.observe(document.body || document.documentElement, {
+      childList: true,
+      subtree: true
+    });
+  }
+
+  function stopAuctionObserver() {
+    if (auctionObserver) {
+      auctionObserver.disconnect();
+      auctionObserver = null;
+    }
+    if (auctionTimer) {
+      clearTimeout(auctionTimer);
+      auctionTimer = null;
+    }
+  }
+
+  function setAuction(on) {
+    auctionEnabled = !!on && !!AUCTION;
+    if (auctionEnabled) {
+      STYLE.ensure(AUCTION_STYLE_ID, AUCTION.GALLERY_CSS);
+      startAuctionObserver();
+      refreshAuction();
+    } else {
+      stopAuctionObserver();
+      STYLE.remove(AUCTION_STYLE_ID);
+      removeAuction();
+    }
+  }
+
   /* ───────────────────────── promo cleanup ───────────────────────── */
 
   function setClean(on) {
@@ -356,6 +479,7 @@
     if (master && settings[FEATURE_SEARCH]) enable();
     else disable();
     setClean(master && !!settings[FEATURE_CLEAN]);
+    setAuction(master && !!settings[FEATURE_AUCTION]);
   }
 
   function init() {
@@ -365,8 +489,13 @@
     chrome.storage.sync.get(DEFAULTS, applySettings);
     if (chrome.storage.onChanged && chrome.storage.onChanged.addListener) {
       chrome.storage.onChanged.addListener(function (changes, area) {
-        if (area !== 'sync') return;
-        chrome.storage.sync.get(DEFAULTS, applySettings);
+        if (area === 'sync') {
+          chrome.storage.sync.get(DEFAULTS, applySettings);
+          return;
+        }
+        if (area === 'local' && AUCTION && changes && changes[AUCTION.STORAGE_KEY]) {
+          refreshAuction();
+        }
       });
     }
   }
@@ -379,6 +508,8 @@
     setClean: setClean,
     isEnabled: function () { return enabled; },
     isCleanEnabled: function () { return cleanEnabled; },
+    isAuctionEnabled: function () { return auctionEnabled; },
+    refreshAuction: refreshAuction,
     isProxyPage: isProxyPage,
     query: function () { return search.query(); }
   };

@@ -4,7 +4,8 @@
 каталога, блокировка рекламы, минималистичный режим, поиск по опциям на dec.vin
 (в том числе на dec.vin, открытом через web-proxy: croxy.org, CroxyProxy,
 Reflect4-хосты, ProxFree и другие) и bimmer.work, скрытие блока дополнительных
-отчётов на bimmer.work, а также автономный справочник поколений BMW.
+отчётов на bimmer.work, автономный справочник поколений BMW, а также
+сохранение фото лотов bid.cars по VIN и их показ на странице декодера dec.vin.
 
 ```
 chrome-ext/
@@ -19,22 +20,24 @@ chrome-ext/
   src/ad-sizes.js        исходник списка рекламных размеров
   ad-sizes.js            копия для gate.js (изолированный мир)
   ad-sizes-main.js       копия для ads.js (MAIN; отдельное имя из-за дедупликации Chromium между мирами)
-  decvin.js              поиск по опциям на dec.vin (изолированный мир)
+  decvin.js              dec.vin: поиск по опциям, промо, web-proxy, галерея фото (изолированный мир)
   option-search.js       общая логика поиска по опциям и панель для dec.vin и bimmer.work
+  auction.js             bid.cars: разбор VIN/фото, chrome.storage.local, галерея для dec.vin
+  bidcars.js             bid.cars: кнопка «Сохранить фото в SSAP» (динамический скрипт)
   bimmerwork.js          поиск опций, компактный вид и чистка промо на bimmer.work
   generations.html/.css/.js  страница справочника поколений BMW
   generations-data.js    сгенерированные данные из tools/bmw_generations
   tools/bmw_generations/ исходные данные справочника поколений BMW
   tools/generate_generations.py  генератор generations-data.js
   tools/runtime-files.ps1        общий сборщик runtime-файлов для pack.ps1 и тестов
-  background.js          service worker: регистрация скрипта для web-proxy
+  background.js          service worker: регистрация скриптов web-proxy и bid.cars
   settings.json          схема настроек и список функций каталога (источник)
   settings.js            сгенерированная копия для gate.js, popup.js и options.js
   styles.js              текст CSS для gate.js (генерируется)
   theme.js               светлая/тёмная тема: localStorage + chrome.storage.sync
   popup.html/.css/.js    меню по клику: мастер-переключатель, «Поколения BMW», «Настройки»
   options.html/.css/.js  страница настроек: вкладки по сайтам, переключатели
-  options-actions.js     действия настроек: отчёт о рекламе и web-proxy (Chrome API)
+  options-actions.js     действия настроек: отчёт о рекламе, web-proxy, bid.cars (Chrome API)
   icons/                 иконка 16/32/48/128 + исходный SVG
   filters/realoem.txt    экспорт косметических правил uBlock (источник)
   filters/extra.txt      ручные правила: слоты AdThrive, рейлы .gad-*
@@ -78,20 +81,24 @@ powershell -ExecutionPolicy Bypass -File tests\run.ps1
 единицы, CSV), переключатели (CSS и `ads.js`,
 восстановление скрытого, в том числе с отключённым `requestAnimationFrame`:
 sweep использует запасной `setTimeout`), флаги каталога на `showparts`/`partxref`, поиск
-опций на dec.vin (`tests/decvin.test.html`: фильтр, счётчик, очистка,
-перерисовка списка, скрытие промо-блоков и его независимое выключение,
-выключение мастер-переключателем), страница настроек с
+опций на dec.vin и галерея фото с аукциона (`tests/decvin.test.html`: фильтр,
+счётчик, очистка, перерисовка списка, скрытие промо-блоков и его независимое
+выключение, выключение мастер-переключателем, вставка/удаление/возврат
+галереи), `auction.js` (`tests/auction.test.html`: VIN, фото bid.cars,
+`chrome.storage.local`, разметка галереи), кнопка bid.cars
+(`tests/bidcars.test.html`: сохранение по клику, состояния, перерисовка,
+мастер-переключатели), страница настроек с
 вкладками по сайтам (`tests/options.test.html`: вкладки `realoem.com` /
-`dec.vin` / `bimmer.work`, переключение кликом и стрелками, все переключатели, подсказки,
-блокировка при мастере off, отчёт в своей вкладке, переключение и синхронизация
-тёмной темы, кнопка web-proxy: запрос/отзыв разрешения, отказ, внешнее
-изменение, спойлер со ссылками на прокси, сброс настроек с подтверждением и
-истечением его таймера), согласованность
-`settings.json` ↔ `manifest.json` ↔ `popup.html` ↔ `options.html` ↔
-`content.js`, наличие `background.js`, правила регистрации `decvin-proxy`
-(`tests/background.test.html` проверяет замену устаревшей регистрации и
-снятие/регистрацию по разрешению) и проверки `pageSupported()` в `decvin.js`,
-а также состав ZIP. Независимые
+`dec.vin` / `bimmer.work` / `bid.cars`, переключение кликом и стрелками, все
+переключатели, подсказки, блокировка при мастере off, отчёт в своей вкладке,
+переключение и синхронизация тёмной темы, кнопки web-proxy и bid.cars:
+запрос/отзыв разрешения, отказ, внешнее изменение, спойлер со ссылками на
+прокси, сброс настроек с подтверждением и истечением его таймера),
+согласованность `settings.json` ↔ `manifest.json` ↔ `popup.html` ↔
+`options.html` ↔ `content.js`, наличие `background.js`, правила регистрации
+`decvin-proxy` и `bidcars` (`tests/background.test.html` проверяет замену
+устаревшей регистрации, отдельные разрешения и снятие/регистрацию) и проверки
+`pageSupported()` в `decvin.js`, а также состав ZIP. Независимые
 DOM-фикстуры и catalog-кейсы запускаются в отдельных профилях Chrome
 (одновременно не более 6). В начале запускается `tests/build-errors.ps1`: на временных копиях
 минимального дерева проверяется, что `build.ps1` отклоняет битые
@@ -378,6 +385,38 @@ CroxyProxy открывает dec.vin не под доменом `dec.vin` и н
   поиска, подсветка совпадений, скрытие промо-блоков, мастер-переключатель.
   Выбор «включено/выключено» хранится в самом разрешении браузера, то есть
   действует на конкретном устройстве/профиле.
+
+## Фото с bid.cars и галерея на dec.vin
+
+Действие **«Включить сохранение фото с bid.cars»** на вкладке bid.cars
+запрашивает опциональное разрешение `*://*.bid.cars/*`; `background.js`
+регистрирует динамический content script `bidcars` (`settings.js`,
+`content-style.js`, `auction.js`, `bidcars.js`) для `*://*.bid.cars/*` и снимает
+его при отзыве разрешения. Без разрешения скрипт на bid.cars не работает.
+
+- `bidcars.js` вставляет кнопку **«Сохранить фото в SSAP»** в начало
+  `#productContainer` на страницах `/lot/...` (переживает перерисовку галереи
+  через `MutationObserver`). По клику `auction.js` берёт
+  VIN (URL/JSON-LD/title/поля `vin`), название, аукцион, дату, номер и URL лота,
+  а также фото с `mercury.bid.cars`; `pluto.bid.car` заменяется на
+  `mercury.bid.cars`, query отбрасывается, фото похожих лотов отсекаются по
+  VIN, дубликаты убираются, сортировка по номеру, не больше 60 фото. Запись
+  `VIN → { source: 'bid.cars', lotUrl, lotId, title, auction, date, photos,
+  savedAt }` пишется в `chrome.storage.local` под ключом `auction_cars`
+  (повторное сохранение перезаписывает, при > 500 записей удаляются старые).
+  Хранятся URL, а не файлы, поэтому для показа нужен интернет.
+- `decvin.js` (переключатель `decvin_auction`, по умолчанию включён) находит VIN
+  из `?vins=`/URL/JSON-LD/полей `vin`, читает запись из `auction_cars` и
+  вставляет блок `#roe-auction` первым в `#contentBottom` (или `main`, `#app`,
+  `.content`): заголовок, аукцион, число фото, ссылка на лот, сетка миниатюр с
+  `referrerpolicy="no-referrer"` и кнопка «Удалить». Блок переживает
+  перерисовку `#contentBottom`, обновляется по `chrome.storage.onChanged` для
+  `auction_cars` и скрывается при выключении `decvin_auction`, мастера dec.vin
+  или общего мастера. Стили — `auction.js` (`GALLERY_CSS`), вставляются через
+  `content-style.js` с id `roe-auction-style`.
+- `auction.js` — общий модуль без сетевых запросов: `normalizeVin`,
+  `extractVins`, `vinFromUrl`, `findVin`, `extractBidCars`, `normalizePhotoUrl`,
+  `getAll/getByVin/saveCar/removeCar`, `createGallery`.
 
 ## Блокировка рекламы
 

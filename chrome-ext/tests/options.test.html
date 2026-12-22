@@ -12,13 +12,19 @@
   window.__settings = {
     master: true, realoem_master: true, clean: true, xref: true, delink: true,
     copy: true, highlight: true, decvin_master: true, decvin_search: true,
-    decvin_clean: true, bimmerwork_master: true, bimmerwork_search: true,
-    bimmerwork_clean: true, bimmerwork_compact: true
+    decvin_clean: true, decvin_auction: true, bimmerwork_master: true,
+    bimmerwork_search: true, bimmerwork_clean: true, bimmerwork_compact: true,
+    bidcars_master: true, bidcars_save: true
   };
   window.__copied = '';
   window.__changes = [];
   window.__onChanged = [];
-  window.__perm = { granted: false, allow: true, requests: [], removes: [] };
+  window.__perm = {
+    granted: { '*://*/*': false, '*://*.bid.cars/*': false },
+    allow: true,
+    requests: [],
+    removes: []
+  };
   window.__permListeners = { added: [], removed: [] };
   window.chrome = {
     runtime: {
@@ -51,16 +57,23 @@
       create: function () {}
     },
     permissions: {
-      contains: function (query, cb) { setTimeout(function () { cb(window.__perm.granted); }, 0); },
+      contains: function (query, cb) {
+        setTimeout(function () {
+          var origins = query && query.origins || [];
+          cb(origins.length > 0 && origins.every(function (o) { return !!window.__perm.granted[o]; }));
+        }, 0);
+      },
       request: function (query, cb) {
         window.__perm.requests.push(query);
         var ok = window.__perm.allow;
-        window.__perm.granted = ok;
+        var origins = query && query.origins || [];
+        origins.forEach(function (o) { window.__perm.granted[o] = ok; });
         setTimeout(function () { cb(ok); }, 0);
       },
       remove: function (query, cb) {
         window.__perm.removes.push(query);
-        window.__perm.granted = false;
+        var origins = query && query.origins || [];
+        origins.forEach(function (o) { window.__perm.granted[o] = false; });
         setTimeout(function () { cb(true); }, 0);
       },
       onAdded: { addListener: function (fn) { window.__permListeners.added.push(fn); } },
@@ -123,11 +136,11 @@
     q('#theme').click();
     await sleep(30);
     check('theme toggles light', document.documentElement.getAttribute('data-theme') === 'light' && q('#theme').checked === false && window.__settings.theme === 'light');
-    check('tab buttons built', qa('#tabs .tab').length === TABS.length && TABS.length === 3);
-    check('tab titles', qa('#tabs .tab').map(function (b) { return b.textContent; }).join('|') === 'realoem.com|dec.vin|bimmer.work');
+    check('tab buttons built', qa('#tabs .tab').length === TABS.length && TABS.length === 4);
+    check('tab titles', qa('#tabs .tab').map(function (b) { return b.textContent; }).join('|') === 'realoem.com|dec.vin|bimmer.work|bid.cars');
     check('panels built', qa('#panels .tab-panel').length === TABS.length);
     check('first tab active', q('#tab-realoem').classList.contains('is-active') && q('#tab-realoem').getAttribute('aria-selected') === 'true');
-    check('first panel visible', q('#panel-realoem').hidden === false && q('#panel-decvin').hidden === true && q('#panel-bimmerwork').hidden === true);
+    check('first panel visible', q('#panel-realoem').hidden === false && q('#panel-decvin').hidden === true && q('#panel-bimmerwork').hidden === true && q('#panel-bidcars').hidden === true);
     var missing = featureKeys.filter(function (key) { return !q('#panels #' + key); });
     check('every feature switch rendered', missing.length === 0 && qa('#panels input.switch').length === featureKeys.length + TABS.length);
     check('master checked', q('#master').checked === true);
@@ -140,7 +153,8 @@
     }));
     check('all switches enabled', qa('#panels input.switch').every(function (i) { return !i.disabled && i.checked; }));
     check('reset button disabled at defaults', q('#reset').disabled === true && q('#reset').textContent === 'Сбросить настройки');
-    check('decvin rows inside decvin panel', !!q('#panel-decvin #decvin_search') && !!q('#panel-decvin #decvin_clean') && !q('#panel-realoem #decvin_search'));
+    check('decvin rows inside decvin panel', !!q('#panel-decvin #decvin_search') && !!q('#panel-decvin #decvin_clean') && !!q('#panel-decvin #decvin_auction') && !q('#panel-realoem #decvin_search'));
+    check('bidcars rows inside bidcars panel', !!q('#panel-bidcars #bidcars_save') && !q('#panel-decvin #bidcars_save'));
     check('bimmerwork row inside bimmerwork panel', !!q('#panel-bimmerwork #bimmerwork_clean') && !q('#panel-realoem #bimmerwork_clean') && !q('#panel-decvin #bimmerwork_clean'));
     check('bimmerwork row has no promo hint text', !!q('#panel-bimmerwork #bimmerwork_clean') && !q('#panel-bimmerwork #bimmerwork_clean').closest('.row').querySelector('small'));
     check('bimmerwork compact row rendered without hint', !!q('#panel-bimmerwork #bimmerwork_compact') && !q('#panel-bimmerwork #bimmerwork_compact').closest('.row').querySelector('small'));
@@ -154,6 +168,9 @@
     check('croxy action inside decvin panel', !!q('#panel-decvin [data-action="croxy"]') && !q('#panel-realoem [data-action="croxy"]'));
     check('croxy action hint rendered', !!q('#panel-decvin .action-hint'));
     check('croxy action starts off', q('#croxy').getAttribute('aria-pressed') === 'false' && q('#croxy').textContent === 'Включить работу через web-proxy');
+    check('bidcars action inside bidcars panel', !!q('#panel-bidcars #bidcars') && q('#panel-bidcars #bidcars').getAttribute('data-action') === 'bidcars' && !q('#panel-realoem [data-action="bidcars"]'));
+    check('bidcars action hint rendered', !!q('#panel-bidcars .action-hint'));
+    check('bidcars action starts off', q('#bidcars').getAttribute('aria-pressed') === 'false' && q('#bidcars').textContent === 'Включить сохранение фото с bid.cars');
 
     q('#tab-decvin').click();
     check('second tab selected', q('#tab-decvin').classList.contains('is-active') && q('#tab-decvin').getAttribute('aria-selected') === 'true');
@@ -162,7 +179,10 @@
 
     q('#tab-bimmerwork').click();
     check('third tab selected', q('#tab-bimmerwork').classList.contains('is-active') && q('#tab-bimmerwork').getAttribute('aria-selected') === 'true');
-    check('third panel visible only', q('#panel-bimmerwork').hidden === false && q('#panel-realoem').hidden === true && q('#panel-decvin').hidden === true);
+    check('third panel visible only', q('#panel-bimmerwork').hidden === false && q('#panel-realoem').hidden === true && q('#panel-decvin').hidden === true && q('#panel-bidcars').hidden === true);
+    q('#tab-bidcars').click();
+    check('fourth tab selected', q('#tab-bidcars').classList.contains('is-active') && q('#tab-bidcars').getAttribute('aria-selected') === 'true');
+    check('fourth panel visible only', q('#panel-bidcars').hidden === false && q('#panel-realoem').hidden === true && q('#panel-decvin').hidden === true && q('#panel-bimmerwork').hidden === true);
     q('#tab-decvin').click();
 
     q('#tab-decvin').dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowLeft', bubbles: true }));
@@ -263,36 +283,73 @@
     await sleep(80);
     check('external theme change back applied', document.documentElement.getAttribute('data-theme') === 'light' && q('#theme').checked === false);
 
+    var ALL_SITES = '*://*/*';
+    var BIDCARS_ORIGIN = '*://*.bid.cars/*';
     var croxy = q('[data-action="croxy"]');
     croxy.click();
     await sleep(40);
-    check('croxy requests all-sites permission', window.__perm.requests.length === 1 && window.__perm.requests[0].origins.indexOf('*://*/*') !== -1);
-    check('croxy enables after grant', window.__perm.granted === true && croxy.classList.contains('is-on') && croxy.getAttribute('aria-pressed') === 'true');
+    check('croxy requests all-sites permission', window.__perm.requests.length === 1 && window.__perm.requests[0].origins.indexOf(ALL_SITES) !== -1);
+    check('croxy enables after grant', window.__perm.granted[ALL_SITES] === true && croxy.classList.contains('is-on') && croxy.getAttribute('aria-pressed') === 'true');
     check('croxy label switches to off', croxy.textContent === 'Выключить работу через web-proxy');
     check('croxy enabled hint', q('#hint').textContent === 'Работа через web-proxy включена');
 
     croxy.click();
     await sleep(40);
-    check('croxy removes permission on disable', window.__perm.removes.length === 1 && window.__perm.removes[0].origins.indexOf('*://*/*') !== -1);
-    check('croxy disables after remove', window.__perm.granted === false && !croxy.classList.contains('is-on') && croxy.getAttribute('aria-pressed') === 'false');
+    check('croxy removes permission on disable', window.__perm.removes.length === 1 && window.__perm.removes[0].origins.indexOf(ALL_SITES) !== -1);
+    check('croxy disables after remove', window.__perm.granted[ALL_SITES] === false && !croxy.classList.contains('is-on') && croxy.getAttribute('aria-pressed') === 'false');
     check('croxy label back to on', croxy.textContent === 'Включить работу через web-proxy');
     check('croxy disabled hint', q('#hint').textContent === 'Работа через web-proxy отключена');
 
     window.__perm.allow = false;
     croxy.click();
     await sleep(40);
-    check('croxy stays off when denied', window.__perm.granted === false && !croxy.classList.contains('is-on') && croxy.textContent === 'Включить работу через web-proxy');
+    check('croxy stays off when denied', window.__perm.granted[ALL_SITES] === false && !croxy.classList.contains('is-on') && croxy.textContent === 'Включить работу через web-proxy');
     check('croxy denied hint', q('#hint').textContent === 'Разрешение не выдано');
     window.__perm.allow = true;
 
-    window.__perm.granted = true;
+    window.__perm.granted[ALL_SITES] = true;
     window.__permListeners.added.forEach(function (fn) { fn(); });
     await sleep(40);
     check('croxy external grant updates button', croxy.classList.contains('is-on') && croxy.textContent === 'Выключить работу через web-proxy');
-    window.__perm.granted = false;
+    window.__perm.granted[ALL_SITES] = false;
     window.__permListeners.removed.forEach(function (fn) { fn(); });
     await sleep(40);
     check('croxy external revoke updates button', !croxy.classList.contains('is-on') && croxy.textContent === 'Включить работу через web-proxy');
+
+    var bidcars = q('[data-action="bidcars"]');
+    var bidcarsRequestsBefore = window.__perm.requests.length;
+    bidcars.click();
+    await sleep(40);
+    check('bidcars requests bid.cars permission', window.__perm.requests.length === bidcarsRequestsBefore + 1 &&
+      window.__perm.requests[bidcarsRequestsBefore].origins.indexOf(BIDCARS_ORIGIN) !== -1);
+    check('bidcars enables after grant', window.__perm.granted[BIDCARS_ORIGIN] === true && bidcars.classList.contains('is-on') && bidcars.getAttribute('aria-pressed') === 'true');
+    check('bidcars does not grant all-sites', window.__perm.granted[ALL_SITES] === false);
+    check('bidcars label switches to off', bidcars.textContent === 'Выключить сохранение фото с bid.cars');
+    check('bidcars enabled hint', q('#hint').textContent === 'Сохранение фото с bid.cars включено');
+
+    bidcars.click();
+    await sleep(40);
+    check('bidcars removes permission on disable', window.__perm.removes.length === 2 && window.__perm.removes[1].origins.indexOf(BIDCARS_ORIGIN) !== -1);
+    check('bidcars disables after remove', window.__perm.granted[BIDCARS_ORIGIN] === false && !bidcars.classList.contains('is-on') && bidcars.getAttribute('aria-pressed') === 'false');
+    check('bidcars label back to on', bidcars.textContent === 'Включить сохранение фото с bid.cars');
+    check('bidcars disabled hint', q('#hint').textContent === 'Сохранение фото с bid.cars отключено');
+
+    window.__perm.allow = false;
+    bidcars.click();
+    await sleep(40);
+    check('bidcars stays off when denied', window.__perm.granted[BIDCARS_ORIGIN] === false && !bidcars.classList.contains('is-on'));
+    check('bidcars denied hint', q('#hint').textContent === 'Разрешение не выдано');
+    window.__perm.allow = true;
+
+    window.__perm.granted[BIDCARS_ORIGIN] = true;
+    window.__permListeners.added.forEach(function (fn) { fn(); });
+    await sleep(40);
+    check('bidcars external grant updates button', bidcars.classList.contains('is-on') && bidcars.textContent === 'Выключить сохранение фото с bid.cars');
+    check('bidcars external grant leaves croxy off', !croxy.classList.contains('is-on'));
+    window.__perm.granted[BIDCARS_ORIGIN] = false;
+    window.__permListeners.removed.forEach(function (fn) { fn(); });
+    await sleep(40);
+    check('bidcars external revoke updates button', !bidcars.classList.contains('is-on') && bidcars.textContent === 'Включить сохранение фото с bid.cars');
 
     var reset = q('#reset');
     check('reset enabled after changes', !!reset && reset.disabled === false);

@@ -14,7 +14,7 @@
 </head>
 <body>
 <h1>Политика конфиденциальности SSAP Helper</h1>
-<p class="muted">Последнее обновление: 21 декабря 2026 г. · <a href="../">Сайт расширения</a></p>
+<p class="muted">Последнее обновление: 22 декабря 2026 г. · <a href="../">Сайт расширения</a></p>
 
 <p>SSAP Helper — расширение для Chrome, которое помогает работать с каталогами BMW на сайтах realoem.com, dec.vin и bimmer.work, а также содержит справочник поколений BMW.</p>
 
@@ -26,6 +26,10 @@
 
 <h2>Обработка содержимого страниц</h2>
 <p>На сайтах realoem.com, dec.vin и bimmer.work расширение читает содержимое страницы только для выполнения своих функций: группировки таблиц, поиска и копирования кодов опций, скрытия рекламных и навязчивых элементов. Обработка происходит локально в браузере. Данные буфера обмена используются только по явному действию пользователя (кнопка копирования).</p>
+
+<h2>Фото с аукциона bid.cars</h2>
+<p>Если включить сохранение фото в настройках и нажать кнопку «Сохранить фото в SSAP» на странице лота bid.cars, расширение сохраняет локально в браузере (<code>chrome.storage.local</code>) VIN, название лота, аукцион, дату, ссылку на лот и ссылки на фотографии. Эти данные не передаются разработчику и не покидают устройство; фотографии при просмотре загружаются с сервера bid.cars. Запись можно удалить на странице dec.vin кнопкой «Удалить».</p>
+<p>Доступ к bid.cars запрашивается только при включении этой функции в настройках; при отключении разрешение отзывается.</p>
 
 <h2>Необязательный веб-прокси</h2>
 <p>В настройках dec.vin можно включить режим работы через веб-прокси. При его включении расширение запрашивает дополнительное разрешение на доступ к сайтам и регистрирует обработчик страниц результата dec.vin. Обработчик проверяет, что страница относится к dec.vin, прежде чем применять функции расширения. Режим можно отключить в любой момент.</p>
@@ -44,6 +48,6 @@
 
 <hr>
 <h2>Privacy Policy (English summary)</h2>
-<p>SSAP Helper does not collect, transmit, or sell personal data. Settings are stored in <code>chrome.storage.sync</code> and are not sent to the developer. Page content on realoem.com, dec.vin, and bimmer.work is processed locally in the browser. Clipboard access is used only on explicit user action. The optional web-proxy mode for dec.vin requires an optional host permission granted by the user and can be disabled at any time. Static <code>declarativeNetRequest</code> rules block ad requests initiated by realoem.com.</p>
+<p>SSAP Helper does not collect, transmit, or sell personal data. Settings are stored in <code>chrome.storage.sync</code> and are not sent to the developer. Page content on realoem.com, dec.vin, and bimmer.work is processed locally in the browser. Clipboard access is used only on explicit user action. The optional web-proxy mode for dec.vin requires an optional host permission granted by the user and can be disabled at any time. When the user clicks "Сохранить фото в SSAP" on a bid.cars lot page, the VIN, lot metadata, and photo URLs are stored locally in <code>chrome.storage.local</code>; photos are loaded from bid.cars when viewed, and the record can be deleted on dec.vin. The optional bid.cars host permission is requested only when photo saving is enabled and is revoked when it is disabled. Static <code>declarativeNetRequest</code> rules block ad requests initiated by realoem.com.</p>
 </body>
 </html>

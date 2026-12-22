@@ -7,7 +7,9 @@
   window.__settings = {
     master: true, realoem_master: true, clean: true, xref: true, delink: true,
     copy: true, highlight: true, decvin_master: true, decvin_search: true,
-    decvin_clean: true, bimmerwork_master: true, bimmerwork_clean: true
+    decvin_clean: true, decvin_auction: true, bimmerwork_master: true,
+    bimmerwork_clean: true, bimmerwork_search: true, bimmerwork_compact: true,
+    bidcars_master: true, bidcars_save: true
   };
   window.__activeUrl = 'https://www.realoem.com/bmw/enUS/showparts?id=test';
   window.__created = [];
@@ -80,9 +82,9 @@
     var siteInputs = Array.prototype.slice.call(siteBox.querySelectorAll('input.switch'));
     var siteNames = Array.prototype.slice.call(siteBox.querySelectorAll('.site-switch-name'))
       .map(function (el) { return el.textContent; }).join('|');
-    check('site switches built from settings tabs', siteInputs.length === 3 && siteNames === 'realoem.com|dec.vin|bimmer.work');
+    check('site switches built from settings tabs', siteInputs.length === 4 && siteNames === 'realoem.com|dec.vin|bimmer.work|bid.cars');
     check('site switches use tab master keys',
-      siteInputs.map(function (i) { return i.id; }).join('|') === 'realoem_master|decvin_master|bimmerwork_master');
+      siteInputs.map(function (i) { return i.id; }).join('|') === 'realoem_master|decvin_master|bimmerwork_master|bidcars_master');
     check('site switches checked by default',
       siteInputs.every(function (i) { return i.checked && !i.disabled && i.getAttribute('aria-label').indexOf('Включить ') === 0; }));
 
@@ -92,7 +94,8 @@
     check('realoem quick switch shows hint', document.getElementById('hint').textContent === 'Отключено на realoem.com');
     check('other site switches unchanged',
       document.getElementById('decvin_master').checked === true && window.__settings.decvin_master === true &&
-      document.getElementById('bimmerwork_master').checked === true && window.__settings.bimmerwork_master === true);
+      document.getElementById('bimmerwork_master').checked === true && window.__settings.bimmerwork_master === true &&
+      document.getElementById('bidcars_master').checked === true && window.__settings.bidcars_master === true);
     document.getElementById('realoem_master').click();
     await sleep(30);
     check('realoem quick switch back on clears hint',
@@ -135,6 +138,13 @@
     check('bimmer.work tab opens bimmerwork options tab',
       lastCreated() === 'chrome-extension://testid/options.html?tab=bimmerwork' &&
       window.__created.length === 3);
+
+    window.__activeUrl = 'https://bid.cars/ru/lot/0-46385353/2011-BMW-5-Series-WBAFR9C55BC757373';
+    document.getElementById('settings').click();
+    await sleep(30);
+    check('bid.cars tab opens bidcars options tab',
+      lastCreated() === 'chrome-extension://testid/options.html?tab=bidcars' &&
+      window.__created.length === 4);
 
     var createdBeforeOther = window.__created.length;
     window.__activeUrl = 'https://example.com/';

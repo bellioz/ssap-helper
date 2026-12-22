@@ -60,6 +60,10 @@ function Get-ExtensionRuntimeFiles {
     Add-RuntimeFile $Manifest.background.service_worker
   }
 
+  # Content scripts registered dynamically by background.js (optional host
+  # permissions) are not listed in manifest.content_scripts.
+  foreach ($extraFile in @('bidcars.js')) { Add-RuntimeFile $extraFile }
+
   if ($Manifest.action -and $Manifest.action.default_popup) {
     Add-HtmlAssets $Manifest.action.default_popup
   }

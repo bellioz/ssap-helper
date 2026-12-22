@@ -14,9 +14,28 @@
   window.__settings = {
     master: true, realoem_master: true, clean: true, xref: true, delink: true,
     copy: true, highlight: true, decvin_master: true, decvin_search: true,
-    decvin_clean: true
+    decvin_clean: true, decvin_auction: true
   };
+  window.__auctionVin = 'WBAFR9C55BC757373';
+  window.__auctionPhotos = [
+    'https://mercury.bid.cars/0-46385353/2011-BMW-5-Series-WBAFR9C55BC757373-1.jpg',
+    'https://mercury.bid.cars/0-46385353/2011-BMW-5-Series-WBAFR9C55BC757373-2.jpg'
+  ];
+  window.__auctionRecord = {
+    vin: window.__auctionVin,
+    source: 'bid.cars',
+    lotUrl: 'https://bid.cars/ru/lot/0-46385353/2011-BMW-5-Series-WBAFR9C55BC757373',
+    lotId: '0-46385353',
+    title: '2011 BMW 5 Series, 550I',
+    auction: 'IAAI',
+    date: '2026-10-29',
+    photos: window.__auctionPhotos,
+    savedAt: '2026-12-22T10:00:00.000Z'
+  };
+  window.__local = { auction_cars: {} };
+  window.__local.auction_cars[window.__auctionVin] = window.__auctionRecord;
   window.chrome = {
+    runtime: { lastError: null },
     storage: {
       sync: {
         get: function (defaults, cb) {
@@ -26,6 +45,20 @@
           setTimeout(function () { cb(out); }, 0);
         }
       },
+      local: {
+        get: function (key, cb) {
+          var out = {};
+          if (typeof key === 'string') out[key] = window.__local[key];
+          else if (key && typeof key === 'object') {
+            for (var k in key) out[k] = window.__local[k] !== undefined ? window.__local[k] : key[k];
+          }
+          setTimeout(function () { cb(out); }, 0);
+        },
+        set: function (patch, cb) {
+          for (var k in patch) window.__local[k] = patch[k];
+          setTimeout(function () { if (cb) cb(); }, 0);
+        }
+      },
       onChanged: { addListener: function (fn) { window.__onChanged = fn; } }
     }
   };
@@ -33,6 +66,7 @@
 <script src="../settings.js"></script>
 <script src="../content-style.js"></script>
 <script src="../option-search.js"></script>
+<script src="../auction.js"></script>
 <script src="../decvin.js"></script>
 </head>
 <body>
@@ -137,6 +171,17 @@
     function check(name, cond) { results.push((cond ? 'PASS ' : 'FAIL ') + name); }
 
     check('panel attached', !!panelInput());
+    check('auction gallery attached', !!document.getElementById('roe-auction') &&
+      document.querySelectorAll('#roe-auction .roe-auction-item').length === 2);
+    check('auction gallery style injected', !!document.getElementById('roe-auction-style'));
+    check('auction gallery uses no-referrer mercury photos',
+      document.querySelector('#roe-auction .roe-auction-item img').getAttribute('referrerpolicy') === 'no-referrer' &&
+      document.querySelector('#roe-auction .roe-auction-item img').getAttribute('src') === window.__auctionPhotos[0]);
+    check('auction gallery lot link is safe',
+      document.querySelector('#roe-auction .roe-auction-lot').href === window.__auctionRecord.lotUrl &&
+      document.querySelector('#roe-auction .roe-auction-lot').rel.indexOf('noopener') !== -1);
+    check('auction gallery sits inside contentBottom',
+      document.getElementById('roe-auction').parentNode === document.getElementById('contentBottom'));
     check('panel opens with search focused', document.activeElement === panelInput());
     panelInput().blur();
     var slashShortcut = new KeyboardEvent('keydown', { key: '/', bubbles: true, cancelable: true });
@@ -218,7 +263,9 @@
     setQuery('xenon');
     var bottom = document.getElementById('contentBottom');
     bottom.innerHTML = COMPARE_HTML;
-    await sleep(150);
+    await sleep(250);
+    check('rerender -> auction gallery reattached', !!document.getElementById('roe-auction') &&
+      document.getElementById('roe-auction').parentNode === bottom);
     check('rerender -> panel reattached', !!panelInput() && document.querySelector('.roe-dv-panel').parentNode === bottom);
     check('rerender -> query preserved', panelInput().value === 'xenon');
     check('rerender -> count 1 of 2', panelCount() === 'Показано: 1 из 2');
@@ -286,6 +333,38 @@
     check('site master on again -> panel attached', !!panelInput());
     check('site master on again -> count 2 of 2', panelCount() === 'Показано: 2 из 2');
     check('site master on again -> promos hidden', isHiddenEl('mileagePromo') && isHiddenEl('epicvinPromo'));
+    check('site master on again -> auction gallery attached', !!document.getElementById('roe-auction'));
+
+    applySettings({ decvin_auction: false });
+    await sleep(120);
+    check('auction toggle off -> gallery removed', !document.getElementById('roe-auction') &&
+      !document.getElementById('roe-auction-style'));
+    check('auction toggle off -> search panel still attached', !!panelInput());
+
+    applySettings({ decvin_auction: true });
+    await sleep(160);
+    check('auction toggle on -> gallery restored', !!document.getElementById('roe-auction') &&
+      document.querySelectorAll('#roe-auction .roe-auction-item').length === 2);
+
+    var removeButton = document.querySelector('#roe-auction .roe-auction-remove');
+    check('auction gallery has remove button', !!removeButton);
+    if (removeButton) removeButton.click();
+    await sleep(80);
+    check('auction remove -> local record deleted and gallery closed',
+      !window.__local.auction_cars[window.__auctionVin] && !document.getElementById('roe-auction'));
+
+    window.__local.auction_cars[window.__auctionVin] = window.__auctionRecord;
+    window.__onChanged({ auction_cars: { oldValue: {}, newValue: {} } }, 'local');
+    await sleep(150);
+    check('auction local storage change -> gallery restored', !!document.getElementById('roe-auction'));
+
+    applySettings({ master: false });
+    await sleep(100);
+    check('master off -> auction gallery and style removed', !document.getElementById('roe-auction') &&
+      !document.getElementById('roe-auction-style'));
+    applySettings({ master: true });
+    await sleep(160);
+    check('master back on -> auction gallery restored', !!document.getElementById('roe-auction'));
 
     var failed = results.filter(function (r) { return r.indexOf('FAIL') === 0; }).length;
     var pre = document.getElementById('out');

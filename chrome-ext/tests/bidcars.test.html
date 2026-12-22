@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>SSAP Helper — bid.cars save button test</title>
+<style>#out { white-space: pre-wrap; background: #f6f6f6; padding: 8px; }</style>
+<script>
+  window.__settings = {
+    master: true, bidcars_master: true, bidcars_save: true,
+    decvin_master: true, decvin_auction: true
+  };
+  window.__local = {};
+  window.__onChanged = [];
+  window.chrome = {
+    runtime: { lastError: null },
+    storage: {
+      sync: {
+        get: function (defaults, cb) {
+          var out = {};
+          for (var k in defaults) out[k] = defaults[k];
+          for (var k2 in window.__settings) out[k2] = window.__settings[k2];
+          setTimeout(function () { cb(out); }, 0);
+        },
+        set: function (patch, cb) {
+          for (var k in patch) window.__settings[k] = patch[k];
+          if (cb) cb();
+        }
+      },
+      local: {
+        get: function (key, cb) {
+          var out = {};
+          if (typeof key === 'string') out[key] = window.__local[key];
+          else if (key && typeof key === 'object') {
+            for (var k in key) out[k] = window.__local[k] !== undefined ? window.__local[k] : key[k];
+          }
+          setTimeout(function () { cb(out); }, 0);
+        },
+        set: function (patch, cb) {
+          for (var k in patch) window.__local[k] = patch[k];
+          setTimeout(function () { if (cb) cb(); }, 0);
+        }
+      },
+      onChanged: { addListener: function (fn) { window.__onChanged.push(fn); } }
+    }
+  };
+</script>
+</head>
+<body>
+<h1>2011 BMW 5 Series, 550I</h1>
+<div id="productContainer">
+  <div class="top-buttons new-ver"><a class="open-fullscreen" href="#">Просмотр 2 Фотографии</a></div>
+  <div id="productCarousel" class="f-carousel">
+    <div class="f-carousel__slide" data-src="https://pluto.bid.car/0-46385353/2011-BMW-5-Series-WBAFR9C55BC757373-1.jpg"></div>
+    <div class="f-carousel__slide" data-src="https://pluto.bid.car/0-46385353/2011-BMW-5-Series-WBAFR9C55BC757373-2.jpg"></div>
+  </div>
+</div>
+<pre id="out">выполняется…</pre>
+
+<script src="../settings.js"></script>
+<script src="../content-style.js"></script>
+<script src="../auction.js"></script>
+<script src="../bidcars.js"></script>
+<script>
+(function () {
+  'use strict';
+  var VIN = 'WBAFR9C55BC757373';
+  var P1 = 'https://mercury.bid.cars/0-46385353/2011-BMW-5-Series-' + VIN + '-1.jpg';
+  var P2 = 'https://mercury.bid.cars/0-46385353/2011-BMW-5-Series-' + VIN + '-2.jpg';
+  function sleep(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
+  function button() { return document.getElementById('roe-bidcars-save'); }
+  function applySettings(patch) {
+    for (var k in patch) window.__settings[k] = patch[k];
+    window.__onChanged.forEach(function (fn) { fn({}, 'sync'); });
+  }
+
+  async function run() {
+    var results = [];
+    function check(name, cond) { results.push((cond ? 'PASS ' : 'FAIL ') + name); }
+    await sleep(200);
+
+    check('feature exposed', !!self.SSAP_BIDCARS && self.SSAP_BIDCARS.isEnabled() === true);
+    check('button inserted at the top of the gallery', !!button() &&
+      button().parentNode.id === 'productContainer' &&
+      button().parentNode.firstElementChild === button() &&
+      button().textContent === 'Сохранить фото в SSAP');
+    check('button style injected', !!document.getElementById('roe-bidcars-style'));
+    check('button id is unique', document.querySelectorAll('#roe-bidcars-save').length === 1);
+
+    button().click();
+    await sleep(120);
+    var record = window.__local.auction_cars && window.__local.auction_cars[VIN];
+    check('click saves VIN with photos to local storage', !!record && record.vin === VIN &&
+      record.photos.join('|') === [P1, P2].join('|'));
+    check('click saves lot title', record && record.title === '2011 BMW 5 Series, 550I' &&
+      record.source === 'bid.cars' && record.photos.length === 2);
+    check('success state on button', !!button() && button().textContent === 'Сохранено: 2 фото ✓' &&
+      button().classList.contains('is-saved') && button().disabled === false &&
+      button().dataset.state === 'saved');
+
+    await sleep(2150);
+    check('button returns to update label', !!button() &&
+      button().textContent === 'Обновить фото в SSAP · 2' &&
+      !button().classList.contains('is-saved') && button().dataset.state === 'idle');
+
+    applySettings({ bidcars_save: false });
+    await sleep(80);
+    check('feature off removes button and style', !button() && !document.getElementById('roe-bidcars-style'));
+
+    applySettings({ bidcars_save: true });
+    await sleep(120);
+    check('feature on restores button with saved count', !!button() &&
+      button().textContent === 'Обновить фото в SSAP · 2');
+
+    applySettings({ bidcars_master: false });
+    await sleep(80);
+    check('site master off removes button', !button());
+
+    applySettings({ bidcars_master: true });
+    await sleep(120);
+    check('site master on restores button', !!button());
+
+    var productContainer = document.getElementById('productContainer');
+    productContainer.innerHTML = '<div id="productCarousel" class="f-carousel"></div>';
+    await sleep(300);
+    check('button reattaches after gallery rerender', !!button() &&
+      button().parentNode === productContainer && productContainer.firstElementChild === button());
+
+    applySettings({ master: false });
+    await sleep(80);
+    check('global master off removes button', !button());
+
+    var failed = results.filter(function (r) { return r.indexOf('FAIL') === 0; }).length;
+    document.getElementById('out').textContent =
+      results.join('\n') + '\nRESULT ' + (failed ? 'FAIL (' + failed + ')' : 'PASS');
+  }
+
+  run();
+})();
+</script>
+</body>
+</html>

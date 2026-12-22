@@ -127,8 +127,7 @@
     button.textContent = action.label || action.id;
     button.setAttribute('data-action', action.id);
     if (action.labelOn) button.setAttribute('data-label-on', action.labelOn);
-    if (action.id === 'report') button.id = 'report';
-    if (action.id === 'croxy') button.id = 'croxy';
+    if (action.id) button.id = action.id;
     button.addEventListener('click', function () {
       var handler = actions.handlers[action.id];
       if (handler) handler(button);
@@ -408,5 +407,5 @@
     });
   }
 
-  actions.initCroxy();
+  actions.initPermissions();
 })();

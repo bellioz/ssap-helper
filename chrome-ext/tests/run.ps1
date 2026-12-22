@@ -192,7 +192,9 @@ Start-Dom ($testsBaseUrl + 'toggles.test.html') 'toggles' 7000
 Start-Dom ($testsBaseUrl + 'gate-site.test.html') 'gate-site' 4000
 Start-Dom ($testsBaseUrl + 'gate-race.test.html?case=on') 'gate-race-on' 5000
 Start-Dom ($testsBaseUrl + 'gate-race.test.html?case=off') 'gate-race-off' 5000
-Start-Dom ($testsBaseUrl + 'decvin.test.html') 'decvin' 8000
+Start-Dom ($testsBaseUrl + 'decvin.test.html?vins=WBAFR9C55BC757373') 'decvin' 10000
+Start-Dom ($testsBaseUrl + 'auction.test.html') 'auction' 5000
+Start-Dom ($testsBaseUrl + 'bidcars.test.html?vins=WBAFR9C55BC757373') 'bidcars' 8000
 Start-Dom ($testsBaseUrl + 'bimmerwork.test.html') 'bimmerwork' 5000
 Start-Dom ($testsBaseUrl + 'generations.test.html') 'generations' 6000
 Start-Dom ($testsBaseUrl + 'options.test.html') 'options' 6000
@@ -241,10 +243,21 @@ foreach ($case in @('on', 'off')) {
   if ($pre -and $pre -notmatch 'RESULT PASS') { Write-Host $pre }
 }
 
-# --- dec.vin option search ----------------------------------------------------
+# --- dec.vin option search + auction photos -----------------------------------
 $dom = Wait-Dom 'decvin'
 $pre = Get-Pre $dom 'out'
 Check 'decvin: RESULT PASS' ($pre -match 'RESULT PASS')
+if ($pre -and $pre -notmatch 'RESULT PASS') { Write-Host $pre }
+
+# --- bid.cars extraction/storage + save button --------------------------------
+$dom = Wait-Dom 'auction'
+$pre = Get-Pre $dom 'out'
+Check 'auction: RESULT PASS' ($pre -match 'RESULT PASS')
+if ($pre -and $pre -notmatch 'RESULT PASS') { Write-Host $pre }
+
+$dom = Wait-Dom 'bidcars'
+$pre = Get-Pre $dom 'out'
+Check 'bidcars: RESULT PASS' ($pre -match 'RESULT PASS')
 if ($pre -and $pre -notmatch 'RESULT PASS') { Write-Host $pre }
 
 # --- bimmer.work cleanup -------------------------------------------------------
@@ -348,13 +361,15 @@ if ($settings) {
   $decvinEntry = @($manifest.content_scripts | Where-Object { @($_.js) -contains 'decvin.js' })[0]
   $decvinMatches = if ($decvinEntry) { @($decvinEntry.matches) -join ' ' } else { '' }
   $decvinJs = if ($decvinEntry) { @($decvinEntry.js) } else { @() }
-  Check 'settings: manifest injects settings.js + option-search.js + decvin.js on dec.vin' (
+  Check 'settings: manifest injects settings.js + option-search.js + auction.js + decvin.js on dec.vin' (
     ($null -ne $decvinEntry) -and
     ($decvinMatches -match 'dec\.vin') -and
     ($decvinJs.IndexOf('settings.js') -ge 0) -and
     ($decvinJs.IndexOf('option-search.js') -gt $decvinJs.IndexOf('settings.js')) -and
-    ($decvinJs.IndexOf('decvin.js') -gt $decvinJs.IndexOf('option-search.js')) -and
-    (Test-Path (Join-Path $root 'option-search.js'))
+    ($decvinJs.IndexOf('auction.js') -gt $decvinJs.IndexOf('option-search.js')) -and
+    ($decvinJs.IndexOf('decvin.js') -gt $decvinJs.IndexOf('auction.js')) -and
+    (Test-Path (Join-Path $root 'option-search.js')) -and
+    (Test-Path (Join-Path $root 'auction.js'))
   )
 
   $bimmerEntry = @($manifest.content_scripts | Where-Object { @($_.js) -contains 'bimmerwork.js' })[0]
@@ -389,17 +404,26 @@ if ($settings) {
   Check 'croxy: scripting permission + optional host access declared' (
     (@($manifest.permissions) -contains 'scripting') -and
     (@($manifest.optional_host_permissions) -contains '*://*/*') -and
-    (@($manifest.permissions) -notcontains '*://*/*')
+    (@($manifest.optional_host_permissions) -contains '*://*.bid.cars/*') -and
+    (@($manifest.permissions) -notcontains '*://*/*') -and
+    (@($manifest.permissions) -notcontains '*://*.bid.cars/*')
   )
   Check 'croxy: background registers guarded proxy content script' (
     ($backgroundJs -match "SCRIPT_ID\s*=\s*'decvin-proxy'") -and
     ($backgroundJs -match "matches:\s*\['\*://\*/\*'\]") -and
     ($backgroundJs -match "excludeMatches:\s*\['\*://\*\.dec\.vin/\*'\]") -and
-    ($backgroundJs -match "js:\s*\['settings\.js',\s*'content-style\.js',\s*'option-search\.js',\s*'decvin\.js'\]") -and
+    ($backgroundJs -match "js:\s*\['settings\.js',\s*'content-style\.js',\s*'option-search\.js',\s*'auction\.js',\s*'decvin\.js'\]") -and
     ($backgroundJs -match 'registerContentScripts') -and
     ($backgroundJs -match 'unregisterContentScripts') -and
     ($backgroundJs -match 'permissions\.onAdded') -and
     ($backgroundJs -match 'permissions\.onRemoved')
+  )
+  Check 'bidcars: background registers optional photo script' (
+    ($backgroundJs -match "BIDCARS_ID\s*=\s*'bidcars'") -and
+    ($backgroundJs -match "BIDCARS_ORIGINS\s*=\s*\['\*://\*\.bid\.cars/\*'\]") -and
+    ($backgroundJs -match "js:\s*\['settings\.js',\s*'content-style\.js',\s*'auction\.js',\s*'bidcars\.js'\]") -and
+    ($backgroundJs -match "matches:\s*\['\*://\*\.bid\.cars/\*'\]") -and
+    (Test-Path (Join-Path $root 'bidcars.js'))
   )
   Check 'croxy: decvin.js verifies croxy marker + dec.vin identity' (
     ($decvinSrc -match 'hasCroxyMarker') -and
@@ -417,7 +441,7 @@ if ($settings) {
   Check 'croxy: background refreshes stale registered proxy script' (
     ($backgroundJs -match 'function sameScript') -and
     ($backgroundJs -match 'function registerScript') -and
-    ($backgroundJs -match 'sameScript\(existing\)')
+    ($backgroundJs -match 'sameScript\(existing,\s*description\)')
   )
   if (Test-Path $settingsJsPath) {
     $js = [System.IO.File]::ReadAllText($settingsJsPath, $utf8)
@@ -429,7 +453,8 @@ if ($settings) {
       ($js -match "__ROE_SITE_KEYS = \{") -and
       ($js -match "'realoem': 'realoem_master'") -and
       ($js -match "'decvin': 'decvin_master'") -and
-      ($js -match "'bimmerwork': 'bimmerwork_master'")
+      ($js -match "'bimmerwork': 'bimmerwork_master'") -and
+      ($js -match "'bidcars': 'bidcars_master'")
     )
   }
 
@@ -484,22 +509,29 @@ if ($settings) {
   $rowMasterCollisions = @($tabKeys | Where-Object { $tabMasterKeys -contains $_ })
   Check 'settings: every feature key is placed in a tab' ($missingTabKeys.Count -eq 0) ($missingTabKeys -join ', ')
   Check 'settings: no feature key is duplicated across tabs' ($dupTabKeys.Count -eq 0) ($dupTabKeys -join ', ')
-  Check 'settings: realoem, dec.vin and bimmer.work tabs declared' (
+  Check 'settings: realoem, dec.vin, bimmer.work and bid.cars tabs declared' (
     ($tabIds -contains 'realoem') -and
     ($tabIds -contains 'decvin') -and
-    ($tabIds -contains 'bimmerwork')
+    ($tabIds -contains 'bimmerwork') -and
+    ($tabIds -contains 'bidcars')
   )
   Check 'settings: every tab has a site master key' ($tabsWithoutMaster.Count -eq 0) ($tabsWithoutMaster -join ', ')
   Check 'settings: site master keys have defaults' ($unknownMasterKeys.Count -eq 0) ($unknownMasterKeys -join ', ')
   Check 'settings: site master keys are unique' ($dupMasterKeys.Count -eq 0) ($dupMasterKeys -join ', ')
   Check 'settings: site master keys are not feature rows' ($rowMasterCollisions.Count -eq 0) ($rowMasterCollisions -join ', ')
-  Check 'settings: realoem, decvin and bimmerwork site master keys' (
+  Check 'settings: realoem, decvin, bimmerwork and bidcars site master keys' (
     ($tabMasterByTab['realoem'] -eq 'realoem_master') -and
     ($tabMasterByTab['decvin'] -eq 'decvin_master') -and
-    ($tabMasterByTab['bimmerwork'] -eq 'bimmerwork_master')
+    ($tabMasterByTab['bimmerwork'] -eq 'bimmerwork_master') -and
+    ($tabMasterByTab['bidcars'] -eq 'bidcars_master')
   )
   Check 'settings: report action lives in realoem tab' ($tabActions -contains 'report')
   Check 'settings: croxy action lives in decvin tab' ($tabActions -contains 'croxy')
+  Check 'settings: bidcars action lives in bidcars tab' ($tabActions -contains 'bidcars')
+  Check 'settings: decvin tab has auction photo switch' (
+    @($keys) -contains 'decvin_auction' -and @($tabKeys) -contains 'decvin_auction' -and
+    @($tabKeys) -contains 'bidcars_save'
+  )
 
   $decvinTab = @($settings.tabs | Where-Object { $_.id -eq 'decvin' })[0]
   $spoiler = if ($decvinTab) { $decvinTab.spoiler } else { $null }
@@ -573,6 +605,7 @@ if ($settings) {
     ($popupJs -match 'realoem') -and
     ($popupJs -match 'decvin') -and
     ($popupJs -match 'bimmerwork') -and
+    ($popupJs -match 'bidcars') -and
     ($popupJs -match '\?tab=')
   )
   Check 'settings: activeTab permission declared for popup routing' (
@@ -684,7 +717,10 @@ Check 'report: options actions handle report' (($actionsJs -match 'roe:report') 
 Check 'croxy: options actions handle permission action' (
   ($actionsJs -match 'permissions\.request') -and
   ($actionsJs -match 'permissions\.remove') -and
-  ($actionsJs -match 'croxy:\s*toggleCroxy')
+  ($actionsJs -match 'croxy:\s*toggleCroxy') -and
+  ($actionsJs -match 'bidcars:\s*toggleBidcars') -and
+  ($actionsJs -match '\*://\*\.bid\.cars/\*') -and
+  ($actionsJs -match 'initPermissions')
 )
 Check 'options: actions extracted into options-actions.js' (
   ($optionsHtml -match 'src="options-actions\.js"') -and
@@ -720,6 +756,7 @@ if (Test-Path $zipPath) {
     'popup.html', 'options.html', 'generations.html',
     'popup.js', 'options.js', 'options-actions.js',
     'settings.js', 'content-style.js', 'option-search.js',
+    'auction.js', 'bidcars.js',
     'generations-data.js', 'generations.js', 'rules/ads.json'
   )
   $missingRequired = @($requiredRuntime | Where-Object { $expected -notcontains $_ })

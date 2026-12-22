@@ -61,7 +61,7 @@
       <div class="hero-copy">
         <p class="eyebrow"><span class="dot"></span>Расширение для Chrome · Manifest V3</p>
         <h1>Каталоги BMW<br><span class="gradient-text">без лишнего шума</span></h1>
-        <p class="lead">SSAP Helper делает <strong>realoem.com</strong>, <strong>dec.vin</strong> и <strong>bimmer.work</strong> удобнее: собирает применимость деталей по рынкам, превращает коды опций в текст, ищет опции по коду и названию, убирает рекламу и добавляет автономный справочник поколений BMW для рынка США.</p>
+        <p class="lead">SSAP Helper делает <strong>realoem.com</strong>, <strong>dec.vin</strong> и <strong>bimmer.work</strong> удобнее: собирает применимость деталей по рынкам, превращает коды опций в текст, ищет опции по коду и названию, убирает рекламу, сохраняет фото лотов <strong>bid.cars</strong> по VIN и добавляет автономный справочник поколений BMW для рынка США.</p>
         <div class="hero-actions">
           <a class="btn btn-primary" href="https://chromewebstore.google.com/detail/ssap-helper/ebanfhgaghdhdeoikppkonfppiogkipl" target="_blank" rel="noopener">
             <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M12 3v11m0 0 4-4m-4 4-4-4M5 20h14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
@@ -131,6 +131,7 @@
           <ul class="ticks">
             <li>Скрытие промо-блоков service history и EpicVIN</li>
             <li>Опциональная работа через веб-прокси (CroxyProxy, ProxFree и др.)</li>
+            <li>Фото с bid.cars для сохранённых VIN — прямо на странице декодера</li>
             <li>Горячие клавиши <code>/</code> и <code>Ctrl+K</code></li>
           </ul>
         </article>
@@ -317,6 +318,10 @@
           <p>Нет. Настройки хранятся в <code>chrome.storage.sync</code>, содержимое страниц обрабатывается локально в браузере. Подробнее — в <a href="store/privacy-policy.html">политике конфиденциальности</a>.</p>
         </details>
         <details>
+          <summary>Как сохранить фото с bid.cars?</summary>
+          <p>В настройках расширения откройте вкладку <strong>bid.cars</strong>, нажмите «Включить сохранение фото с bid.cars» и разрешите доступ. На странице лота появится кнопка «Сохранить фото в SSAP» — после нажатия фото и VIN попадут в локальную базу, а на <strong>dec.vin</strong> для этого VIN появится галерея.</p>
+        </details>
+        <details>
           <summary>Где установить расширение?</summary>
           <p>В <a href="https://chromewebstore.google.com/detail/ssap-helper/ebanfhgaghdhdeoikppkonfppiogkipl" target="_blank" rel="noopener">Chrome Web Store</a> — в один клик и с автоматическими обновлениями. Для ручной установки можно скачать ZIP из <a href="https://github.com/bellioz/ssap-helper/releases/latest" rel="noopener">GitHub Releases</a>.</p>
         </details>
@@ -339,7 +344,7 @@
       <img src="chrome-ext/icons/icon.svg" alt="" width="28" height="28">
       <div>
         <strong>SSAP Helper</strong>
-        <span>Расширение для каталогов BMW · v6.3.9</span>
+        <span>Расширение для каталогов BMW · v6.3.10</span>
       </div>
     </div>
     <div class="footer-links">

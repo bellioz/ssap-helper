@@ -11,10 +11,13 @@ self.__ROE_SETTINGS = {
     "decvin_master": true,
     "decvin_search": true,
     "decvin_clean": true,
+    "decvin_auction": true,
     "bimmerwork_master": true,
     "bimmerwork_search": true,
     "bimmerwork_clean": true,
-    "bimmerwork_compact": true
+    "bimmerwork_compact": true,
+    "bidcars_master": true,
+    "bidcars_save": true
   },
   "catalog": ["xref", "delink", "copy", "highlight"],
   "cssKey": "clean",
@@ -80,6 +83,10 @@ self.__ROE_SETTINGS = {
             {
               "key": "decvin_clean",
               "title": "Блокировка рекламы"
+            },
+            {
+              "key": "decvin_auction",
+              "title": "Фото с аукциона bid.cars"
             }
           ]
         }
@@ -161,11 +168,38 @@ self.__ROE_SETTINGS = {
           ]
         }
       ]
+    },
+    {
+      "id": "bidcars",
+      "title": "bid.cars",
+      "masterKey": "bidcars_master",
+      "masterChangeHint": "Изменение применится на вкладке bid.cars",
+      "changeHint": "Изменение применится на вкладке bid.cars",
+      "sections": [
+        {
+          "title": "",
+          "rows": [
+            {
+              "key": "bidcars_save",
+              "title": "Кнопка «Сохранить фото в SSAP» на странице лота"
+            }
+          ]
+        }
+      ],
+      "actions": [
+        {
+          "id": "bidcars",
+          "label": "Включить сохранение фото с bid.cars",
+          "labelOn": "Выключить сохранение фото с bid.cars",
+          "hint": "Chrome попросит доступ к bid.cars. На страницах лотов появится кнопка «Сохранить фото в SSAP»: VIN и ссылки на фото сохраняются локально, а на dec.vin для этого VIN показываются сохранённые фото."
+        }
+      ]
     }
   ]
 };
 self.__ROE_SITE_KEYS = {
   'realoem': 'realoem_master',
   'decvin': 'decvin_master',
-  'bimmerwork': 'bimmerwork_master'
+  'bimmerwork': 'bimmerwork_master',
+  'bidcars': 'bidcars_master'
 };
