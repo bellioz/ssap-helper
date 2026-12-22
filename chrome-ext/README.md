@@ -22,9 +22,9 @@ chrome-ext/
   ad-sizes-main.js       копия для ads.js (MAIN; отдельное имя из-за дедупликации Chromium между мирами)
   decvin.js              dec.vin: поиск по опциям, промо, web-proxy, галерея фото (изолированный мир)
   option-search.js       общая логика поиска по опциям и панель для dec.vin и bimmer.work
-  auction.js             bid.cars: разбор VIN/фото, chrome.storage.local, галерея для dec.vin
+  auction.js             bid.cars: разбор VIN/фото, chrome.storage.local, галерея для dec.vin и bimmer.work
   bidcars.js             bid.cars: кнопка «Сохранить фото в SSAP» (динамический скрипт)
-  bimmerwork.js          поиск опций, компактный вид и чистка промо на bimmer.work
+  bimmerwork.js          поиск опций, компактный вид, чистка промо и фото с аукциона на bimmer.work
   generations.html/.css/.js  страница справочника поколений BMW
   generations-data.js    сгенерированные данные из tools/bmw_generations
   tools/bmw_generations/ исходные данные справочника поколений BMW
@@ -197,8 +197,9 @@ powershell -ExecutionPolicy Bypass -File pack.ps1 -Store  # zip для Chrome We
 - **bimmer.work** — «Поиск по опциям» (панель над таблицей опций в светлом
   стиле Bootstrap/bimmer.work: `#f8f9fa`, поле `#fff` с рамкой `#ced4da`,
   фокус `#47ABFF`; общая с dec.vin логика из `option-search.js`,
-  переопределение темы в `bimmerwork.js`), «Блокировка рекламы» и «Компактное
-  отображение опций». «Блокировка рекламы» убирает
+  переопределение темы в `bimmerwork.js`), «Блокировка рекламы», «Компактное
+  отображение опций» и «Фото с аукциона bid.cars» (`bimmerwork_auction`).
+  «Блокировка рекламы» убирает
   `#epic_report` и его строку таблицы с «Great news: There may be additional
   records for your vehicle!», строку «Donate to bimmer.work, to keep this
   service online!», строку Mileage «Show mileage of this vehicle» (EpicVIN)
@@ -386,7 +387,7 @@ CroxyProxy открывает dec.vin не под доменом `dec.vin` и н
   Выбор «включено/выключено» хранится в самом разрешении браузера, то есть
   действует на конкретном устройстве/профиле.
 
-## Фото с bid.cars и галерея на dec.vin
+## Фото с bid.cars и галерея на dec.vin / bimmer.work
 
 Действие **«Включить сохранение фото с bid.cars»** на вкладке bid.cars
 запрашивает опциональные разрешения `*://*.bid.cars/*` и
@@ -394,7 +395,8 @@ CroxyProxy открывает dec.vin не под доменом `dec.vin` и н
 script `bidcars` (`settings.js`, `content-style.js`, `auction.js`, `bidcars.js`)
 для `*://*.bid.cars/*` и снимает его при отзыве разрешения `bid.cars`. Без
 разрешения скрипт на bid.cars не работает. Доступ к `mercury.bid.cars` нужен
-только для фоновой загрузки фото на проксированных страницах dec.vin.
+только для фоновой загрузки фото, если прямой запрос с CDN не удался (например,
+на проксированных страницах dec.vin).
 
 - `bidcars.js` вставляет кнопку **«Сохранить фото в SSAP»** в начало
   `#productContainer` на страницах `/lot/...` (переживает перерисовку галереи
@@ -418,6 +420,15 @@ script `bidcars` (`settings.js`, `content-style.js`, `auction.js`, `bidcars.js`)
   `auction_cars` и скрывается при выключении `decvin_auction`, мастера dec.vin
   или общего мастера. Стили — `auction.js` (`GALLERY_CSS`), вставляются через
   `content-style.js` с id `roe-auction-style`.
+- `bimmerwork.js` (переключатель `bimmerwork_auction`) находит VIN через
+  `AUCTION.findVin` (URL/JSON-LD/title/`vin`-поля, строка таблицы с меткой
+  `VIN`, значение `<input>`, текст страницы), запоминает VIN для пути
+  `/vin/<hash>/...` в `localStorage` (`ssap_bw_vin_<hash>`), читает запись из
+  `auction_cars` и вставляет светлую карточку `#roe-auction.roe-auction-light`
+  перед таблицей `#vehicle` (на Options — перед `.table-responsive`/первой
+  таблицей). Карточка переживает перерисовку через `MutationObserver`,
+  обновляется по `chrome.storage.onChanged` (`auction_cars`) и скрывается при
+  выключении `bimmerwork_auction`, мастера bimmer.work или общего мастера.
 - Клик по миниатюре открывает встроенный lightbox (`.roe-lightbox` внутри
   блока): полноэкранный просмотр с кнопками ‹ ›, стрелками ← →, свайпом,
   полосой миниатюр, счётчиком «N / M» и закрытием по Esc / фону / ×.
@@ -427,16 +438,17 @@ script `bidcars` (`settings.js`, `content-style.js`, `auction.js`, `bidcars.js`)
   обработчики при перерисовке/удалении галереи.
 - На проксированных страницах dec.vin (CroxyProxy и др.) сервис-воркер прокси
   перехватывает запросы картинок и получает Cloudflare-челлендж с IP прокси
-  (403). Поэтому `decvin.js` при `isProxyPage()` или ошибке загрузки фото шлёт
-  `background.js` сообщение `roe:fetch-image`; service worker проверяет URL
+  (403). Поэтому общий загрузчик `AUCTION.createPhotoLoader()` (его создают
+  `decvin.js` и `bimmerwork.js`) при `isProxyPage()` или ошибке загрузки фото
+  шлёт `background.js` сообщение `roe:fetch-image`; service worker проверяет URL
   (`https://mercury.bid.cars/...jpg|jpeg|png|webp`, без query/порта/учётных
   данных), скачивает файл с `credentials: 'omit'` и `referrerPolicy:
-  'no-referrer'` (лимит 4 МБ, таймаут 15 с) и возвращает `data:`-URL. Content
-  script подменяет `src` на data-URL, а `href` ссылки — на `blob:`-URL;
-  результаты кэшируются в памяти страницы (`auctionPhotoCache`).
-- `auction.js` — общий модуль без сетевых запросов: `normalizeVin`,
-  `extractVins`, `vinFromUrl`, `findVin`, `extractBidCars`, `normalizePhotoUrl`,
-  `getAll/getByVin/saveCar/removeCar`, `createGallery`.
+  'no-referrer'` (лимит 4 МБ, таймаут 15 с) и возвращает `data:`-URL. Загрузчик
+  подменяет `src` на data-URL, а `href` ссылки — на `blob:`-URL; результаты
+  кэшируются в памяти страницы, одинаковые URL запрашиваются один раз.
+- `auction.js` — общий модуль: `normalizeVin`, `extractVins`, `vinFromUrl`,
+  `findVin`, `extractBidCars`, `normalizePhotoUrl`, `getAll/getByVin/saveCar/removeCar`,
+  `createPhotoLoader`, `createGallery` (тема `light` для bimmer.work).
 
 ## Блокировка рекламы
 

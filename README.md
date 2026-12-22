@@ -8,7 +8,7 @@
 реклама блокируется правилами `declarativeNetRequest` и косметикой в браузере,
 справочник поколений лежит внутри расширения и не делает сетевых запросов.
 Фото лотов bid.cars сохраняются по VIN в `chrome.storage.local` и показываются
-на странице декодера dec.vin.
+на страницах декодеров dec.vin и bimmer.work.
 
 ## Возможности
 
@@ -156,7 +156,22 @@ BlockAway, Proxyium, ProxyPal, Reflect4-хосты, ProxFree и другие.
 При выключении возвращаются картинки, немецкий текст и исходная многострочная
 раскладка.
 
-### bid.cars и фото на dec.vin
+#### Фото с аукциона bid.cars
+
+Переключатель **«Фото с аукциона bid.cars»** (`bimmerwork_auction`) показывает
+для VIN сохранённые с bid.cars фото: светлая карточка `.roe-auction-light`
+вставляется перед таблицей `#vehicle` (на вкладке Options — перед таблицей
+опций `.table-responsive`/первой таблицей). VIN определяется через
+`AUCTION.findVin` (URL, JSON-LD, `<title>`, поля с `vin`, строка таблицы с
+меткой `VIN`, значение `<input>`, текст страницы); для вкладок
+`/vin/<hash>/...` найденный VIN запоминается в `localStorage` сайта под ключом
+`ssap_bw_vin_<hash>`, чтобы фото были доступны и на соседней вкладке Options.
+Карточка использует тот же lightbox и `AUCTION.createPhotoLoader()` для
+фоновой загрузки фото при ошибке прямого запроса; обновляется по
+`chrome.storage.onChanged` (`auction_cars`) и скрывается при выключении
+`bimmerwork_auction`, мастера bimmer.work или общего мастера.
+
+### bid.cars и фото на dec.vin и bimmer.work
 
 На вкладке **bid.cars** в настройках действие **«Включить сохранение фото с
 bid.cars»** запрашивает опциональные разрешения `*://*.bid.cars/*` и
@@ -164,7 +179,8 @@ bid.cars»** запрашивает опциональные разрешени�
 регистрирует динамический content script `bidcars` (`settings.js`,
 `content-style.js`, `auction.js`, `bidcars.js`) для `*://*.bid.cars/*`; при
 отзыве разрешения скрипт снимается. Доступ к `mercury.bid.cars` нужен только
-для фоновой загрузки фото на проксированных страницах dec.vin (см. ниже).
+для фоновой загрузки фото, если прямой запрос с CDN не удался (например, на
+проксированных страницах dec.vin — см. ниже).
 
 На странице лота bid.cars над галереей появляется кнопка **«Сохранить фото в
 SSAP»** (`bidcars.js`):
@@ -203,12 +219,13 @@ interior; если секции нет — первым в `#contentBottom`) п�
 `referrerpolicy="no-referrer"`. На страницах, открытых через CroxyProxy и
 подобные веб-прокси, сервис-воркер прокси перехватывает запросы картинок и
 отправляет их через свой IP, где CDN отвечает Cloudflare-челленджем (403).
-Поэтому `decvin.js` при `isProxyPage()` (а также при ошибке загрузки любого
-фото) просит `background.js` сообщением `roe:fetch-image` скачать картинку
-напрямую: service worker проверяет, что URL — `https://mercury.bid.cars/...`
-с расширением jpg/jpeg/png/webp, скачивает её с `credentials: 'omit'` и
+Для этого общий загрузчик `AUCTION.createPhotoLoader()` (его используют
+`decvin.js` и `bimmerwork.js`) при `isProxyPage()` или ошибке загрузки фото
+просит `background.js` сообщением `roe:fetch-image` скачать картинку напрямую:
+service worker проверяет, что URL — `https://mercury.bid.cars/...` с
+расширением jpg/jpeg/png/webp, скачивает её с `credentials: 'omit'` и
 `referrerPolicy: 'no-referrer'` (лимит 4 МБ, таймаут 15 с) и возвращает
-`data:`-URL. `decvin.js` подменяет `src` картинки на data-URL, а ссылку на
+`data:`-URL. Загрузчик подменяет `src` картинки на data-URL, а ссылку на
 фото — на `blob:`-URL (кэш в памяти страницы), чтобы клик по фото тоже
 открывал изображение.
 
@@ -290,13 +307,14 @@ interior; если секции нет — первым в `#contentBottom`) п�
 | --- | --- |
 | **realoem.com** | «Блокировка рекламы», «Группировка по рынку», «Коды опций отображаются текстом», «Копирование «For vehicles with»», «Подсветка Yes / No»; действие «Скопировать отчёт о рекламе» |
 | **dec.vin** | «Поиск по опциям», «Блокировка рекламы», «Фото с аукциона bid.cars»; действие «Включить работу через web-proxy» и спойлер со ссылками на прокси |
-| **bimmer.work** | «Поиск по опциям», «Блокировка рекламы», «Компактное отображение опций» |
+| **bimmer.work** | «Поиск по опциям», «Блокировка рекламы», «Компактное отображение опций», «Фото с аукциона bid.cars» |
 | **bid.cars** | «Кнопка «Сохранить фото в SSAP» на странице лота»; действие «Включить сохранение фото с bid.cars» (запрос опционального доступа к `bid.cars`) |
 
 Ключи настроек в `chrome.storage.sync`: `master`, `realoem_master`, `clean`,
 `xref`, `delink`, `copy`, `highlight`, `decvin_master`, `decvin_search`,
 `decvin_clean`, `decvin_auction`, `bimmerwork_master`, `bimmerwork_search`,
-`bimmerwork_clean`, `bimmerwork_compact`, `bidcars_master`, `bidcars_save`.
+`bimmerwork_clean`, `bimmerwork_compact`, `bimmerwork_auction`, `bidcars_master`,
+`bidcars_save`.
 
 Кнопка **«Сбросить настройки»** в шапке рядом с переключателем темы возвращает
 все переключатели к `defaults` из `settings.js` (записывает их в
@@ -376,8 +394,9 @@ powershell -ExecutionPolicy Bypass -File chrome-ext/tests/run.ps1
   промо-блоки, мастер-переключатели, галерея фото с аукциона (вставка,
   перерисовка, удаление записи, переключатель `decvin_auction`);
 - `tests/auction.test.html` — `auction.js`: нормализация VIN, извлечение VIN из
-  URL/JSON-LD, фото bid.cars (pluto → mercury, фильтр по VIN, сортировка),
-  сохранение/чтение/удаление в `chrome.storage.local`, разметка галереи;
+  URL/JSON-LD/таблицы/поля ввода/текста, фото bid.cars (pluto → mercury, фильтр
+  по VIN, сортировка), сохранение/чтение/удаление в `chrome.storage.local`,
+  загрузчик фото с кэшем, разметка галереи и lightbox;
 - `tests/bidcars.test.html` — кнопка «Сохранить фото в SSAP» на странице лота
   bid.cars, сохранение VIN и фото по клику, состояния кнопки, возврат после
   перерисовки, выключение мастер-переключателями;
@@ -386,7 +405,9 @@ powershell -ExecutionPolicy Bypass -File chrome-ext/tests/run.ps1
   актуальной регистрации, снятие/регистрация по разрешению web-proxy, отдельная
   регистрация `bidcars` только при выданном разрешении `bid.cars`;
 - `tests/bimmerwork.test.html` — поиск опций, светлая тема панели, чистка промо
-  и баннеров, компактный вид, обратимость переключателей;
+  и баннеров, компактный вид, галерея фото с аукциона (вставка перед таблицей
+  автомобиля, lightbox, удаление записи, переключатели), обратимость
+  переключателей;
 - `tests/storage-delay-decvin.test.html` и
   `tests/storage-delay-bimmerwork.test.html` — отложенный `chrome.storage`
   (350 мс, после `DOMContentLoaded`/`onReady`): до ответа ничего не скрывается и
@@ -510,7 +531,7 @@ dist/                    zip/crx/store zip (не коммитится)
 Репозиторий публичный: [`bellioz/ssap-helper`](https://github.com/bellioz/ssap-helper).
 Сайт расширения на GitHub Pages: <https://bellioz.github.io/ssap-helper/>
 (исходник — `index.html` и `site/`). Релизы публикуются на GitHub Releases
-(актуальный — `v6.3.13`): в каждом лежат
+(актуальный — `v6.3.14`): в каждом лежат
 ZIP, подписанный CRX и `updates.xml` для self-hosted автообновления. Workflow
 `.github/workflows/release.yml` собирает релиз по тегу `vX.Y.Z` и требует
 секрет `CRX_KEY_PEM`; workflow `.github/workflows/tests.yml` запускает тесты на
