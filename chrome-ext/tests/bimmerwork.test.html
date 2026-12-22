@@ -121,6 +121,13 @@
   'use strict';
 
   function sleep(ms) { return new Promise(function (resolve) { setTimeout(resolve, ms); }); }
+  async function waitFor(fn, tries) {
+    for (var i = 0; i < (tries || 50); i++) {
+      if (fn()) return true;
+      await sleep(20);
+    }
+    return !!fn();
+  }
   function applySettings(patch) {
     for (var k in patch) window.__settings[k] = patch[k];
     window.__onChanged([{ name: 'settings' }], 'sync');
@@ -143,6 +150,7 @@
 
   async function run() {
     await sleep(120);
+    await waitFor(function () { return !!document.getElementById('roe-auction'); });
     var results = [];
     function check(name, cond) { results.push((cond ? 'PASS ' : 'FAIL ') + name); }
 
@@ -348,7 +356,7 @@
     check('site master off -> auction gallery removed', !document.getElementById('roe-auction'));
 
     applySettings({ bimmerwork_master: true });
-    await sleep(40);
+    await waitFor(function () { return !!document.getElementById('roe-auction'); });
     check('site master on -> auction gallery restored', !!document.getElementById('roe-auction') &&
       document.getElementById('roe-auction').nextElementSibling === document.getElementById('vehicle'));
     check('site master on -> report hidden', hidden(report) && !!document.getElementById('roe-bw-clean'));
@@ -373,7 +381,7 @@
     check('global master off -> auction gallery removed', !document.getElementById('roe-auction'));
 
     applySettings({ master: true });
-    await sleep(40);
+    await waitFor(function () { return !!document.getElementById('roe-auction'); });
     check('global master on -> auction gallery restored', !!document.getElementById('roe-auction'));
     check('global master on -> report hidden', hidden(report) && !!document.getElementById('roe-bw-clean'));
     check('global master on -> compact restored',
@@ -389,7 +397,7 @@
     check('auction switch off -> search panel remains', !!document.querySelector('.roe-dv-panel'));
 
     applySettings({ bimmerwork_auction: true });
-    await sleep(60);
+    await waitFor(function () { return !!document.getElementById('roe-auction'); });
     check('auction switch on -> gallery restored', !!document.getElementById('roe-auction') &&
       document.getElementById('roe-auction').querySelectorAll('.roe-auction-item').length === 2);
 
@@ -402,7 +410,7 @@
 
     window.__local.auction_cars[window.__auctionVin] = window.__auctionRecord;
     window.__onChanged({ auction_cars: { oldValue: {}, newValue: {} } }, 'local');
-    await sleep(80);
+    await waitFor(function () { return !!document.getElementById('roe-auction'); });
     check('auction local storage change -> gallery restored', !!document.getElementById('roe-auction'));
 
     var failed = results.filter(function (r) { return r.indexOf('FAIL') === 0; }).length;
