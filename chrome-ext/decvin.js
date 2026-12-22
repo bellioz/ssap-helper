@@ -105,7 +105,7 @@
   var FEATURE_CLEAN = 'decvin_clean';
   var SITE_KEY = (self.__ROE_SITE_KEYS || {}).decvin || '';
 
-  var VERSION = '6.3.8';
+  var VERSION = '6.3.9';
   var STYLE_ID = 'roe-dv-style';
   var CLEAN_STYLE_ID = 'roe-dv-clean';
   var CLEAN_CSS = '#mileagePromo,#epicvinPromo{display:none!important;}';
