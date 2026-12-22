@@ -80,8 +80,7 @@ clipboardWrite — Copies option codes and tables only when the user clicks copy
 scripting — Registers optional content scripts (decvin-proxy for the web-proxy feature, bidcars for saving auction photos) at runtime only after the user grants the corresponding optional host permission.
 Host permissions (realoem.com, dec.vin, bimmer.work) — Inject the extension UI and features into these three sites.
 Optional host permission (*://*/*) — Used only when the user explicitly enables the optional web-proxy feature for dec.vin; the script verifies the page belongs to dec.vin before acting.
-Optional host permission (*://*.bid.cars/*) — Used only when the user explicitly enables photo saving on bid.cars in Options → bid.cars; injects the "Сохранить фото в SSAP Helper" button on lot pages and stores VIN + photo URLs in chrome.storage.local.
-Optional host permission (https://mercury.bid.cars/*) — Used only to load saved auction photos directly in the extension background when the dec.vin page is opened through a web proxy (the proxy service worker blocks cross-origin images); images are fetched from the public bid.cars photo CDN and returned to the local gallery, nothing is sent to third parties.
+Optional host permission (*://*.bid.cars/*) — Used only when the user explicitly enables photo saving on bid.cars in Options → bid.cars; injects the "Сохранить фото в SSAP Helper" button on lot pages, stores VIN + photo URLs in chrome.storage.local, and covers the mercury.bid.cars photo CDN used to display saved photos (including direct background fetches when a web-proxy blocks cross-origin images). Nothing is sent to third parties.
 ```
 
 **Privacy policy URL:** https://bellioz.github.io/ssap-helper/store/privacy-policy.html

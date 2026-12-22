@@ -406,10 +406,9 @@ if ($settings) {
     (@($manifest.permissions) -contains 'scripting') -and
     (@($manifest.optional_host_permissions) -contains '*://*/*') -and
     (@($manifest.optional_host_permissions) -contains '*://*.bid.cars/*') -and
-    (@($manifest.optional_host_permissions) -contains 'https://mercury.bid.cars/*') -and
+    (@($manifest.optional_host_permissions) -notcontains 'https://mercury.bid.cars/*') -and
     (@($manifest.permissions) -notcontains '*://*/*') -and
-    (@($manifest.permissions) -notcontains '*://*.bid.cars/*') -and
-    (@($manifest.permissions) -notcontains 'https://mercury.bid.cars/*')
+    (@($manifest.permissions) -notcontains '*://*.bid.cars/*')
   )
   Check 'croxy: background registers guarded proxy content script' (
     ($backgroundJs -match "SCRIPT_ID\s*=\s*'decvin-proxy'") -and
@@ -731,7 +730,8 @@ Check 'croxy: options actions handle permission action' (
   ($actionsJs -match 'croxy:\s*toggleCroxy') -and
   ($actionsJs -match 'bidcars:\s*toggleBidcars') -and
   ($actionsJs -match '\*://\*\.bid\.cars/\*') -and
-  ($actionsJs -match 'https://mercury\.bid\.cars/\*') -and
+  ($actionsJs -match 'legacyOrigins') -and
+  ($actionsJs -match 'allSitesHint') -and
   ($actionsJs -match 'initPermissions')
 )
 Check 'options: actions extracted into options-actions.js' (

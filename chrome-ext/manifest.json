@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "SSAP Helper",
-  "version": "6.3.16",
+  "version": "6.3.17",
   "description": "SSAP Helper: таблицы запчастей BMW на realoem.com, поиск опций на dec.vin и bimmer.work, фото с bid.cars и справочник моделей.",
   "update_url": "https://github.com/bellioz/ssap-helper/releases/latest/download/updates.xml",
   "minimum_chrome_version": "111",
@@ -26,7 +26,7 @@
     "open_in_tab": true
   },
   "permissions": ["storage", "activeTab", "declarativeNetRequest", "clipboardWrite", "scripting"],
-  "optional_host_permissions": ["*://*/*", "*://*.bid.cars/*", "https://mercury.bid.cars/*"],
+  "optional_host_permissions": ["*://*/*", "*://*.bid.cars/*"],
   "background": {
     "service_worker": "background.js"
   },

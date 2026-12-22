@@ -19,10 +19,14 @@
       failOffHint: 'Не удалось отключить работу через web-proxy'
     },
     bidcars: {
-      origins: ['*://*.bid.cars/*', 'https://mercury.bid.cars/*'],
+      // *://*.bid.cars/* already covers mercury.bid.cars; the explicit mercury
+      // origin is kept only to clean up grants made by older versions.
+      origins: ['*://*.bid.cars/*'],
+      legacyOrigins: ['https://mercury.bid.cars/*'],
       onHint: 'Сохранение фото с bid.cars включено',
       offHint: 'Сохранение фото с bid.cars отключено',
-      failOffHint: 'Не удалось отключить сохранение фото с bid.cars'
+      failOffHint: 'Не удалось отключить сохранение фото с bid.cars',
+      allSitesHint: 'Сначала выключите работу через web-proxy — он открывает доступ ко всем сайтам'
     }
   };
 
@@ -40,6 +44,7 @@
 
     function createPermissionAction(kind, config) {
       var origins = config.origins.slice();
+      var legacyOrigins = (config.legacyOrigins || []).slice();
       var enabled = false;
 
       function button() {
@@ -72,15 +77,22 @@
       }
 
       // Remove origins one by one: Chrome may reject a combined remove() call
-      // with several origins (e.g. bid.cars + its mercury CDN), leaving the
-      // button stuck in the "on" state.
+      // with several origins, leaving the button stuck in the "on" state.
       function removeOrigins(done) {
-        var remaining = origins.slice();
+        var remaining = legacyOrigins.concat(origins);
         function next() {
           if (!remaining.length) {
             chrome.permissions.contains({ origins: origins }, function (granted) {
               if (chrome.runtime.lastError) granted = false;
-              done(!!granted);
+              if (!granted) {
+                done(false, false);
+                return;
+              }
+              // A broader all-sites grant (web-proxy) still covers bid.cars.
+              chrome.permissions.contains({ origins: ['*://*/*'] }, function (allSites) {
+                if (chrome.runtime.lastError) allSites = false;
+                done(true, !!allSites && config.allSitesHint);
+              });
             });
             return;
           }
@@ -100,9 +112,11 @@
           return;
         }
         if (enabled) {
-          removeOrigins(function (stillGranted) {
+          removeOrigins(function (stillGranted, allSitesHint) {
             render(stillGranted);
-            setHint(stillGranted ? config.failOffHint : config.offHint);
+            if (!stillGranted) setHint(config.offHint);
+            else if (allSitesHint) setHint(allSitesHint);
+            else setHint(config.failOffHint);
           });
           return;
         }
