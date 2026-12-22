@@ -38,12 +38,19 @@
     console.error('[SSAP Helper] content-style.js is missing');
     return;
   }
+  var AUCTION = self.__ROE_AUCTION || null;
+  var AUCTION_LOADER = AUCTION && typeof AUCTION.createPhotoLoader === 'function'
+    ? AUCTION.createPhotoLoader()
+    : null;
 
   var DEFAULTS = SETTINGS.defaults;
   var FEATURE_CLEAN = 'bimmerwork_clean';
   var FEATURE_COMPACT = 'bimmerwork_compact';
   var FEATURE_SEARCH = 'bimmerwork_search';
+  var FEATURE_AUCTION = 'bimmerwork_auction';
   var SITE_KEY = (self.__ROE_SITE_KEYS || {}).bimmerwork || '';
+  var AUCTION_STYLE_ID = AUCTION ? AUCTION.GALLERY_STYLE_ID : 'roe-auction-style';
+  var VIN_CACHE_PREFIX = 'ssap_bw_vin_';
 
   var STYLE_ID = 'roe-bw-clean';
   var IMAGES_STYLE_ID = 'roe-bw-images';
@@ -253,12 +260,175 @@
     }
   }
 
+  /* ───────────────────────── auction photos ───────────────────────── */
+
+  var auctionEnabled = false;
+  var auctionEl = null;
+  var auctionObserver = null;
+  var auctionTimer = null;
+  var auctionSeq = 0;
+
+  function bimmerworkVinHash() {
+    var match = /\/vin\/([^/]+)/i.exec(location.pathname || '');
+    return match ? match[1] : '';
+  }
+
+  function findAuctionVin() {
+    var vin = AUCTION ? AUCTION.findVin(document, location.href) : '';
+    var hash = bimmerworkVinHash();
+    if (vin && hash) {
+      try { localStorage.setItem(VIN_CACHE_PREFIX + hash, vin); } catch (e) { /* ignore */ }
+    }
+    if (!vin && hash) {
+      try { vin = AUCTION.normalizeVin(localStorage.getItem(VIN_CACHE_PREFIX + hash) || ''); } catch (e) { /* ignore */ }
+    }
+    return vin;
+  }
+
+  function findAuctionAnchor() {
+    var vehicle = document.getElementById('vehicle');
+    if (vehicle) return vehicle.closest('.table-responsive') || vehicle;
+    var firstCell = document.querySelector('td.roe-bw-option');
+    if (firstCell) {
+      var table = firstCell.closest('table');
+      var wrap = table && (table.closest('.table-responsive') || table);
+      if (wrap && wrap.parentNode) return wrap;
+    }
+    var firstTable = document.querySelector('.table-responsive, table');
+    return firstTable || null;
+  }
+
+  function cleanupAuctionEl() {
+    if (auctionEl && typeof auctionEl._roeGalleryCleanup === 'function') {
+      try { auctionEl._roeGalleryCleanup(); } catch (e) { /* ignore */ }
+    }
+  }
+
+  function removeAuction() {
+    auctionSeq++;
+    cleanupAuctionEl();
+    if (auctionEl && auctionEl.parentNode) auctionEl.parentNode.removeChild(auctionEl);
+    auctionEl = null;
+    if (auctionObserver) auctionObserver.takeRecords();
+  }
+
+  function placeAuction(gallery) {
+    var anchor = findAuctionAnchor();
+    if (!anchor || !anchor.parentNode) return false;
+    var old = auctionEl;
+    anchor.parentNode.insertBefore(gallery, anchor);
+    if (old && old !== gallery && old.parentNode) old.parentNode.removeChild(old);
+    return true;
+  }
+
+  function refreshAuction() {
+    if (!auctionEnabled || !AUCTION) {
+      removeAuction();
+      return;
+    }
+    if (typeof chrome === 'undefined' || !chrome.storage ||
+        !chrome.storage.local || typeof chrome.storage.local.get !== 'function') {
+      return;
+    }
+    var vin = findAuctionVin();
+    if (!vin) {
+      removeAuction();
+      return;
+    }
+    var seq = ++auctionSeq;
+    AUCTION.getByVin(vin, function (car) {
+      if (seq !== auctionSeq || !auctionEnabled) return;
+      if (!car || !car.photos || !car.photos.length) {
+        removeAuction();
+        return;
+      }
+      cleanupAuctionEl();
+      var gallery = AUCTION.createGallery(car, {
+        light: true,
+        fallback: AUCTION_LOADER ? AUCTION_LOADER.resolve : null,
+        onRemoved: function () {
+          if (auctionEl === gallery) {
+            auctionEl = null;
+            if (auctionObserver) auctionObserver.takeRecords();
+          }
+        }
+      });
+      gallery.setAttribute('data-vin', vin);
+      if (!placeAuction(gallery)) return;
+      auctionEl = gallery;
+      if (auctionObserver) auctionObserver.takeRecords();
+    });
+  }
+
+  function isOwnAuctionMutation(mutation) {
+    if (!auctionEl) return false;
+    if (mutation.target === auctionEl || auctionEl.contains(mutation.target)) return true;
+    if (mutation.type !== 'childList') return false;
+    var nodes = Array.prototype.slice.call(mutation.addedNodes || [])
+      .concat(Array.prototype.slice.call(mutation.removedNodes || []));
+    if (!nodes.length) return false;
+    for (var i = 0; i < nodes.length; i++) {
+      if (nodes[i] !== auctionEl && !auctionEl.contains(nodes[i])) return false;
+    }
+    return true;
+  }
+
+  function startAuctionObserver() {
+    if (auctionObserver) return;
+    auctionObserver = new MutationObserver(function (mutations) {
+      if (!auctionEnabled) return;
+      if (auctionEl && auctionEl.querySelector &&
+          auctionEl.querySelector('.roe-lightbox:not([hidden])')) return;
+      var relevant = false;
+      for (var i = 0; i < mutations.length; i++) {
+        if (!isOwnAuctionMutation(mutations[i])) {
+          relevant = true;
+          break;
+        }
+      }
+      if (!relevant || auctionTimer) return;
+      auctionTimer = setTimeout(function () {
+        auctionTimer = null;
+        if (auctionEnabled) refreshAuction();
+      }, 100);
+    });
+    auctionObserver.observe(document.body || document.documentElement, {
+      childList: true,
+      subtree: true
+    });
+  }
+
+  function stopAuctionObserver() {
+    if (auctionObserver) {
+      auctionObserver.disconnect();
+      auctionObserver = null;
+    }
+    if (auctionTimer) {
+      clearTimeout(auctionTimer);
+      auctionTimer = null;
+    }
+  }
+
+  function setAuction(on) {
+    auctionEnabled = !!on && !!AUCTION;
+    if (auctionEnabled) {
+      STYLE.ensure(AUCTION_STYLE_ID, AUCTION.GALLERY_CSS);
+      startAuctionObserver();
+      refreshAuction();
+    } else {
+      stopAuctionObserver();
+      STYLE.remove(AUCTION_STYLE_ID);
+      removeAuction();
+    }
+  }
+
   function applySettings(settings) {
     var master = !!(settings && settings.master) &&
       (!SITE_KEY || !!settings[SITE_KEY]);
     setClean(master && !!settings[FEATURE_CLEAN]);
     setCompact(master && !!settings[FEATURE_COMPACT]);
     setSearch(master && !!settings[FEATURE_SEARCH]);
+    setAuction(master && !!settings[FEATURE_AUCTION]);
   }
 
   function init() {
@@ -269,8 +439,13 @@
     chrome.storage.sync.get(DEFAULTS, applySettings);
     if (chrome.storage.onChanged && chrome.storage.onChanged.addListener) {
       chrome.storage.onChanged.addListener(function (changes, area) {
-        if (area !== 'sync') return;
-        chrome.storage.sync.get(DEFAULTS, applySettings);
+        if (area === 'sync') {
+          chrome.storage.sync.get(DEFAULTS, applySettings);
+          return;
+        }
+        if (area === 'local' && AUCTION && changes && changes[AUCTION.STORAGE_KEY]) {
+          refreshAuction();
+        }
       });
     }
   }
@@ -282,12 +457,14 @@
     isCleanEnabled: function () { return !!document.getElementById(STYLE_ID); },
     isCompactEnabled: function () { return !!document.getElementById(LAYOUT_STYLE_ID); },
     isSearchEnabled: function () { return searchEnabled; },
+    isAuctionEnabled: function () { return auctionEnabled; },
     query: function () { return search.query(); }
   };
 
   function onReady() {
     markOptions();
     if (searchEnabled) attachPanel();
+    if (auctionEnabled) refreshAuction();
   }
 
   if (document.readyState === 'loading') {

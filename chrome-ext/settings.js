@@ -16,6 +16,7 @@ self.__ROE_SETTINGS = {
     "bimmerwork_search": true,
     "bimmerwork_clean": true,
     "bimmerwork_compact": true,
+    "bimmerwork_auction": true,
     "bidcars_master": true,
     "bidcars_save": true
   },
@@ -164,6 +165,10 @@ self.__ROE_SETTINGS = {
             {
               "key": "bimmerwork_compact",
               "title": "Компактное отображение опций"
+            },
+            {
+              "key": "bimmerwork_auction",
+              "title": "Фото с аукциона bid.cars"
             }
           ]
         }

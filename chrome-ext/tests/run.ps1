@@ -195,7 +195,7 @@ Start-Dom ($testsBaseUrl + 'gate-race.test.html?case=off') 'gate-race-off' 5000
 Start-Dom ($testsBaseUrl + 'decvin.test.html?vins=WBAFR9C55BC757373') 'decvin' 10000
 Start-Dom ($testsBaseUrl + 'auction.test.html') 'auction' 5000
 Start-Dom ($testsBaseUrl + 'bidcars.test.html?vins=WBAFR9C55BC757373') 'bidcars' 8000
-Start-Dom ($testsBaseUrl + 'bimmerwork.test.html') 'bimmerwork' 5000
+Start-Dom ($testsBaseUrl + 'bimmerwork.test.html') 'bimmerwork' 8000
 Start-Dom ($testsBaseUrl + 'generations.test.html') 'generations' 6000
 Start-Dom ($testsBaseUrl + 'options.test.html') 'options' 6000
 Start-Dom ($testsBaseUrl + 'options-tab.test.html?tab=decvin') 'options-tab' 4000
@@ -375,12 +375,13 @@ if ($settings) {
   $bimmerEntry = @($manifest.content_scripts | Where-Object { @($_.js) -contains 'bimmerwork.js' })[0]
   $bimmerMatches = if ($bimmerEntry) { @($bimmerEntry.matches) -join ' ' } else { '' }
   $bimmerJs = if ($bimmerEntry) { @($bimmerEntry.js) } else { @() }
-  Check 'settings: manifest injects settings.js + option-search.js + bimmerwork.js on bimmer.work' (
+  Check 'settings: manifest injects settings.js + option-search.js + auction.js + bimmerwork.js on bimmer.work' (
     ($null -ne $bimmerEntry) -and
     ($bimmerMatches -match 'bimmer\.work') -and
     ($bimmerJs.IndexOf('settings.js') -ge 0) -and
     ($bimmerJs.IndexOf('option-search.js') -gt $bimmerJs.IndexOf('settings.js')) -and
-    ($bimmerJs.IndexOf('bimmerwork.js') -gt $bimmerJs.IndexOf('option-search.js')) -and
+    ($bimmerJs.IndexOf('auction.js') -gt $bimmerJs.IndexOf('option-search.js')) -and
+    ($bimmerJs.IndexOf('bimmerwork.js') -gt $bimmerJs.IndexOf('auction.js')) -and
     (Test-Path (Join-Path $root 'bimmerwork.js'))
   )
   Check 'settings: manifest loads content-style.js before style users' (
@@ -537,8 +538,9 @@ if ($settings) {
   Check 'settings: report action lives in realoem tab' ($tabActions -contains 'report')
   Check 'settings: croxy action lives in decvin tab' ($tabActions -contains 'croxy')
   Check 'settings: bidcars action lives in bidcars tab' ($tabActions -contains 'bidcars')
-  Check 'settings: decvin tab has auction photo switch' (
+  Check 'settings: decvin and bimmerwork tabs have auction photo switches' (
     @($keys) -contains 'decvin_auction' -and @($tabKeys) -contains 'decvin_auction' -and
+    @($keys) -contains 'bimmerwork_auction' -and @($tabKeys) -contains 'bimmerwork_auction' -and
     @($tabKeys) -contains 'bidcars_save'
   )
 

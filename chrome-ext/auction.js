@@ -66,6 +66,30 @@
     }
   }
 
+  function findLabelledVin(doc) {
+    var labels = doc.querySelectorAll('th, dt, label, .label, strong, b');
+    for (var i = 0; i < labels.length; i++) {
+      var text = String(labels[i].textContent || '').replace(/\s+/g, ' ').trim().toUpperCase();
+      if (!/^(VIN|VIN NUMBER):?$/.test(text)) continue;
+      var next = labels[i].nextElementSibling;
+      var vin = next ? normalizeVin(next.textContent || '') : '';
+      if (!vin && labels[i].parentElement) vin = normalizeVin(labels[i].parentElement.textContent || '');
+      if (vin) return vin;
+    }
+    return '';
+  }
+
+  function findInputVin(doc) {
+    var inputs = doc.querySelectorAll('input[value], textarea');
+    for (var i = 0; i < inputs.length; i++) {
+      var raw = inputs[i].getAttribute ? inputs[i].getAttribute('value') : '';
+      if (!raw && inputs[i].value) raw = inputs[i].value;
+      var vin = normalizeVin(raw || '');
+      if (vin) return vin;
+    }
+    return '';
+  }
+
   function findVin(doc, url) {
     var fromUrl = vinFromUrl(url);
     if (fromUrl) return fromUrl;
@@ -81,6 +105,14 @@
     for (var i = 0; i < nodes.length; i++) {
       var nodeVin = normalizeVin(nodes[i].textContent || '');
       if (nodeVin) return nodeVin;
+    }
+    var labelledVin = findLabelledVin(doc);
+    if (labelledVin) return labelledVin;
+    var inputVin = findInputVin(doc);
+    if (inputVin) return inputVin;
+    if (doc.body) {
+      var bodyVins = extractVins(String(doc.body.textContent || '').slice(0, 200000));
+      if (bodyVins.length) return bodyVins[0];
     }
     return '';
   }
@@ -365,6 +397,94 @@
     });
   }
 
+  /* ───────────────────────── photo fallback loader ───────────────────────── */
+
+  // Shared by dec.vin and bimmer.work. On proxied pages the proxy service
+  // worker intercepts mercury.bid.cars image requests and the CDN returns a
+  // Cloudflare challenge; background.js fetches the image directly instead.
+  function createPhotoLoader() {
+    var cache = {};
+    var blobCache = {};
+    var pending = {};
+
+    function dataUrlToBlobUrl(dataUrl) {
+      try {
+        var comma = dataUrl.indexOf(',');
+        if (comma < 0) return '';
+        var header = dataUrl.slice(5, comma);
+        var mime = header.split(';')[0] || 'image/jpeg';
+        var binary = atob(dataUrl.slice(comma + 1));
+        var bytes = new Uint8Array(binary.length);
+        for (var i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+        return URL.createObjectURL(new Blob([bytes], { type: mime }));
+      } catch (e) {
+        return '';
+      }
+    }
+
+    function apply(url, img, dataUrl) {
+      if (!url || !img || !dataUrl) return;
+      var blobUrl = blobCache[url] || dataUrlToBlobUrl(dataUrl);
+      if (blobUrl) blobCache[url] = blobUrl;
+      var scope = document;
+      try {
+        if (img.closest) scope = img.closest('.roe-auction') || document;
+      } catch (e) { scope = document; }
+      var imgs = scope.querySelectorAll ? scope.querySelectorAll('img[data-photo-url]') : [];
+      var i;
+      for (i = 0; i < imgs.length; i++) {
+        if (imgs[i].getAttribute('data-photo-url') !== url) continue;
+        if (imgs[i].getAttribute('data-photo-fallback') !== '1') {
+          imgs[i].setAttribute('data-photo-fallback', '1');
+          imgs[i].removeAttribute('referrerpolicy');
+        }
+        if (imgs[i].getAttribute('src') !== dataUrl) imgs[i].src = dataUrl;
+      }
+      if (img.getAttribute('data-photo-fallback') !== '1') {
+        img.setAttribute('data-photo-fallback', '1');
+        img.removeAttribute('referrerpolicy');
+      }
+      if (img.getAttribute('src') !== dataUrl) img.src = dataUrl;
+      if (blobUrl && scope.querySelectorAll) {
+        var links = scope.querySelectorAll('.roe-auction-item[data-photo-url]');
+        for (i = 0; i < links.length; i++) {
+          if (links[i].getAttribute('data-photo-url') === url) links[i].href = blobUrl;
+        }
+      }
+    }
+
+    function resolve(url, img) {
+      if (!url || !img) return;
+      if (!/^https:\/\/mercury\.bid\.cars\//i.test(url)) return;
+      if (img.getAttribute('data-photo-fallback') === '1') return;
+      if (cache[url]) {
+        apply(url, img, cache[url]);
+        return;
+      }
+      var waiting = pending[url];
+      if (waiting) {
+        if (waiting.imgs.indexOf(img) === -1) waiting.imgs.push(img);
+        return;
+      }
+      if (typeof chrome === 'undefined' || !chrome.runtime ||
+          typeof chrome.runtime.sendMessage !== 'function') {
+        return;
+      }
+      waiting = pending[url] = { imgs: [img] };
+      chrome.runtime.sendMessage({ type: 'roe:fetch-image', url: url }, function (response) {
+        var entry = pending[url];
+        if (entry) delete pending[url];
+        if (chrome.runtime && chrome.runtime.lastError) return;
+        if (!response || !response.ok || !response.dataUrl) return;
+        cache[url] = response.dataUrl;
+        var list = entry ? entry.imgs.slice() : [img];
+        for (var i = 0; i < list.length; i++) apply(url, list[i], response.dataUrl);
+      });
+    }
+
+    return { resolve: resolve, apply: apply };
+  }
+
   /* ───────────────────────── gallery DOM ───────────────────────── */
 
   var GALLERY_CSS = [
@@ -378,6 +498,7 @@
     '.roe-auction-remove{padding:.25rem .5rem;border:.0625rem solid var(--line,#262B32);background:transparent;color:var(--muted,#7C8592);font-family:"IBM Plex Mono",ui-monospace,monospace;font-size:.6875rem;cursor:pointer;}',
     '.roe-auction-remove:hover{color:var(--accent-b,#F2A93B);border-color:var(--accent-b,#F2A93B);}',
     '.roe-auction-remove:disabled{opacity:.6;cursor:default;}',
+    '.roe-auction.roe-auction-light{--line:#dee2e6;--panel:#f8f9fa;--text:#212529;--muted:#6c757d;--muted-2:#6c757d;--accent:#2f6fd6;--accent-b:#c0392b;border-color:#dee2e6;border-radius:.5rem;background:#f8f9fa;color:#212529;}',
     '.roe-auction-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(9rem,1fr));gap:.5rem;}',
     '.roe-auction-item{display:block;aspect-ratio:4/3;overflow:hidden;background:#0d1014;border:.0625rem solid var(--line,#262B32);cursor:zoom-in;}',
     '.roe-auction-item img{display:block;width:100%;height:100%;object-fit:cover;}',
@@ -668,7 +789,7 @@
     var items = [];
     var section = document.createElement('section');
     section.id = 'roe-auction';
-    section.className = 'roe-auction';
+    section.className = 'roe-auction' + (opts.light ? ' roe-auction-light' : '');
     section.setAttribute('data-roe-auction', '');
     section.setAttribute('aria-label', 'Фото с аукциона');
 
@@ -789,6 +910,7 @@
     getByVin: getByVin,
     saveCar: saveCar,
     removeCar: removeCar,
+    createPhotoLoader: createPhotoLoader,
     createGallery: createGallery
   };
 })(self);

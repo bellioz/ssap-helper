@@ -59,6 +59,9 @@
     return;
   }
   var AUCTION = self.__ROE_AUCTION || null;
+  var AUCTION_LOADER = AUCTION && typeof AUCTION.createPhotoLoader === 'function'
+    ? AUCTION.createPhotoLoader()
+    : null;
 
   function isDecvinHost(host) {
     return host === 'dec.vin' || /\.dec\.vin$/i.test(host);
@@ -112,7 +115,7 @@
   var FEATURE_AUCTION = 'decvin_auction';
   var SITE_KEY = (self.__ROE_SITE_KEYS || {}).decvin || '';
 
-  var VERSION = '6.3.13';
+  var VERSION = '6.3.14';
   var STYLE_ID = 'roe-dv-style';
   var CLEAN_STYLE_ID = 'roe-dv-clean';
   var AUCTION_STYLE_ID = AUCTION ? AUCTION.GALLERY_STYLE_ID : 'roe-auction-style';
@@ -130,9 +133,6 @@
   var auctionObserver = null;
   var auctionTimer = null;
   var auctionSeq = 0;
-  var auctionPhotoCache = {};
-  var auctionPhotoBlobCache = {};
-  var auctionPhotoPending = {};
   var observer = null;
   var search = SEARCH.createSearch({
     styleId: STYLE_ID,
@@ -391,87 +391,6 @@
     if (auctionObserver) auctionObserver.takeRecords();
   }
 
-  function dataUrlToBlobUrl(dataUrl) {
-    try {
-      var comma = dataUrl.indexOf(',');
-      if (comma < 0) return '';
-      var header = dataUrl.slice(5, comma);
-      var mime = header.split(';')[0] || 'image/jpeg';
-      var binary = atob(dataUrl.slice(comma + 1));
-      var bytes = new Uint8Array(binary.length);
-      for (var i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
-      return URL.createObjectURL(new Blob([bytes], { type: mime }));
-    } catch (e) {
-      return '';
-    }
-  }
-
-  function applyAuctionPhoto(url, img, dataUrl) {
-    if (!url || !img || !dataUrl) return;
-    var blobUrl = auctionPhotoBlobCache[url] || dataUrlToBlobUrl(dataUrl);
-    if (blobUrl) auctionPhotoBlobCache[url] = blobUrl;
-    var scope = document;
-    try {
-      if (img.closest) scope = img.closest('.roe-auction') || document;
-    } catch (e) { scope = document; }
-    var imgs = scope.querySelectorAll ? scope.querySelectorAll('img[data-photo-url]') : [];
-    var i;
-    for (i = 0; i < imgs.length; i++) {
-      if (imgs[i].getAttribute('data-photo-url') !== url) continue;
-      if (imgs[i].getAttribute('data-photo-fallback') !== '1') {
-        imgs[i].setAttribute('data-photo-fallback', '1');
-        imgs[i].removeAttribute('referrerpolicy');
-      }
-      if (imgs[i].getAttribute('src') !== dataUrl) imgs[i].src = dataUrl;
-    }
-    if (img.getAttribute('data-photo-fallback') !== '1') {
-      img.setAttribute('data-photo-fallback', '1');
-      img.removeAttribute('referrerpolicy');
-    }
-    if (img.getAttribute('src') !== dataUrl) img.src = dataUrl;
-    if (blobUrl && scope.querySelectorAll) {
-      var links = scope.querySelectorAll('.roe-auction-item[data-photo-url]');
-      for (i = 0; i < links.length; i++) {
-        if (links[i].getAttribute('data-photo-url') === url) links[i].href = blobUrl;
-      }
-    }
-  }
-
-  // On proxied dec.vin pages (CroxyProxy and similar) the proxy service worker
-  // intercepts mercury.bid.cars image requests and routes them through the
-  // proxy IP, where the CDN returns a Cloudflare challenge. Fetch such images
-  // directly in the extension service worker and swap in the data URL.
-  function resolveAuctionPhoto(url, img) {
-    if (!url || !img) return;
-    if (!/^https:\/\/mercury\.bid\.cars\//i.test(url)) return;
-    if (img.getAttribute('data-photo-fallback') === '1') return;
-    if (auctionPhotoCache[url]) {
-      applyAuctionPhoto(url, img, auctionPhotoCache[url]);
-      return;
-    }
-    var pending = auctionPhotoPending[url];
-    if (pending) {
-      if (pending.imgs.indexOf(img) === -1) pending.imgs.push(img);
-      return;
-    }
-    if (typeof chrome === 'undefined' || !chrome.runtime ||
-        typeof chrome.runtime.sendMessage !== 'function') {
-      return;
-    }
-    pending = auctionPhotoPending[url] = { imgs: [img] };
-    chrome.runtime.sendMessage({ type: 'roe:fetch-image', url: url }, function (response) {
-      var entry = auctionPhotoPending[url];
-      if (entry) delete auctionPhotoPending[url];
-      if (chrome.runtime && chrome.runtime.lastError) return;
-      if (!response || !response.ok || !response.dataUrl) return;
-      auctionPhotoCache[url] = response.dataUrl;
-      var list = entry ? entry.imgs.slice() : [img];
-      for (var i = 0; i < list.length; i++) {
-        applyAuctionPhoto(url, list[i], response.dataUrl);
-      }
-    });
-  }
-
   function placeAuction(gallery) {
     var anchor = findVehiclePhotosSection();
     var old = auctionEl;
@@ -514,7 +433,7 @@
       cleanupAuctionEl();
       var gallery = AUCTION.createGallery(car, {
         preloadPhotos: isProxyPage(),
-        fallback: resolveAuctionPhoto,
+        fallback: AUCTION_LOADER ? AUCTION_LOADER.resolve : null,
         onRemoved: function () {
           if (auctionEl === gallery) {
             auctionEl = null;

@@ -13,10 +13,34 @@
   window.__settings = {
     master: true, realoem_master: true, clean: true, xref: true, delink: true,
     copy: true, highlight: true, decvin_master: true, decvin_search: true,
-    decvin_clean: true, bimmerwork_master: true, bimmerwork_search: true,
-    bimmerwork_clean: true, bimmerwork_compact: true
+    decvin_clean: true, decvin_auction: true, bimmerwork_master: true,
+    bimmerwork_search: true, bimmerwork_clean: true, bimmerwork_compact: true,
+    bimmerwork_auction: true
   };
+  window.__auctionVin = 'WBA3A5C51DF453297';
+  window.__auctionRecord = {
+    vin: window.__auctionVin,
+    source: 'bid.cars',
+    lotUrl: 'https://bid.cars/en/lot/0-11111111/2013-BMW-3-Series-' + window.__auctionVin,
+    lotId: '0-11111111',
+    title: '2013 BMW 3 Series, 335i',
+    auction: 'COPART',
+    date: '2026-11-01',
+    photos: [
+      'https://mercury.bid.cars/0-11111111/2013-BMW-3-Series-' + window.__auctionVin + '-1.jpg',
+      'https://mercury.bid.cars/0-11111111/2013-BMW-3-Series-' + window.__auctionVin + '-2.jpg'
+    ],
+    savedAt: '2026-12-22T12:00:00.000Z'
+  };
+  window.__local = { auction_cars: {} };
+  window.__local.auction_cars[window.__auctionVin] = window.__auctionRecord;
   window.chrome = {
+    runtime: {
+      lastError: null,
+      sendMessage: function (message, cb) {
+        setTimeout(function () { cb({ ok: false }); }, 0);
+      }
+    },
     storage: {
       sync: {
         get: function (defaults, cb) {
@@ -26,6 +50,20 @@
           setTimeout(function () { cb(out); }, 0);
         }
       },
+      local: {
+        get: function (key, cb) {
+          var out = {};
+          if (typeof key === 'string') out[key] = window.__local[key];
+          else if (key && typeof key === 'object') {
+            for (var k in key) out[k] = window.__local[k] !== undefined ? window.__local[k] : key[k];
+          }
+          setTimeout(function () { cb(out); }, 0);
+        },
+        set: function (patch, cb) {
+          for (var k in patch) window.__local[k] = patch[k];
+          setTimeout(function () { if (cb) cb(); }, 0);
+        }
+      },
       onChanged: { addListener: function (fn) { window.__onChanged = fn; } }
     }
   };
@@ -33,6 +71,7 @@
 <script src="../settings.js"></script>
 <script src="../content-style.js"></script>
 <script src="../option-search.js"></script>
+<script src="../auction.js"></script>
 <script src="../bimmerwork.js"></script>
 </head>
 <body>
@@ -122,6 +161,23 @@
     var firstBr = optionCodeEl && optionCodeEl.nextElementSibling;
 
     check('style injected initially', !!style);
+    var auctionGallery = document.getElementById('roe-auction');
+    check('auction photo gallery injected before vehicle table',
+      !!auctionGallery && auctionGallery.getAttribute('data-vin') === window.__auctionVin &&
+      auctionGallery.nextElementSibling === document.getElementById('vehicle'));
+    check('auction gallery uses light theme and has 2 photos',
+      !!auctionGallery && auctionGallery.classList.contains('roe-auction-light') &&
+      auctionGallery.querySelectorAll('.roe-auction-item').length === 2);
+    check('auction gallery style injected', !!document.getElementById('roe-auction-style'));
+    var auctionFirst = auctionGallery && auctionGallery.querySelector('.roe-auction-item');
+    if (auctionFirst) auctionFirst.click();
+    await sleep(20);
+    var auctionLightbox = document.querySelector('#roe-auction .roe-lightbox');
+    check('auction gallery lightbox opens from bimmer.work',
+      !!auctionLightbox && auctionLightbox.hidden === false &&
+      document.querySelector('#roe-auction .roe-lightbox-count').textContent === '1 / 2');
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
+    check('auction gallery lightbox closes on Escape', !!auctionLightbox && auctionLightbox.hidden === true);
     check('compact styles injected initially',
       !!document.getElementById('roe-bw-images') &&
       !!document.getElementById('roe-bw-english') &&
@@ -289,9 +345,12 @@
     check('site master off -> german option name visible', !hidden(germanWrap));
     check('site master off -> stacked layout restored', getComputedStyle(firstBr).display !== 'none');
     check('site master off -> search panel removed', !document.querySelector('.roe-dv-panel'));
+    check('site master off -> auction gallery removed', !document.getElementById('roe-auction'));
 
     applySettings({ bimmerwork_master: true });
     await sleep(40);
+    check('site master on -> auction gallery restored', !!document.getElementById('roe-auction') &&
+      document.getElementById('roe-auction').nextElementSibling === document.getElementById('vehicle'));
     check('site master on -> report hidden', hidden(report) && !!document.getElementById('roe-bw-clean'));
     check('site master on -> compact restored',
       hidden(optionPhotoCell) && hidden(germanWrap) &&
@@ -311,15 +370,40 @@
     check('global master off -> german option name visible', !hidden(germanWrap));
     check('global master off -> stacked layout restored', getComputedStyle(firstBr).display !== 'none');
     check('global master off -> search panel removed', !document.querySelector('.roe-dv-panel'));
+    check('global master off -> auction gallery removed', !document.getElementById('roe-auction'));
 
     applySettings({ master: true });
     await sleep(40);
+    check('global master on -> auction gallery restored', !!document.getElementById('roe-auction'));
     check('global master on -> report hidden', hidden(report) && !!document.getElementById('roe-bw-clean'));
     check('global master on -> compact restored',
       hidden(optionPhotoCell) && hidden(germanWrap) &&
       !!document.getElementById('roe-bw-images') && !!document.getElementById('roe-bw-english') &&
       getComputedStyle(firstBr).display === 'none');
     check('global master on -> search panel restored', !!document.querySelector('.roe-dv-panel') && panelCount() === 'Показано: 3 из 3');
+
+    applySettings({ bimmerwork_auction: false });
+    await sleep(40);
+    check('auction switch off -> gallery and style removed', !document.getElementById('roe-auction') &&
+      !document.getElementById('roe-auction-style'));
+    check('auction switch off -> search panel remains', !!document.querySelector('.roe-dv-panel'));
+
+    applySettings({ bimmerwork_auction: true });
+    await sleep(60);
+    check('auction switch on -> gallery restored', !!document.getElementById('roe-auction') &&
+      document.getElementById('roe-auction').querySelectorAll('.roe-auction-item').length === 2);
+
+    var auctionRemove = document.querySelector('#roe-auction .roe-auction-remove');
+    check('auction gallery has remove button', !!auctionRemove);
+    if (auctionRemove) auctionRemove.click();
+    await sleep(60);
+    check('auction remove -> local record deleted and gallery closed',
+      !window.__local.auction_cars[window.__auctionVin] && !document.getElementById('roe-auction'));
+
+    window.__local.auction_cars[window.__auctionVin] = window.__auctionRecord;
+    window.__onChanged({ auction_cars: { oldValue: {}, newValue: {} } }, 'local');
+    await sleep(80);
+    check('auction local storage change -> gallery restored', !!document.getElementById('roe-auction'));
 
     var failed = results.filter(function (r) { return r.indexOf('FAIL') === 0; }).length;
     document.getElementById('out').textContent = results.join('\n') + '\nRESULT ' + (failed ? 'FAIL (' + failed + ')' : 'PASS');

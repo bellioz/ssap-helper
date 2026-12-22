@@ -194,6 +194,52 @@
     check('gallery: remove deletes local record and element', removedCallback === true &&
       !document.getElementById('roe-auction') && !window.__local.auction_cars[VIN]);
 
+    var vinDoc = document.implementation.createHTMLDocument('bw');
+    vinDoc.body.innerHTML = '<table><tr><th>VIN</th><td>WBA3A5C51DF453297</td></tr></table>';
+    check('findVin reads table VIN row', A.findVin(vinDoc, 'https://bimmer.work/vin/abc/') === 'WBA3A5C51DF453297');
+    var inputDoc = document.implementation.createHTMLDocument('bw-input');
+    inputDoc.body.innerHTML = '<input type="text" value="WBAFR9C55BC757373"><div>no vin text here</div>';
+    check('findVin reads input value', A.findVin(inputDoc, 'https://bimmer.work/vin/abc/') === 'WBAFR9C55BC757373');
+    var bodyDoc = document.implementation.createHTMLDocument('bw-body');
+    bodyDoc.body.innerHTML = '<div>Some VIN: WBADT43452G296123 here</div>';
+    check('findVin falls back to page text', A.findVin(bodyDoc, 'https://bimmer.work/vin/abc/') === 'WBADT43452G296123');
+
+    check('photo loader API exposed', typeof A.createPhotoLoader === 'function');
+    window.__loaderMessages = [];
+    window.chrome.runtime.sendMessage = function (message, cb) {
+      window.__loaderMessages.push(message);
+      setTimeout(function () { cb({ ok: true, dataUrl: 'data:image/jpeg;base64,AQID' }); }, 0);
+    };
+    var loader = A.createPhotoLoader();
+    var loaderHost = document.createElement('section');
+    loaderHost.className = 'roe-auction';
+    var loaderItem = document.createElement('a');
+    loaderItem.className = 'roe-auction-item';
+    loaderItem.href = P2;
+    loaderItem.setAttribute('data-photo-url', P2);
+    var loaderImg = document.createElement('img');
+    loaderImg.src = P2;
+    loaderImg.setAttribute('data-photo-url', P2);
+    loaderItem.appendChild(loaderImg);
+    loaderHost.appendChild(loaderItem);
+    document.body.appendChild(loaderHost);
+    loader.resolve(P2, loaderImg);
+    await sleep(40);
+    check('photo loader fetches image and swaps img/link',
+      window.__loaderMessages.length === 1 && window.__loaderMessages[0].type === 'roe:fetch-image' &&
+      window.__loaderMessages[0].url === P2 &&
+      loaderImg.getAttribute('src') === 'data:image/jpeg;base64,AQID' &&
+      loaderImg.getAttribute('data-photo-fallback') === '1' &&
+      loaderItem.getAttribute('href').indexOf('blob:') === 0);
+    var loaderImg2 = document.createElement('img');
+    loaderImg2.src = P2;
+    loaderImg2.setAttribute('data-photo-url', P2);
+    loaderHost.appendChild(loaderImg2);
+    loader.resolve(P2, loaderImg2);
+    check('photo loader uses cache for repeated URL',
+      window.__loaderMessages.length === 1 && loaderImg2.getAttribute('src') === 'data:image/jpeg;base64,AQID');
+    loaderHost.remove();
+
     var failed = results.filter(function (r) { return r.indexOf('FAIL') === 0; }).length;
     document.getElementById('out').textContent =
       results.join('\n') + '\nRESULT ' + (failed ? 'FAIL (' + failed + ')' : 'PASS');
