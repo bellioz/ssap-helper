@@ -86,6 +86,13 @@
 (function () {
   'use strict';
   function sleep(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
+  async function waitUntil(fn, tries) {
+    for (var i = 0; i < (tries || 60); i++) {
+      if (fn()) return true;
+      await sleep(20);
+    }
+    return !!fn();
+  }
   function fire(list, arg) { list.forEach(function (fn) { fn(arg); }); }
   function scriptById(id) {
     return window.__state.scripts.filter(function (s) { return s.id === id; })[0] || null;
@@ -98,7 +105,10 @@
     var expectedProxyJs = ['settings.js', 'content-style.js', 'option-search.js', 'auction.js', 'decvin.js'];
     var expectedBidcarsJs = ['settings.js', 'content-style.js', 'auction.js', 'bidcars.js'];
 
-    await sleep(80);
+    await waitUntil(function () {
+      return st.registered.length >= 1 && !!scriptById('decvin-proxy') && st.unregistered.length >= 1;
+    });
+    await sleep(40);
     check('stale registration was detected', st.unregistered.length === 1 &&
       st.unregistered[0].ids && st.unregistered[0].ids[0] === 'decvin-proxy');
     check('stale registration was replaced', st.registered.length === 1 &&
@@ -116,13 +126,14 @@
     var unregBefore = st.unregistered.length;
     var regBefore = st.registered.length;
     fire(window.__listeners.startup, null);
-    await sleep(60);
+    await sleep(80);
+    await sleep(80);
     check('fresh registration is left unchanged', st.registered.length === regBefore &&
       st.unregistered.length === unregBefore && st.scripts.length === 1);
 
     window.__perms['*://*.bid.cars/*'] = true;
     fire(window.__listeners.added, null);
-    await sleep(80);
+    await waitUntil(function () { return !!scriptById('bidcars'); });
     var bidcars = scriptById('bidcars');
     check('granted bid.cars permission registers photo script', !!bidcars &&
       bidcars.matches.join('|') === '*://*.bid.cars/*' &&
@@ -134,20 +145,20 @@
 
     window.__perms['*://*/*'] = false;
     fire(window.__listeners.removed, null);
-    await sleep(80);
+    await waitUntil(function () { return !scriptById('decvin-proxy'); });
     check('revoked proxy permission unregisters only proxy script', !scriptById('decvin-proxy') &&
       !!scriptById('bidcars') && st.scripts.length === 1);
 
     window.__perms['*://*/*'] = true;
     fire(window.__listeners.added, null);
-    await sleep(80);
+    await waitUntil(function () { return !!scriptById('decvin-proxy'); });
     check('granted proxy permission registers full proxy script', !!scriptById('decvin-proxy') &&
       scriptById('decvin-proxy').js.join('|') === expectedProxyJs.join('|') &&
       st.scripts.length === 2);
 
     window.__perms['*://*.bid.cars/*'] = false;
     fire(window.__listeners.removed, null);
-    await sleep(80);
+    await waitUntil(function () { return !scriptById('bidcars'); });
     check('revoked bid.cars permission unregisters only bid.cars script', !scriptById('bidcars') &&
       !!scriptById('decvin-proxy') && st.scripts.length === 1);
 
