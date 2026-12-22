@@ -430,6 +430,8 @@ html[data-theme="dark"] .btn-primary { color: #081124; }
   margin-bottom: 22px;
 }
 .notice strong { color: var(--text); }
+.notice a { font-weight: 650; }
+.steps-title { margin: 0 0 14px; font-size: 1.04rem; letter-spacing: -0.01em; }
 .steps { list-style: none; padding: 0; margin: 0 0 26px; display: grid; gap: 16px; }
 .steps li { display: flex; gap: 14px; align-items: flex-start; }
 .step-num {

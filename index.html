@@ -63,9 +63,9 @@
         <h1>Каталоги BMW<br><span class="gradient-text">без лишнего шума</span></h1>
         <p class="lead">SSAP Helper делает <strong>realoem.com</strong>, <strong>dec.vin</strong> и <strong>bimmer.work</strong> удобнее: собирает применимость деталей по рынкам, превращает коды опций в текст, ищет опции по коду и названию, убирает рекламу и добавляет автономный справочник поколений BMW для рынка США.</p>
         <div class="hero-actions">
-          <a class="btn btn-primary" href="#install">
+          <a class="btn btn-primary" href="https://chromewebstore.google.com/detail/ssap-helper/ebanfhgaghdhdeoikppkonfppiogkipl" target="_blank" rel="noopener">
             <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M12 3v11m0 0 4-4m-4 4-4-4M5 20h14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
-            Установить
+            Установить из Chrome Web Store
           </a>
           <a class="btn btn-ghost" href="https://github.com/bellioz/ssap-helper" rel="noopener">
             <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M12 2a10 10 0 0 0-3.16 19.49c.5.09.68-.22.68-.48v-1.7c-2.78.6-3.37-1.34-3.37-1.34-.45-1.16-1.11-1.47-1.11-1.47-.91-.62.07-.61.07-.61 1 .07 1.53 1.03 1.53 1.03.9 1.53 2.35 1.09 2.92.83.09-.65.35-1.09.63-1.34-2.22-.25-4.56-1.11-4.56-4.95 0-1.09.39-1.99 1.03-2.69-.1-.25-.45-1.27.1-2.65 0 0 .84-.27 2.75 1.03a9.5 9.5 0 0 1 5 0c1.91-1.3 2.75-1.03 2.75-1.03.55 1.38.2 2.4.1 2.65.64.7 1.03 1.6 1.03 2.69 0 3.85-2.34 4.7-4.57 4.95.36.31.68.92.68 1.85V21c0 .27.18.58.69.48A10 10 0 0 0 12 2Z" fill="currentColor"/></svg>
@@ -208,17 +208,18 @@
         <div class="section-head left">
           <p class="eyebrow">Установка</p>
           <h2>Как установить</h2>
-          <p>Расширение распространяется как пакет для Chrome / Edge / Chromium. Публикация в Chrome Web Store подготовлена — ссылка появится после прохождения проверки.</p>
+          <p>Расширение доступно в Chrome Web Store для Chrome, Edge и других браузеров на Chromium. Для ручной установки или автономных сборок можно скачать ZIP из GitHub Releases.</p>
         </div>
         <div class="notice">
-          <strong>Chrome Web Store:</strong> скоро. Пока можно установить распакованную версию из GitHub Releases.
+          <strong>Chrome Web Store:</strong> <a href="https://chromewebstore.google.com/detail/ssap-helper/ebanfhgaghdhdeoikppkonfppiogkipl" target="_blank" rel="noopener">Установить SSAP Helper</a> — в один клик, обновления приходят автоматически.
         </div>
+        <h3 class="steps-title">Ручная установка из ZIP</h3>
         <ol class="steps">
           <li>
             <span class="step-num">1</span>
             <div>
               <h3>Скачайте ZIP</h3>
-              <p>Откройте <a href="https://github.com/bellioz/ssap-helper/releases/latest" rel="noopener">последний релиз</a> и скачайте <code>SSAP-Helper-&lt;версия&gt;.zip</code> (для Chrome Web Store позже будет отдельная установка в один клик).</p>
+              <p>Откройте <a href="https://github.com/bellioz/ssap-helper/releases/latest" rel="noopener">последний релиз</a> и скачайте <code>SSAP-Helper-&lt;версия&gt;.zip</code>.</p>
             </div>
           </li>
           <li>
@@ -244,10 +245,11 @@
           </li>
         </ol>
         <div class="install-actions">
-          <a class="btn btn-primary" href="https://github.com/bellioz/ssap-helper/releases/latest" rel="noopener">
+          <a class="btn btn-primary" href="https://chromewebstore.google.com/detail/ssap-helper/ebanfhgaghdhdeoikppkonfppiogkipl" target="_blank" rel="noopener">
             <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M12 3v11m0 0 4-4m-4 4-4-4M5 20h14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
-            Скачать последний релиз
+            Установить из Chrome Web Store
           </a>
+          <a class="btn btn-ghost" href="https://github.com/bellioz/ssap-helper/releases/latest" rel="noopener">Скачать ZIP с GitHub</a>
           <a class="btn btn-ghost" href="https://github.com/bellioz/ssap-helper/releases" rel="noopener">Все релизы</a>
         </div>
       </div>
@@ -266,7 +268,7 @@
           <span class="pill">bimmer.work</span>
         </div>
         <hr>
-        <p class="small">CRX-файл из релиза удобен для Chromium/Edge, но обычный Chrome на Windows/macOS может блокировать установку CRX не из Web Store — используйте ZIP и «Загрузить распакованное расширение».</p>
+        <p class="small">Для обычного Chrome на Windows и macOS проще всего установить расширение из Chrome Web Store. ZIP из релиза пригодится для ручной установки через «Загрузить распакованное расширение».</p>
       </aside>
     </div>
   </section>
@@ -315,12 +317,12 @@
           <p>Нет. Настройки хранятся в <code>chrome.storage.sync</code>, содержимое страниц обрабатывается локально в браузере. Подробнее — в <a href="store/privacy-policy.html">политике конфиденциальности</a>.</p>
         </details>
         <details>
-          <summary>Будет ли расширение в Chrome Web Store?</summary>
-          <p>Пакет и карточка подготовлены, публикация ожидает проверки Chrome Web Store. До этого можно установить распакованную версию из GitHub Releases.</p>
+          <summary>Где установить расширение?</summary>
+          <p>В <a href="https://chromewebstore.google.com/detail/ssap-helper/ebanfhgaghdhdeoikppkonfppiogkipl" target="_blank" rel="noopener">Chrome Web Store</a> — в один клик и с автоматическими обновлениями. Для ручной установки можно скачать ZIP из <a href="https://github.com/bellioz/ssap-helper/releases/latest" rel="noopener">GitHub Releases</a>.</p>
         </details>
         <details>
           <summary>Работает ли в Edge или Chromium?</summary>
-          <p>Да. Для установки распакованной версии подойдёт любой браузер на Chromium с поддержкой Manifest V3 (Chrome 111+, Edge, Chromium).</p>
+          <p>Да. Расширение можно установить из Chrome Web Store в Edge и другие браузеры на Chromium (Chrome 111+, Edge, Chromium).</p>
         </details>
         <details>
           <summary>Откуда данные в справочнике поколений?</summary>

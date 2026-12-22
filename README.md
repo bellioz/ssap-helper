@@ -182,6 +182,11 @@ BlockAway, Proxyium, ProxyPal, Reflect4-хосты, ProxFree и другие.
 
 ## Установка
 
+Расширение опубликовано в Chrome Web Store:
+[SSAP Helper](https://chromewebstore.google.com/detail/ssap-helper/ebanfhgaghdhdeoikppkonfppiogkipl).
+
+Для ручной установки из исходников:
+
 1. Открыть `chrome://extensions/`.
 2. Включить **Режим разработчика**.
 3. **Загрузить распакованное расширение** → выбрать папку `chrome-ext`.
