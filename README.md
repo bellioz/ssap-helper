@@ -510,7 +510,7 @@ dist/                    zip/crx/store zip (не коммитится)
 Репозиторий публичный: [`bellioz/ssap-helper`](https://github.com/bellioz/ssap-helper).
 Сайт расширения на GitHub Pages: <https://bellioz.github.io/ssap-helper/>
 (исходник — `index.html` и `site/`). Релизы публикуются на GitHub Releases
-(актуальный — `v6.3.12`): в каждом лежат
+(актуальный — `v6.3.13`): в каждом лежат
 ZIP, подписанный CRX и `updates.xml` для self-hosted автообновления. Workflow
 `.github/workflows/release.yml` собирает релиз по тегу `vX.Y.Z` и требует
 секрет `CRX_KEY_PEM`; workflow `.github/workflows/tests.yml` запускает тесты на

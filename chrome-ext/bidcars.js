@@ -22,7 +22,7 @@
     return;
   }
 
-  var VERSION = '6.3.12';
+  var VERSION = '6.3.13';
   var DEFAULTS = SETTINGS.defaults;
   var FEATURE = 'bidcars_save';
   var SITE_KEY = (self.__ROE_SITE_KEYS || {}).bidcars || '';
