@@ -80,6 +80,7 @@ scripting — Registers optional content scripts (decvin-proxy for the web-proxy
 Host permissions (realoem.com, dec.vin, bimmer.work) — Inject the extension UI and features into these three sites.
 Optional host permission (*://*/*) — Used only when the user explicitly enables the optional web-proxy feature for dec.vin; the script verifies the page belongs to dec.vin before acting.
 Optional host permission (*://*.bid.cars/*) — Used only when the user explicitly enables photo saving on bid.cars in Options → bid.cars; injects the "Сохранить фото в SSAP" button on lot pages and stores VIN + photo URLs in chrome.storage.local.
+Optional host permission (https://mercury.bid.cars/*) — Used only to load saved auction photos directly in the extension background when the dec.vin page is opened through a web proxy (the proxy service worker blocks cross-origin images); images are fetched from the public bid.cars photo CDN and returned to the local gallery, nothing is sent to third parties.
 ```
 
 **Privacy policy URL:** https://bellioz.github.io/ssap-helper/store/privacy-policy.html

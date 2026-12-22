@@ -13,13 +13,13 @@
 
   var PERMISSION_ACTIONS = {
     croxy: {
-      origin: '*://*/*',
+      origins: ['*://*/*'],
       onHint: 'Работа через web-proxy включена',
       offHint: 'Работа через web-proxy отключена',
       failOffHint: 'Не удалось отключить работу через web-proxy'
     },
     bidcars: {
-      origin: '*://*.bid.cars/*',
+      origins: ['*://*.bid.cars/*', 'https://mercury.bid.cars/*'],
       onHint: 'Сохранение фото с bid.cars включено',
       offHint: 'Сохранение фото с bid.cars отключено',
       failOffHint: 'Не удалось отключить сохранение фото с bid.cars'
@@ -39,7 +39,7 @@
     }
 
     function createPermissionAction(kind, config) {
-      var origins = [config.origin];
+      var origins = config.origins.slice();
       var enabled = false;
 
       function button() {

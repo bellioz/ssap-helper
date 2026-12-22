@@ -22,12 +22,31 @@
     registered: [],
     unregistered: []
   };
-  window.__listeners = { installed: [], startup: [], added: [], removed: [] };
+  window.__listeners = { installed: [], startup: [], added: [], removed: [], message: [] };
+  window.__fetchCalls = [];
+  window.fetch = function (url, opts) {
+    window.__fetchCalls.push({ url: url, opts: opts });
+    if (url.indexOf('bad-type') !== -1) {
+      return Promise.resolve({
+        ok: true,
+        status: 200,
+        headers: { get: function () { return 'text/html'; } },
+        arrayBuffer: function () { return Promise.resolve(new ArrayBuffer(0)); }
+      });
+    }
+    return Promise.resolve({
+      ok: true,
+      status: 200,
+      headers: { get: function () { return 'image/jpeg'; } },
+      arrayBuffer: function () { return Promise.resolve(new Uint8Array([1, 2, 3]).buffer); }
+    });
+  };
   window.chrome = {
     runtime: {
       lastError: null,
       onInstalled: { addListener: function (fn) { window.__listeners.installed.push(fn); } },
-      onStartup: { addListener: function (fn) { window.__listeners.startup.push(fn); } }
+      onStartup: { addListener: function (fn) { window.__listeners.startup.push(fn); } },
+      onMessage: { addListener: function (fn) { window.__listeners.message.push(fn); } }
     },
     scripting: {
       getRegisteredContentScripts: function (cb) {
@@ -131,6 +150,30 @@
     await sleep(80);
     check('revoked bid.cars permission unregisters only bid.cars script', !scriptById('bidcars') &&
       !!scriptById('decvin-proxy') && st.scripts.length === 1);
+
+    var onMessage = window.__listeners.message[0];
+    check('image fallback listener registered', typeof onMessage === 'function');
+    function sendResponse(msg) {
+      return new Promise(function (resolve) {
+        var result = null;
+        onMessage(msg, {}, function (response) { result = response; resolve(response); });
+        setTimeout(function () { if (result === null) resolve(null); }, 200);
+      });
+    }
+    var badHost = await sendResponse({ type: 'roe:fetch-image', url: 'https://evil.example/x.jpg' });
+    check('image fallback rejects foreign host', !!badHost && badHost.ok === false);
+    var badHttp = await sendResponse({ type: 'roe:fetch-image', url: 'http://mercury.bid.cars/0-46385353/x.jpg' });
+    check('image fallback rejects http', !!badHttp && badHttp.ok === false);
+    var badType = await sendResponse({ type: 'roe:fetch-image', url: 'https://mercury.bid.cars/0-46385353/bad-type.jpg' });
+    check('image fallback rejects non-image response', !!badType && badType.ok === false);
+    var good = await sendResponse({ type: 'roe:fetch-image', url: 'https://mercury.bid.cars/0-46385353/2011-BMW-5-Series-WBAFR9C55BC757373-1.jpg?x=1' });
+    check('image fallback fetches mercury photo and returns data url', !!good && good.ok === true &&
+      good.dataUrl === 'data:image/jpeg;base64,AQID');
+    check('image fallback normalizes url to origin + path', window.__fetchCalls.length === 2 &&
+      window.__fetchCalls[1].url === 'https://mercury.bid.cars/0-46385353/2011-BMW-5-Series-WBAFR9C55BC757373-1.jpg' &&
+      window.__fetchCalls[1].opts.credentials === 'omit' && window.__fetchCalls[1].opts.referrerPolicy === 'no-referrer');
+    var ignored = onMessage({ type: 'other' }, {}, function () {});
+    check('image fallback ignores other messages', ignored === false);
 
     var failed = results.filter(function (r) { return r.indexOf('FAIL') === 0; }).length;
     document.getElementById('out').textContent =

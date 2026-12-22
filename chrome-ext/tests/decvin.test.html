@@ -34,8 +34,22 @@
   };
   window.__local = { auction_cars: {} };
   window.__local.auction_cars[window.__auctionVin] = window.__auctionRecord;
+  window.__photoFallbackMessages = [];
+  window.__allowPhotoFallback = false;
   window.chrome = {
-    runtime: { lastError: null },
+    runtime: {
+      lastError: null,
+      sendMessage: function (message, cb) {
+        window.__photoFallbackMessages.push(message);
+        setTimeout(function () {
+          if (window.__allowPhotoFallback && message && message.type === 'roe:fetch-image') {
+            cb({ ok: true, dataUrl: 'data:image/jpeg;base64,AQID' });
+          } else {
+            cb({ ok: false });
+          }
+        }, 0);
+      }
+    },
     storage: {
       sync: {
         get: function (defaults, cb) {
@@ -365,6 +379,25 @@
     applySettings({ master: true });
     await sleep(160);
     check('master back on -> auction gallery restored', !!document.getElementById('roe-auction'));
+
+    window.__allowPhotoFallback = true;
+    window.__photoFallbackMessages = [];
+    applySettings({ decvin_auction: false });
+    await sleep(80);
+    applySettings({ decvin_auction: true });
+    await sleep(250);
+    var fallbackImg = document.querySelector('#roe-auction .roe-auction-item img');
+    var fallbackItem = fallbackImg && fallbackImg.closest('.roe-auction-item');
+    check('auction fallback photo rendered', !!fallbackImg && !!fallbackItem);
+    if (fallbackImg) fallbackImg.dispatchEvent(new Event('error'));
+    await sleep(80);
+    check('auction proxy photo fallback swaps image to data url', !!fallbackImg &&
+      fallbackImg.getAttribute('src').indexOf('data:image/jpeg;base64,AQID') === 0 &&
+      fallbackImg.getAttribute('data-photo-fallback') === '1' &&
+      !!fallbackItem && fallbackItem.getAttribute('href').indexOf('blob:') === 0);
+    check('auction photo fallback requested via service worker', window.__photoFallbackMessages.some(function (m) {
+      return m && m.type === 'roe:fetch-image' && m.url === window.__auctionPhotos[0];
+    }));
 
     var failed = results.filter(function (r) { return r.indexOf('FAIL') === 0; }).length;
     var pre = document.getElementById('out');

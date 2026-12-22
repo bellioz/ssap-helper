@@ -389,10 +389,12 @@ CroxyProxy открывает dec.vin не под доменом `dec.vin` и н
 ## Фото с bid.cars и галерея на dec.vin
 
 Действие **«Включить сохранение фото с bid.cars»** на вкладке bid.cars
-запрашивает опциональное разрешение `*://*.bid.cars/*`; `background.js`
-регистрирует динамический content script `bidcars` (`settings.js`,
-`content-style.js`, `auction.js`, `bidcars.js`) для `*://*.bid.cars/*` и снимает
-его при отзыве разрешения. Без разрешения скрипт на bid.cars не работает.
+запрашивает опциональные разрешения `*://*.bid.cars/*` и
+`https://mercury.bid.cars/*`; `background.js` регистрирует динамический content
+script `bidcars` (`settings.js`, `content-style.js`, `auction.js`, `bidcars.js`)
+для `*://*.bid.cars/*` и снимает его при отзыве разрешения `bid.cars`. Без
+разрешения скрипт на bid.cars не работает. Доступ к `mercury.bid.cars` нужен
+только для фоновой загрузки фото на проксированных страницах dec.vin.
 
 - `bidcars.js` вставляет кнопку **«Сохранить фото в SSAP»** в начало
   `#productContainer` на страницах `/lot/...` (переживает перерисовку галереи
@@ -414,6 +416,15 @@ CroxyProxy открывает dec.vin не под доменом `dec.vin` и н
   `auction_cars` и скрывается при выключении `decvin_auction`, мастера dec.vin
   или общего мастера. Стили — `auction.js` (`GALLERY_CSS`), вставляются через
   `content-style.js` с id `roe-auction-style`.
+- На проксированных страницах dec.vin (CroxyProxy и др.) сервис-воркер прокси
+  перехватывает запросы картинок и получает Cloudflare-челлендж с IP прокси
+  (403). Поэтому `decvin.js` при `isProxyPage()` или ошибке загрузки фото шлёт
+  `background.js` сообщение `roe:fetch-image`; service worker проверяет URL
+  (`https://mercury.bid.cars/...jpg|jpeg|png|webp`, без query/порта/учётных
+  данных), скачивает файл с `credentials: 'omit'` и `referrerPolicy:
+  'no-referrer'` (лимит 4 МБ, таймаут 15 с) и возвращает `data:`-URL. Content
+  script подменяет `src` на data-URL, а `href` ссылки — на `blob:`-URL;
+  результаты кэшируются в памяти страницы (`auctionPhotoCache`).
 - `auction.js` — общий модуль без сетевых запросов: `normalizeVin`,
   `extractVins`, `vinFromUrl`, `findVin`, `extractBidCars`, `normalizePhotoUrl`,
   `getAll/getByVin/saveCar/removeCar`, `createGallery`.

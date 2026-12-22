@@ -112,7 +112,7 @@
   var FEATURE_AUCTION = 'decvin_auction';
   var SITE_KEY = (self.__ROE_SITE_KEYS || {}).decvin || '';
 
-  var VERSION = '6.3.10';
+  var VERSION = '6.3.11';
   var STYLE_ID = 'roe-dv-style';
   var CLEAN_STYLE_ID = 'roe-dv-clean';
   var AUCTION_STYLE_ID = AUCTION ? AUCTION.GALLERY_STYLE_ID : 'roe-auction-style';
@@ -130,6 +130,8 @@
   var auctionObserver = null;
   var auctionTimer = null;
   var auctionSeq = 0;
+  var auctionPhotoCache = {};
+  var auctionPhotoBlobCache = {};
   var observer = null;
   var search = SEARCH.createSearch({
     styleId: STYLE_ID,
@@ -373,6 +375,76 @@
     if (auctionObserver) auctionObserver.takeRecords();
   }
 
+  function dataUrlToBlobUrl(dataUrl) {
+    try {
+      var comma = dataUrl.indexOf(',');
+      if (comma < 0) return '';
+      var header = dataUrl.slice(5, comma);
+      var mime = header.split(';')[0] || 'image/jpeg';
+      var binary = atob(dataUrl.slice(comma + 1));
+      var bytes = new Uint8Array(binary.length);
+      for (var i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+      return URL.createObjectURL(new Blob([bytes], { type: mime }));
+    } catch (e) {
+      return '';
+    }
+  }
+
+  // On proxied dec.vin pages (CroxyProxy and similar) the proxy service worker
+  // intercepts mercury.bid.cars image requests and routes them through the
+  // proxy IP, where the CDN returns a Cloudflare challenge. Fetch such images
+  // directly in the extension service worker and swap in the data URL.
+  function wireAuctionPhotos(gallery) {
+    if (!gallery || !gallery.querySelectorAll) return;
+    var items = gallery.querySelectorAll('.roe-auction-item');
+    for (var i = 0; i < items.length; i++) {
+      (function (item) {
+        var img = item.querySelector('img');
+        if (!img) return;
+        var url = img.getAttribute('src') || '';
+        if (!/^https:\/\/mercury\.bid\.cars\//i.test(url)) return;
+        var requested = false;
+
+        function applyPhoto(dataUrl) {
+          if (!dataUrl || !img.isConnected) return;
+          var blobUrl = auctionPhotoBlobCache[url] || dataUrlToBlobUrl(dataUrl);
+          if (blobUrl) auctionPhotoBlobCache[url] = blobUrl;
+          img.setAttribute('data-photo-fallback', '1');
+          img.removeAttribute('referrerpolicy');
+          img.src = dataUrl;
+          if (blobUrl) item.href = blobUrl;
+        }
+
+        function requestFallback() {
+          if (requested || img.getAttribute('data-photo-fallback') === '1') return;
+          requested = true;
+          if (auctionPhotoCache[url]) {
+            applyPhoto(auctionPhotoCache[url]);
+            return;
+          }
+          if (typeof chrome === 'undefined' || !chrome.runtime ||
+              typeof chrome.runtime.sendMessage !== 'function') {
+            return;
+          }
+          chrome.runtime.sendMessage({ type: 'roe:fetch-image', url: url }, function (response) {
+            if (chrome.runtime && chrome.runtime.lastError) return;
+            if (!response || !response.ok || !response.dataUrl) return;
+            auctionPhotoCache[url] = response.dataUrl;
+            applyPhoto(response.dataUrl);
+          });
+        }
+
+        img.addEventListener('error', function () {
+          if (img.getAttribute('data-photo-fallback') === '1') return;
+          requestFallback();
+        });
+        if (isProxyPage() || (img.complete && img.naturalWidth === 0)) {
+          requestFallback();
+        }
+      })(items[i]);
+    }
+  }
+
   function refreshAuction() {
     if (!auctionEnabled || !AUCTION) {
       removeAuction();
@@ -412,6 +484,7 @@
         host.insertBefore(gallery, host.firstChild);
       }
       auctionEl = gallery;
+      wireAuctionPhotos(gallery);
       if (observer) observer.takeRecords();
       if (auctionObserver) auctionObserver.takeRecords();
     });

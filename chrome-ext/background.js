@@ -8,6 +8,9 @@
  *    itself verifies the Croxy <base href> points to dec.vin.
  * 2) bid.cars photo saver: registered for bid.cars only while the user granted
  *    the optional bid.cars host permission (options → bid.cars).
+ * 3) Auction photo fallback for proxied dec.vin pages: fetches mercury.bid.cars
+ *    images directly from the extension (the CroxyProxy service worker routes
+ *    page image requests through its own IP and gets a Cloudflare challenge).
  */
 
 (function () {
@@ -118,6 +121,67 @@
   function sync() {
     syncScript(DESCRIPTION, ORIGINS);
     syncScript(BIDCARS_DESCRIPTION, BIDCARS_ORIGINS);
+  }
+
+  function allowedPhotoUrl(raw) {
+    var url;
+    try {
+      url = new URL(String(raw || ''));
+    } catch (e) {
+      return '';
+    }
+    if (url.protocol !== 'https:' || url.hostname.toLowerCase() !== 'mercury.bid.cars') return '';
+    if (url.username || url.password || url.port) return '';
+    if (url.pathname.indexOf('..') !== -1) return '';
+    if (!/\.(jpe?g|png|webp)$/i.test(url.pathname)) return '';
+    return url.origin + url.pathname;
+  }
+
+  function bufferToBase64(buffer) {
+    var bytes = new Uint8Array(buffer);
+    var binary = '';
+    var chunk = 0x8000;
+    for (var i = 0; i < bytes.length; i += chunk) {
+      binary += String.fromCharCode.apply(null, bytes.subarray(i, i + chunk));
+    }
+    return btoa(binary);
+  }
+
+  function fetchPhoto(url, sendResponse) {
+    var timeout = setTimeout(function () {
+      sendResponse({ ok: false, error: 'timeout' });
+    }, 15000);
+    var responded = false;
+    function finish(result) {
+      if (responded) return;
+      responded = true;
+      clearTimeout(timeout);
+      sendResponse(result);
+    }
+    fetch(url, { credentials: 'omit', referrerPolicy: 'no-referrer' }).then(function (response) {
+      if (!response || !response.ok) throw new Error('http ' + (response && response.status));
+      var type = String(response.headers.get('content-type') || '').split(';')[0].trim().toLowerCase();
+      if (!/^image\//.test(type)) throw new Error('not an image');
+      return response.arrayBuffer().then(function (buffer) {
+        if (buffer.byteLength > 4 * 1024 * 1024) throw new Error('too large');
+        finish({ ok: true, dataUrl: 'data:' + type + ';base64,' + bufferToBase64(buffer) });
+      });
+    }).catch(function (error) {
+      finish({ ok: false, error: String(error && error.message || error) });
+    });
+  }
+
+  if (chrome.runtime.onMessage && typeof chrome.runtime.onMessage.addListener === 'function') {
+    chrome.runtime.onMessage.addListener(function (message, sender, sendResponse) {
+      if (!message || message.type !== 'roe:fetch-image') return false;
+      var url = allowedPhotoUrl(message.url);
+      if (!url) {
+        sendResponse({ ok: false, error: 'unsupported url' });
+        return false;
+      }
+      fetchPhoto(url, sendResponse);
+      return true;
+    });
   }
 
   chrome.runtime.onInstalled.addListener(sync);

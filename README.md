@@ -159,10 +159,12 @@ BlockAway, Proxyium, ProxyPal, Reflect4-хосты, ProxFree и другие.
 ### bid.cars и фото на dec.vin
 
 На вкладке **bid.cars** в настройках действие **«Включить сохранение фото с
-bid.cars»** запрашивает опциональное разрешение `*://*.bid.cars/*`. Пока оно
-выдано, `background.js` регистрирует динамический content script `bidcars`
-(`settings.js`, `content-style.js`, `auction.js`, `bidcars.js`) для
-`*://*.bid.cars/*`; при отзыве разрешения скрипт снимается.
+bid.cars»** запрашивает опциональные разрешения `*://*.bid.cars/*` и
+`https://mercury.bid.cars/*`. Пока выдано разрешение `bid.cars`, `background.js`
+регистрирует динамический content script `bidcars` (`settings.js`,
+`content-style.js`, `auction.js`, `bidcars.js`) для `*://*.bid.cars/*`; при
+отзыве разрешения скрипт снимается. Доступ к `mercury.bid.cars` нужен только
+для фоновой загрузки фото на проксированных страницах dec.vin (см. ниже).
 
 На странице лота bid.cars над галереей появляется кнопка **«Сохранить фото в
 SSAP»** (`bidcars.js`):
@@ -192,6 +194,19 @@ SSAP»** (`bidcars.js`):
 `#contentBottom`, обновляется при изменении `auction_cars` в
 `chrome.storage.local` и скрывается при выключении `decvin_auction`,
 мастер-переключателя dec.vin или общего мастера.
+
+Напрямую на dec.vin фото грузятся с `mercury.bid.cars` обычными `<img>` с
+`referrerpolicy="no-referrer"`. На страницах, открытых через CroxyProxy и
+подобные веб-прокси, сервис-воркер прокси перехватывает запросы картинок и
+отправляет их через свой IP, где CDN отвечает Cloudflare-челленджем (403).
+Поэтому `decvin.js` при `isProxyPage()` (а также при ошибке загрузки любого
+фото) просит `background.js` сообщением `roe:fetch-image` скачать картинку
+напрямую: service worker проверяет, что URL — `https://mercury.bid.cars/...`
+с расширением jpg/jpeg/png/webp, скачивает её с `credentials: 'omit'` и
+`referrerPolicy: 'no-referrer'` (лимит 4 МБ, таймаут 15 с) и возвращает
+`data:`-URL. `decvin.js` подменяет `src` картинки на data-URL, а ссылку на
+фото — на `blob:`-URL (кэш в памяти страницы), чтобы клик по фото тоже
+открывал изображение.
 
 ### Поколения BMW — справочник версий для рынка США
 
@@ -489,7 +504,7 @@ dist/                    zip/crx/store zip (не коммитится)
 Репозиторий публичный: [`bellioz/ssap-helper`](https://github.com/bellioz/ssap-helper).
 Сайт расширения на GitHub Pages: <https://bellioz.github.io/ssap-helper/>
 (исходник — `index.html` и `site/`). Релизы публикуются на GitHub Releases
-(актуальный — `v6.3.10`): в каждом лежат
+(актуальный — `v6.3.11`): в каждом лежат
 ZIP, подписанный CRX и `updates.xml` для self-hosted автообновления. Workflow
 `.github/workflows/release.yml` собирает релиз по тегу `vX.Y.Z` и требует
 секрет `CRX_KEY_PEM`; workflow `.github/workflows/tests.yml` запускает тесты на
@@ -526,8 +541,11 @@ Chrome Web Store используйте `chrome-ext/pack.ps1 -Store` — отд�
 - Фото bid.cars хранятся как ссылки на `mercury.bid.cars` (не файлы). Если
   аукцион удалит лот или CDN изменит защиту, фото перестанут открываться;
   полноразмерные `pluto.bid.car` вне bid.cars недоступны. Для сохранения фото
-  нужно один раз включить действие на вкладке bid.cars и выдать опциональное
-  разрешение `*://*.bid.cars/*`.
+  нужно один раз включить действие на вкладке bid.cars и выдать опциональные
+  разрешения `*://*.bid.cars/*` и `https://mercury.bid.cars/*`; если после
+  обновления расширения фото на проксированной странице dec.vin не грузятся,
+  выключите и снова включите действие на вкладке bid.cars, чтобы выдать доступ
+  к `mercury.bid.cars`.
 - Версия расширения задаётся вручную в `manifest.json` и поднимается при каждом
   релизе; в Chrome Web Store обновления идут через Store, а для self-hosted CRX —
   через `update_url` и `updates.xml` из GitHub Releases.

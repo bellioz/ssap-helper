@@ -20,7 +20,11 @@
   window.__changes = [];
   window.__onChanged = [];
   window.__perm = {
-    granted: { '*://*/*': false, '*://*.bid.cars/*': false },
+    granted: {
+      '*://*/*': false,
+      '*://*.bid.cars/*': false,
+      'https://mercury.bid.cars/*': false
+    },
     allow: true,
     requests: [],
     removes: []
@@ -285,6 +289,7 @@
 
     var ALL_SITES = '*://*/*';
     var BIDCARS_ORIGIN = '*://*.bid.cars/*';
+    var MERCURY_ORIGIN = 'https://mercury.bid.cars/*';
     var croxy = q('[data-action="croxy"]');
     croxy.click();
     await sleep(40);
@@ -320,17 +325,24 @@
     var bidcarsRequestsBefore = window.__perm.requests.length;
     bidcars.click();
     await sleep(40);
-    check('bidcars requests bid.cars permission', window.__perm.requests.length === bidcarsRequestsBefore + 1 &&
-      window.__perm.requests[bidcarsRequestsBefore].origins.indexOf(BIDCARS_ORIGIN) !== -1);
-    check('bidcars enables after grant', window.__perm.granted[BIDCARS_ORIGIN] === true && bidcars.classList.contains('is-on') && bidcars.getAttribute('aria-pressed') === 'true');
+    check('bidcars requests bid.cars and mercury permissions', window.__perm.requests.length === bidcarsRequestsBefore + 1 &&
+      window.__perm.requests[bidcarsRequestsBefore].origins.indexOf(BIDCARS_ORIGIN) !== -1 &&
+      window.__perm.requests[bidcarsRequestsBefore].origins.indexOf(MERCURY_ORIGIN) !== -1);
+    check('bidcars enables after grant', window.__perm.granted[BIDCARS_ORIGIN] === true &&
+      window.__perm.granted[MERCURY_ORIGIN] === true &&
+      bidcars.classList.contains('is-on') && bidcars.getAttribute('aria-pressed') === 'true');
     check('bidcars does not grant all-sites', window.__perm.granted[ALL_SITES] === false);
     check('bidcars label switches to off', bidcars.textContent === 'Выключить сохранение фото с bid.cars');
     check('bidcars enabled hint', q('#hint').textContent === 'Сохранение фото с bid.cars включено');
 
     bidcars.click();
     await sleep(40);
-    check('bidcars removes permission on disable', window.__perm.removes.length === 2 && window.__perm.removes[1].origins.indexOf(BIDCARS_ORIGIN) !== -1);
-    check('bidcars disables after remove', window.__perm.granted[BIDCARS_ORIGIN] === false && !bidcars.classList.contains('is-on') && bidcars.getAttribute('aria-pressed') === 'false');
+    check('bidcars removes bid.cars and mercury permissions on disable', window.__perm.removes.length === 2 &&
+      window.__perm.removes[1].origins.indexOf(BIDCARS_ORIGIN) !== -1 &&
+      window.__perm.removes[1].origins.indexOf(MERCURY_ORIGIN) !== -1);
+    check('bidcars disables after remove', window.__perm.granted[BIDCARS_ORIGIN] === false &&
+      window.__perm.granted[MERCURY_ORIGIN] === false &&
+      !bidcars.classList.contains('is-on') && bidcars.getAttribute('aria-pressed') === 'false');
     check('bidcars label back to on', bidcars.textContent === 'Включить сохранение фото с bid.cars');
     check('bidcars disabled hint', q('#hint').textContent === 'Сохранение фото с bid.cars отключено');
 
@@ -342,11 +354,13 @@
     window.__perm.allow = true;
 
     window.__perm.granted[BIDCARS_ORIGIN] = true;
+    window.__perm.granted[MERCURY_ORIGIN] = true;
     window.__permListeners.added.forEach(function (fn) { fn(); });
     await sleep(40);
     check('bidcars external grant updates button', bidcars.classList.contains('is-on') && bidcars.textContent === 'Выключить сохранение фото с bid.cars');
     check('bidcars external grant leaves croxy off', !croxy.classList.contains('is-on'));
     window.__perm.granted[BIDCARS_ORIGIN] = false;
+    window.__perm.granted[MERCURY_ORIGIN] = false;
     window.__permListeners.removed.forEach(function (fn) { fn(); });
     await sleep(40);
     check('bidcars external revoke updates button', !bidcars.classList.contains('is-on') && bidcars.textContent === 'Включить сохранение фото с bid.cars');
