@@ -50,7 +50,6 @@
   var FEATURE_AUCTION = 'bimmerwork_auction';
   var SITE_KEY = (self.__ROE_SITE_KEYS || {}).bimmerwork || '';
   var AUCTION_STYLE_ID = AUCTION ? AUCTION.GALLERY_STYLE_ID : 'roe-auction-style';
-  var VIN_CACHE_PREFIX = 'ssap_bw_vin_';
 
   var STYLE_ID = 'roe-bw-clean';
   var IMAGES_STYLE_ID = 'roe-bw-images';
@@ -268,34 +267,14 @@
   var auctionTimer = null;
   var auctionSeq = 0;
 
-  function bimmerworkVinHash() {
-    var match = /\/vin\/([^/]+)/i.exec(location.pathname || '');
-    return match ? match[1] : '';
-  }
-
   function findAuctionVin() {
-    var vin = AUCTION ? AUCTION.findVin(document, location.href) : '';
-    var hash = bimmerworkVinHash();
-    if (vin && hash) {
-      try { localStorage.setItem(VIN_CACHE_PREFIX + hash, vin); } catch (e) { /* ignore */ }
-    }
-    if (!vin && hash) {
-      try { vin = AUCTION.normalizeVin(localStorage.getItem(VIN_CACHE_PREFIX + hash) || ''); } catch (e) { /* ignore */ }
-    }
-    return vin;
+    return AUCTION ? AUCTION.findVin(document, location.href) : '';
   }
 
+  // Auction photos live only on the Vehicle tab, above the vehicle summary table.
   function findAuctionAnchor() {
     var vehicle = document.getElementById('vehicle');
-    if (vehicle) return vehicle.closest('.table-responsive') || vehicle;
-    var firstCell = document.querySelector('td.roe-bw-option');
-    if (firstCell) {
-      var table = firstCell.closest('table');
-      var wrap = table && (table.closest('.table-responsive') || table);
-      if (wrap && wrap.parentNode) return wrap;
-    }
-    var firstTable = document.querySelector('.table-responsive, table');
-    return firstTable || null;
+    return vehicle ? (vehicle.closest('.table-responsive') || vehicle) : null;
   }
 
   function cleanupAuctionEl() {
@@ -331,7 +310,8 @@
       return;
     }
     var vin = findAuctionVin();
-    if (!vin) {
+    var anchor = findAuctionAnchor();
+    if (!vin || !anchor || !anchor.parentNode) {
       removeAuction();
       return;
     }

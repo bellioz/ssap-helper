@@ -159,17 +159,15 @@ BlockAway, Proxyium, ProxyPal, Reflect4-хосты, ProxFree и другие.
 #### Фото с аукциона bid.cars
 
 Переключатель **«Фото с аукциона bid.cars»** (`bimmerwork_auction`) показывает
-для VIN сохранённые с bid.cars фото: светлая карточка `.roe-auction-light`
-вставляется перед таблицей `#vehicle` (на вкладке Options — перед таблицей
-опций `.table-responsive`/первой таблицей). VIN определяется через
+для VIN сохранённые с bid.cars фото только на вкладке **Vehicle**: светлая
+карточка `.roe-auction-light` вставляется перед таблицей `#vehicle` (на вкладке
+Options без `#vehicle` карточка не показывается). VIN определяется через
 `AUCTION.findVin` (URL, JSON-LD, `<title>`, поля с `vin`, строка таблицы с
-меткой `VIN`, значение `<input>`, текст страницы); для вкладок
-`/vin/<hash>/...` найденный VIN запоминается в `localStorage` сайта под ключом
-`ssap_bw_vin_<hash>`, чтобы фото были доступны и на соседней вкладке Options.
-Карточка использует тот же lightbox и `AUCTION.createPhotoLoader()` для
-фоновой загрузки фото при ошибке прямого запроса; обновляется по
-`chrome.storage.onChanged` (`auction_cars`) и скрывается при выключении
-`bimmerwork_auction`, мастера bimmer.work или общего мастера.
+меткой `VIN`, значение `<input>`, текст страницы). Карточка использует тот же
+lightbox и `AUCTION.createPhotoLoader()` для фоновой загрузки фото при ошибке
+прямого запроса; обновляется по `chrome.storage.onChanged` (`auction_cars`) и
+скрывается при выключении `bimmerwork_auction`, мастера bimmer.work или общего
+мастера.
 
 ### bid.cars и фото на dec.vin и bimmer.work
 
@@ -531,7 +529,7 @@ dist/                    zip/crx/store zip (не коммитится)
 Репозиторий публичный: [`bellioz/ssap-helper`](https://github.com/bellioz/ssap-helper).
 Сайт расширения на GitHub Pages: <https://bellioz.github.io/ssap-helper/>
 (исходник — `index.html` и `site/`). Релизы публикуются на GitHub Releases
-(актуальный — `v6.3.14`): в каждом лежат
+(актуальный — `v6.3.15`): в каждом лежат
 ZIP, подписанный CRX и `updates.xml` для self-hosted автообновления. Workflow
 `.github/workflows/release.yml` собирает релиз по тегу `vX.Y.Z` и требует
 секрет `CRX_KEY_PEM`; workflow `.github/workflows/tests.yml` запускает тесты на

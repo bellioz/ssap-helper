@@ -413,6 +413,19 @@
     await waitFor(function () { return !!document.getElementById('roe-auction'); });
     check('auction local storage change -> gallery restored', !!document.getElementById('roe-auction'));
 
+    // Options tab has no #vehicle table: keep auction photos off it even if VIN is elsewhere on the page.
+    var vehicleTable = document.getElementById('vehicle');
+    vehicleTable.parentNode.removeChild(vehicleTable);
+    var optionsVinInput = document.createElement('input');
+    optionsVinInput.type = 'text';
+    optionsVinInput.setAttribute('value', window.__auctionVin);
+    document.body.appendChild(optionsVinInput);
+    window.__onChanged({ auction_cars: { oldValue: {}, newValue: {} } }, 'local');
+    await sleep(160);
+    check('auction gallery is not shown on Options tab (no Vehicle table)',
+      !document.getElementById('roe-auction'));
+    optionsVinInput.remove();
+
     var failed = results.filter(function (r) { return r.indexOf('FAIL') === 0; }).length;
     document.getElementById('out').textContent = results.join('\n') + '\nRESULT ' + (failed ? 'FAIL (' + failed + ')' : 'PASS');
   }

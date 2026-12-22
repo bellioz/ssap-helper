@@ -422,13 +422,13 @@ script `bidcars` (`settings.js`, `content-style.js`, `auction.js`, `bidcars.js`)
   `content-style.js` с id `roe-auction-style`.
 - `bimmerwork.js` (переключатель `bimmerwork_auction`) находит VIN через
   `AUCTION.findVin` (URL/JSON-LD/title/`vin`-поля, строка таблицы с меткой
-  `VIN`, значение `<input>`, текст страницы), запоминает VIN для пути
-  `/vin/<hash>/...` в `localStorage` (`ssap_bw_vin_<hash>`), читает запись из
-  `auction_cars` и вставляет светлую карточку `#roe-auction.roe-auction-light`
-  перед таблицей `#vehicle` (на Options — перед `.table-responsive`/первой
-  таблицей). Карточка переживает перерисовку через `MutationObserver`,
-  обновляется по `chrome.storage.onChanged` (`auction_cars`) и скрывается при
-  выключении `bimmerwork_auction`, мастера bimmer.work или общего мастера.
+  `VIN`, значение `<input>`, текст страницы), читает запись из `auction_cars`
+  и вставляет светлую карточку `#roe-auction.roe-auction-light` перед таблицей
+  `#vehicle` только на вкладке Vehicle; если `#vehicle` нет (вкладка Options),
+  карточка не показывается. Карточка переживает перерисовку через
+  `MutationObserver`, обновляется по `chrome.storage.onChanged`
+  (`auction_cars`) и скрывается при выключении `bimmerwork_auction`, мастера
+  bimmer.work или общего мастера.
 - Клик по миниатюре открывает встроенный lightbox (`.roe-lightbox` внутри
   блока): полноэкранный просмотр с кнопками ‹ ›, стрелками ← →, свайпом,
   полосой миниатюр, счётчиком «N / M» и закрытием по Esc / фону / ×.
