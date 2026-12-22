@@ -151,6 +151,13 @@
     items[0].click();
     check('lightbox: opens on photo click and locks scroll', lightbox.hidden === false &&
       document.documentElement.classList.contains('roe-auction-lock'));
+    var closeBtn = gallery.querySelector('.roe-lightbox-close');
+    check('lightbox: focuses close button on open', document.activeElement === closeBtn);
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Tab', bubbles: true, cancelable: true }));
+    check('lightbox: Tab moves focus to previous button',
+      document.activeElement === gallery.querySelector('.roe-lightbox-prev'));
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Tab', shiftKey: true, bubbles: true, cancelable: true }));
+    check('lightbox: Shift+Tab wraps focus to close button', document.activeElement === closeBtn);
     check('lightbox: starts at first photo', overlayCount.textContent === '1 / 3' &&
       overlayImg.getAttribute('src') === P1 && overlayImg.alt === car.title + ' — фото 1');
     check('lightbox: builds thumbnail strip', gallery.querySelectorAll('.roe-lightbox-thumb').length === 3 &&
