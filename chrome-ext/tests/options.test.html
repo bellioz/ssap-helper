@@ -77,6 +77,12 @@
       remove: function (query, cb) {
         window.__perm.removes.push(query);
         var origins = query && query.origins || [];
+        // Chrome may report false when several origins are removed in one call;
+        // options-actions must fall back to removing them one by one.
+        if (origins.length > 1) {
+          setTimeout(function () { cb(false); }, 0);
+          return;
+        }
         origins.forEach(function (o) { window.__perm.granted[o] = false; });
         setTimeout(function () { cb(true); }, 0);
       },
@@ -335,11 +341,13 @@
     check('bidcars label switches to off', bidcars.textContent === 'Выключить сохранение фото с bid.cars');
     check('bidcars enabled hint', q('#hint').textContent === 'Сохранение фото с bid.cars включено');
 
+    var bidcarsRemovesBefore = window.__perm.removes.length;
     bidcars.click();
-    await sleep(40);
-    check('bidcars removes bid.cars and mercury permissions on disable', window.__perm.removes.length === 2 &&
-      window.__perm.removes[1].origins.indexOf(BIDCARS_ORIGIN) !== -1 &&
-      window.__perm.removes[1].origins.indexOf(MERCURY_ORIGIN) !== -1);
+    await sleep(80);
+    check('bidcars removes bid.cars and mercury permissions one by one',
+      window.__perm.removes.length === bidcarsRemovesBefore + 2 &&
+      window.__perm.removes[bidcarsRemovesBefore].origins.join('|') === BIDCARS_ORIGIN &&
+      window.__perm.removes[bidcarsRemovesBefore + 1].origins.join('|') === MERCURY_ORIGIN);
     check('bidcars disables after remove', window.__perm.granted[BIDCARS_ORIGIN] === false &&
       window.__perm.granted[MERCURY_ORIGIN] === false &&
       !bidcars.classList.contains('is-on') && bidcars.getAttribute('aria-pressed') === 'false');

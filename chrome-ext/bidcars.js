@@ -1,5 +1,5 @@
 /*
- * SSAP Helper — bid.cars: "Сохранить фото в SSAP" button on lot pages.
+ * SSAP Helper — bid.cars: "Сохранить фото в SSAP Helper" button on lot pages.
  *
  * Registered dynamically by background.js only while the user granted the
  * optional https://*.bid.cars/* host permission (options → bid.cars). On a
@@ -22,14 +22,14 @@
     return;
   }
 
-  var VERSION = '6.3.15';
+  var VERSION = '6.3.16';
   var DEFAULTS = SETTINGS.defaults;
   var FEATURE = 'bidcars_save';
   var SITE_KEY = (self.__ROE_SITE_KEYS || {}).bidcars || '';
   var STYLE_ID = 'roe-bidcars-style';
   var BUTTON_ID = 'roe-bidcars-save';
-  var LABEL_SAVE = 'Сохранить фото в SSAP';
-  var LABEL_UPDATE = 'Обновить фото в SSAP';
+  var LABEL_SAVE = 'Сохранить фото в SSAP Helper';
+  var LABEL_UPDATE = 'Обновить фото в SSAP Helper';
 
   var CSS = [
     '.roe-bidcars-save{display:inline-flex;align-items:center;justify-content:center;gap:.4em;margin:0 0 .5rem;padding:.5rem .85rem;border:0;border-radius:6px;background:#2f6fd6;color:#fff;font:600 13px/1.25 Lato,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;cursor:pointer;white-space:nowrap;}',

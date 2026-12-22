@@ -71,6 +71,27 @@
         });
       }
 
+      // Remove origins one by one: Chrome may reject a combined remove() call
+      // with several origins (e.g. bid.cars + its mercury CDN), leaving the
+      // button stuck in the "on" state.
+      function removeOrigins(done) {
+        var remaining = origins.slice();
+        function next() {
+          if (!remaining.length) {
+            chrome.permissions.contains({ origins: origins }, function (granted) {
+              if (chrome.runtime.lastError) granted = false;
+              done(!!granted);
+            });
+            return;
+          }
+          chrome.permissions.remove({ origins: [remaining.shift()] }, function () {
+            if (chrome.runtime.lastError) void chrome.runtime.lastError;
+            next();
+          });
+        }
+        next();
+      }
+
       function toggle() {
         var btn = button();
         if (!btn) return;
@@ -79,10 +100,9 @@
           return;
         }
         if (enabled) {
-          chrome.permissions.remove({ origins: origins }, function (removed) {
-            var failed = !!chrome.runtime.lastError || !removed;
-            render(failed);
-            setHint(failed ? config.failOffHint : config.offHint);
+          removeOrigins(function (stillGranted) {
+            render(stillGranted);
+            setHint(stillGranted ? config.failOffHint : config.offHint);
           });
           return;
         }

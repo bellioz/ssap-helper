@@ -82,7 +82,7 @@
     check('button inserted at the top of the gallery', !!button() &&
       button().parentNode.id === 'productContainer' &&
       button().parentNode.firstElementChild === button() &&
-      button().textContent === 'Сохранить фото в SSAP');
+      button().textContent === 'Сохранить фото в SSAP Helper');
     check('button style injected', !!document.getElementById('roe-bidcars-style'));
     check('button id is unique', document.querySelectorAll('#roe-bidcars-save').length === 1);
 
@@ -99,7 +99,7 @@
 
     await sleep(2150);
     check('button returns to update label', !!button() &&
-      button().textContent === 'Обновить фото в SSAP · 2' &&
+      button().textContent === 'Обновить фото в SSAP Helper · 2' &&
       !button().classList.contains('is-saved') && button().dataset.state === 'idle');
 
     applySettings({ bidcars_save: false });
@@ -109,7 +109,7 @@
     applySettings({ bidcars_save: true });
     await sleep(120);
     check('feature on restores button with saved count', !!button() &&
-      button().textContent === 'Обновить фото в SSAP · 2');
+      button().textContent === 'Обновить фото в SSAP Helper · 2');
 
     applySettings({ bidcars_master: false });
     await sleep(80);

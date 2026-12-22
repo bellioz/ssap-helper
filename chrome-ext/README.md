@@ -23,7 +23,7 @@ chrome-ext/
   decvin.js              dec.vin: поиск по опциям, промо, web-proxy, галерея фото (изолированный мир)
   option-search.js       общая логика поиска по опциям и панель для dec.vin и bimmer.work
   auction.js             bid.cars: разбор VIN/фото, chrome.storage.local, галерея для dec.vin и bimmer.work
-  bidcars.js             bid.cars: кнопка «Сохранить фото в SSAP» (динамический скрипт)
+  bidcars.js             bid.cars: кнопка «Сохранить фото в SSAP Helper» (динамический скрипт)
   bimmerwork.js          поиск опций, компактный вид, чистка промо и фото с аукциона на bimmer.work
   generations.html/.css/.js  страница справочника поколений BMW
   generations-data.js    сгенерированные данные из tools/bmw_generations
@@ -398,7 +398,7 @@ script `bidcars` (`settings.js`, `content-style.js`, `auction.js`, `bidcars.js`)
 только для фоновой загрузки фото, если прямой запрос с CDN не удался (например,
 на проксированных страницах dec.vin).
 
-- `bidcars.js` вставляет кнопку **«Сохранить фото в SSAP»** в начало
+- `bidcars.js` вставляет кнопку **«Сохранить фото в SSAP Helper»** в начало
   `#productContainer` на страницах `/lot/...` (переживает перерисовку галереи
   через `MutationObserver`). По клику `auction.js` берёт
   VIN (URL/JSON-LD/title/поля `vin`), название, аукцион, дату, номер и URL лота,

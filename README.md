@@ -195,7 +195,7 @@ SSAP»** (`bidcars.js`):
   повторное сохранение того же VIN перезаписывает запись, при больше 500
   записях удаляются самые старые. Хранятся именно URL фото (файлы не
   скачиваются), поэтому для показа нужен интернет;
-- кнопка показывает состояние «Сохранить фото в SSAP» / «Обновить фото в SSAP
+- кнопка показывает состояние «Сохранить фото в SSAP Helper» / «Обновить фото в SSAP Helper
   · N» / «Сохранено: N фото ✓» или ошибку, если VIN/фото не найдены; после
   перерисовки галереи кнопка возвращается через `MutationObserver`.
 
@@ -306,7 +306,7 @@ service worker проверяет, что URL — `https://mercury.bid.cars/...`
 | **realoem.com** | «Блокировка рекламы», «Группировка по рынку», «Коды опций отображаются текстом», «Копирование «For vehicles with»», «Подсветка Yes / No»; действие «Скопировать отчёт о рекламе» |
 | **dec.vin** | «Поиск по опциям», «Блокировка рекламы», «Фото с аукциона bid.cars»; действие «Включить работу через web-proxy» и спойлер со ссылками на прокси |
 | **bimmer.work** | «Поиск по опциям», «Блокировка рекламы», «Компактное отображение опций», «Фото с аукциона bid.cars» |
-| **bid.cars** | «Кнопка «Сохранить фото в SSAP» на странице лота»; действие «Включить сохранение фото с bid.cars» (запрос опционального доступа к `bid.cars`) |
+| **bid.cars** | «Кнопка «Сохранить фото в SSAP Helper» на странице лота»; действие «Включить сохранение фото с bid.cars» (запрос опционального доступа к `bid.cars`) |
 
 Ключи настроек в `chrome.storage.sync`: `master`, `realoem_master`, `clean`,
 `xref`, `delink`, `copy`, `highlight`, `decvin_master`, `decvin_search`,
@@ -395,7 +395,7 @@ powershell -ExecutionPolicy Bypass -File chrome-ext/tests/run.ps1
   URL/JSON-LD/таблицы/поля ввода/текста, фото bid.cars (pluto → mercury, фильтр
   по VIN, сортировка), сохранение/чтение/удаление в `chrome.storage.local`,
   загрузчик фото с кэшем, разметка галереи и lightbox;
-- `tests/bidcars.test.html` — кнопка «Сохранить фото в SSAP» на странице лота
+- `tests/bidcars.test.html` — кнопка «Сохранить фото в SSAP Helper» на странице лота
   bid.cars, сохранение VIN и фото по клику, состояния кнопки, возврат после
   перерисовки, выключение мастер-переключателями;
 - `tests/background.test.html` — service worker: замена устаревшей регистрации
@@ -493,7 +493,7 @@ chrome-ext/
   decvin.js              dec.vin: поиск по опциям, промо-блоки, web-proxy, галерея фото
   option-search.js       общие логика, панель и стили поиска (dec.vin, bimmer.work)
   auction.js             bid.cars: VIN/фото, chrome.storage.local, галерея для dec.vin
-  bidcars.js             bid.cars: кнопка «Сохранить фото в SSAP» (динамический скрипт)
+  bidcars.js             bid.cars: кнопка «Сохранить фото в SSAP Helper» (динамический скрипт)
   bimmerwork.js          bimmer.work: поиск, чистка промо, компактный вид
   generations.html/.css/.js   страница справочника поколений BMW
   generations-data.js    сгенерированные данные из tools/bmw_generations
@@ -529,7 +529,7 @@ dist/                    zip/crx/store zip (не коммитится)
 Репозиторий публичный: [`bellioz/ssap-helper`](https://github.com/bellioz/ssap-helper).
 Сайт расширения на GitHub Pages: <https://bellioz.github.io/ssap-helper/>
 (исходник — `index.html` и `site/`). Релизы публикуются на GitHub Releases
-(актуальный — `v6.3.15`): в каждом лежат
+(актуальный — `v6.3.16`): в каждом лежат
 ZIP, подписанный CRX и `updates.xml` для self-hosted автообновления. Workflow
 `.github/workflows/release.yml` собирает релиз по тегу `vX.Y.Z` и требует
 секрет `CRX_KEY_PEM`; workflow `.github/workflows/tests.yml` запускает тесты на

@@ -413,6 +413,14 @@
     await waitFor(function () { return !!document.getElementById('roe-auction'); });
     check('auction local storage change -> gallery restored', !!document.getElementById('roe-auction'));
 
+    var galleryRef = document.getElementById('roe-auction');
+    var noise = document.createElement('div');
+    document.body.appendChild(noise);
+    noise.remove();
+    await sleep(180);
+    check('auction gallery is not rebuilt on unrelated DOM mutation',
+      document.getElementById('roe-auction') === galleryRef);
+
     // Options tab has no #vehicle table: keep auction photos off it even if VIN is elsewhere on the page.
     var vehicleTable = document.getElementById('vehicle');
     vehicleTable.parentNode.removeChild(vehicleTable);

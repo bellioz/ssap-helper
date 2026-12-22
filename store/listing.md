@@ -35,7 +35,7 @@ bimmer.work
 • Скрываются баннеры, донаты и рекламные блоки.
 
 bid.cars, фото на dec.vin и bimmer.work
-• На странице лота bid.cars появляется кнопка «Сохранить фото в SSAP»: она запоминает VIN и ссылки на фотографии лота в локальной базе расширения.
+• На странице лота bid.cars появляется кнопка «Сохранить фото в SSAP Helper»: она запоминает VIN и ссылки на фотографии лота в локальной базе расширения.
 • При декодировании этого VIN на dec.vin сохранённые фото показываются прямо на странице под блоком «Vehicle photos»: клик открывает просмотр с листанием стрелками влево-вправо, миниатюрами и закрытием по Esc; можно перейти на лот или удалить запись.
 • На bimmer.work сохранённые фото показываются только на вкладке Vehicle — над таблицей автомобиля, в светлой карточке.
 • Всё хранится только в вашем браузере, без серверов и аккаунтов. Фото загружаются с сервера bid.cars и требуют интернета.
@@ -80,7 +80,7 @@ clipboardWrite — Copies option codes and tables only when the user clicks copy
 scripting — Registers optional content scripts (decvin-proxy for the web-proxy feature, bidcars for saving auction photos) at runtime only after the user grants the corresponding optional host permission.
 Host permissions (realoem.com, dec.vin, bimmer.work) — Inject the extension UI and features into these three sites.
 Optional host permission (*://*/*) — Used only when the user explicitly enables the optional web-proxy feature for dec.vin; the script verifies the page belongs to dec.vin before acting.
-Optional host permission (*://*.bid.cars/*) — Used only when the user explicitly enables photo saving on bid.cars in Options → bid.cars; injects the "Сохранить фото в SSAP" button on lot pages and stores VIN + photo URLs in chrome.storage.local.
+Optional host permission (*://*.bid.cars/*) — Used only when the user explicitly enables photo saving on bid.cars in Options → bid.cars; injects the "Сохранить фото в SSAP Helper" button on lot pages and stores VIN + photo URLs in chrome.storage.local.
 Optional host permission (https://mercury.bid.cars/*) — Used only to load saved auction photos directly in the extension background when the dec.vin page is opened through a web proxy (the proxy service worker blocks cross-origin images); images are fetched from the public bid.cars photo CDN and returned to the local gallery, nothing is sent to third parties.
 ```
 
@@ -89,5 +89,5 @@ Optional host permission (https://mercury.bid.cars/*) — Used only to load save
 **Test instructions / notes for reviewer:**
 
 ```
-The extension works on realoem.com (showparts/partxref pages), dec.vin result pages and bimmer.work options pages. An optional web-proxy mode for dec.vin asks for an additional host permission only after the user enables it in Options → dec.vin. Photo saving from bid.cars is optional too: after enabling it in Options → bid.cars and granting the bid.cars host permission, a "Сохранить фото в SSAP" button appears on bid.cars lot pages; saved VINs and photo URLs are stored locally and shown in a gallery on dec.vin result pages with the same VIN.
+The extension works on realoem.com (showparts/partxref pages), dec.vin result pages and bimmer.work options pages. An optional web-proxy mode for dec.vin asks for an additional host permission only after the user enables it in Options → dec.vin. Photo saving from bid.cars is optional too: after enabling it in Options → bid.cars and granting the bid.cars host permission, a "Сохранить фото в SSAP Helper" button appears on bid.cars lot pages; saved VINs and photo URLs are stored locally and shown in a gallery on dec.vin result pages with the same VIN.
 ```

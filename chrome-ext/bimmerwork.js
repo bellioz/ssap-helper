@@ -266,6 +266,7 @@
   var auctionObserver = null;
   var auctionTimer = null;
   var auctionSeq = 0;
+  var auctionRenderedStamp = '';
 
   function findAuctionVin() {
     return AUCTION ? AUCTION.findVin(document, location.href) : '';
@@ -288,6 +289,7 @@
     cleanupAuctionEl();
     if (auctionEl && auctionEl.parentNode) auctionEl.parentNode.removeChild(auctionEl);
     auctionEl = null;
+    auctionRenderedStamp = '';
     if (auctionObserver) auctionObserver.takeRecords();
   }
 
@@ -322,6 +324,19 @@
         removeAuction();
         return;
       }
+      var currentAnchor = findAuctionAnchor();
+      if (!currentAnchor || !currentAnchor.parentNode) {
+        removeAuction();
+        return;
+      }
+      var stamp = String(car.savedAt || '');
+      if (auctionEl && auctionEl.parentNode &&
+          auctionEl.getAttribute('data-vin') === vin &&
+          auctionRenderedStamp === stamp &&
+          auctionEl.nextElementSibling === currentAnchor) {
+        if (auctionObserver) auctionObserver.takeRecords();
+        return;
+      }
       cleanupAuctionEl();
       var gallery = AUCTION.createGallery(car, {
         light: true,
@@ -329,6 +344,7 @@
         onRemoved: function () {
           if (auctionEl === gallery) {
             auctionEl = null;
+            auctionRenderedStamp = '';
             if (auctionObserver) auctionObserver.takeRecords();
           }
         }
@@ -336,6 +352,7 @@
       gallery.setAttribute('data-vin', vin);
       if (!placeAuction(gallery)) return;
       auctionEl = gallery;
+      auctionRenderedStamp = stamp;
       if (auctionObserver) auctionObserver.takeRecords();
     });
   }
