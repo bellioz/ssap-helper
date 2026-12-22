@@ -42,6 +42,22 @@ function legacyCopy(text) {
   }
 }
 
+// Возвращает true, если Clipboard API доступен и попытка записи запущена.
+function writeWithClipboardApi(text, finish) {
+  if (!navigator.clipboard || !navigator.clipboard.writeText) return false;
+  try {
+    var p = navigator.clipboard.writeText(text);
+    if (p && typeof p.then === 'function') {
+      p.then(function () { finish(true); }, function () { finish(false); });
+    } else {
+      finish(true);
+    }
+  } catch (e) {
+    finish(false);
+  }
+  return true;
+}
+
 // Clipboard API → execCommand.
 // Если браузер не ответил (нет разрешения/фокуса), через 1,5 с пробуем запасной способ.
 function copyToClipboard(text) {
@@ -57,22 +73,10 @@ function copyToClipboard(text) {
       else reject(new Error('clipboard'));
     }
 
-    if (navigator.clipboard && navigator.clipboard.writeText) {
-      try {
-        var p = navigator.clipboard.writeText(text);
-        if (p && typeof p.then === 'function') {
-          p.then(function () { finish(true); }, function () { finish(false); });
-        } else {
-          finish(true);
-        }
-      } catch (e) {
-        finish(false);
-        return;
-      }
+    if (writeWithClipboardApi(text, finish)) {
       if (!settled) timer = setTimeout(function () { finish(false); }, 1500);
       return;
     }
-
     finish(false);
   });
 }

@@ -221,8 +221,7 @@
 
   self.SSAP_BIDCARS = {
     version: VERSION,
-    isEnabled: function () { return enabled; },
-    attach: attach
+    isEnabled: function () { return enabled; }
   };
 
   init();

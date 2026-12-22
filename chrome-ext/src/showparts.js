@@ -51,27 +51,38 @@ function norm(s) {
 }
 
 // Текст узла/фрагмента, разбитый на строки (учитываются <br> и блочные элементы)
+function appendLineChildren(node, parts) {
+  for (var child = node.firstChild; child; child = child.nextSibling) collectLineParts(child, parts);
+}
+
+function isIgnoredLineElement(node) {
+  if (node.classList && node.classList.contains('roec-btn')) return true;
+  var tag = node.tagName;
+  return tag === 'SCRIPT' || tag === 'STYLE' || tag === 'NOSCRIPT';
+}
+
+function appendBlockLine(node, parts) {
+  var isBlock = !!BLOCK_TAGS[node.tagName];
+  if (isBlock) parts.push('\n');
+  appendLineChildren(node, parts);
+  if (isBlock) parts.push('\n');
+}
+
+function collectLineParts(node, parts) {
+  if (!node) return;
+  if (node.nodeType === 3) { parts.push(node.nodeValue); return; }
+  if (node.nodeType === 9 || node.nodeType === 11) { // document / fragment
+    appendLineChildren(node, parts);
+    return;
+  }
+  if (node.nodeType !== 1 || isIgnoredLineElement(node)) return;
+  if (node.tagName === 'BR') { parts.push('\n'); return; }
+  appendBlockLine(node, parts);
+}
+
 function linesFromNode(node) {
   var parts = [];
-
-  (function walk(n) {
-    if (!n) return;
-    if (n.nodeType === 3) { parts.push(n.nodeValue); return; }
-    if (n.nodeType === 9 || n.nodeType === 11) { // document / fragment
-      for (var f = n.firstChild; f; f = f.nextSibling) walk(f);
-      return;
-    }
-    if (n.nodeType !== 1) return;
-    if (n.classList && n.classList.contains('roec-btn')) return;
-    var tag = n.tagName;
-    if (tag === 'SCRIPT' || tag === 'STYLE' || tag === 'NOSCRIPT') return;
-    if (tag === 'BR') { parts.push('\n'); return; }
-    var isBlock = !!BLOCK_TAGS[tag];
-    if (isBlock) parts.push('\n');
-    for (var c = n.firstChild; c; c = c.nextSibling) walk(c);
-    if (isBlock) parts.push('\n');
-  })(node);
-
+  collectLineParts(node, parts);
   return parts.join('')
     .split('\n')
     .map(norm)
@@ -180,6 +191,10 @@ function formatExpression(groups) {
   return groups.length > 1 ? formatOr(groups) : formatAnd(groups[0] || []);
 }
 
+function parenthesizeExpression(groups, text) {
+  return groups.length > 1 ? '(' + text + ')' : text;
+}
+
 function formatBlock(groups, globals) {
   var ownFlat = flattenGroups(groups);
   var globalFlat = flattenGroups(globals);
@@ -193,9 +208,7 @@ function formatBlock(groups, globals) {
   var ownText = ownFlat.length ? formatExpression(groups) : '';
 
   if (globalText && ownText) {
-    if (globals.length > 1) globalText = '(' + globalText + ')';
-    if (groups.length > 1) ownText = '(' + ownText + ')';
-    return globalText + ' and ' + ownText;
+    return parenthesizeExpression(globals, globalText) + ' and ' + parenthesizeExpression(groups, ownText);
   }
   return globalText || ownText;
 }
@@ -423,72 +436,76 @@ function chooseNames(primary, wide, count) {
   return primary;
 }
 
-function parseCodesAndNames(block) {
+function collectAnchorCodes(block) {
   var codes = [];
+  var anchors = block.anchors || [];
+  anchors.forEach(function (a) {
+    var m = norm(a.textContent).match(CODE_TOKEN);
+    if (!m) return;
+    var code = m[0].toUpperCase();
+    if (codes.some(function (c) { return c.code === code; })) return;
+    codes.push({ code: code, state: findState(a, code, block) });
+  });
+  return codes;
+}
+
+function readAnchorNames(block, anchors, count) {
+  var hdrOffset = headerEndOffset(block.headerNode);
+  // Имена после последнего якоря: на случай, если они вынесены за <a>.
+  var primary = readNames(
+    rangeLines(block.headerNode, hdrOffset, anchors[0], 0),
+    count
+  );
+  // Широкий диапазон — до конца родителя последнего якоря (захватывает
+  // названия, вынесенные за пределы ссылки).
+  var last = anchors[anchors.length - 1];
+  var endEl = last.parentElement || last;
+  var wide = readNames(
+    rangeLines(block.headerNode, hdrOffset, endEl, endEl.childNodes.length),
+    count
+  );
+  return chooseNames(primary, wide, count);
+}
+
+function collectStateCodesAndNames(block) {
+  var lines = rangeLines(
+    block.headerNode, 0,
+    block.endNode || block.scope,
+    block.endNode ? 0 : block.scope.childNodes.length
+  );
+  var text = lines.join('\n');
+  var codes = [];
+  var seen = {};
+  var m;
+  CODE_STATE_G.lastIndex = 0;
+  while ((m = CODE_STATE_G.exec(text))) {
+    var code = m[1].toUpperCase();
+    if (seen[code]) continue;
+    seen[code] = 1;
+    codes.push({ code: code, state: m[2].toLowerCase() });
+  }
+  var fallback = readNames(lines, codes.length);
+  return { codes: codes, names: fallback.names, connectors: fallback.connectors };
+}
+
+function parseCodesAndNames(block) {
+  var codes = collectAnchorCodes(block);
   var names = [];
   var connectors = [];
-  var anchors = block.anchors;
-  var hdrOffset = headerEndOffset(block.headerNode);
-
-  if (anchors.length) {
-    anchors.forEach(function (a) {
-      var m = norm(a.textContent).match(CODE_TOKEN);
-      if (!m) return;
-      var code = m[0].toUpperCase();
-      if (codes.some(function (c) { return c.code === code; })) return;
-      codes.push({ code: code, state: findState(a, code, block) });
-    });
-  }
-
   if (codes.length) {
-    // названия — от конца заголовка до первого кода
-    var primary = readNames(
-      rangeLines(block.headerNode, hdrOffset, anchors[0], 0),
-      codes.length
-    );
-
-    // запасной вариант — до конца ячейки последнего кода (покрывает
-    // названия, стоящие между кодами)
-    var last = anchors[anchors.length - 1];
-    var endEl = last.parentElement || last;
-    var wide = readNames(
-      rangeLines(block.headerNode, hdrOffset, endEl, endEl.childNodes.length),
-      codes.length
-    );
-
-    var chosen = chooseNames(primary, wide, codes.length);
+    var chosen = readAnchorNames(block, block.anchors, codes.length);
     names = chosen.names;
     connectors = chosen.connectors;
-  }
-
-  // Запасной вариант: коды в тексте, без ссылок
-  if (!codes.length) {
-    var lines = rangeLines(
-      block.headerNode, 0,
-      block.endNode || block.scope,
-      block.endNode ? 0 : block.scope.childNodes.length
-    );
-    var text = lines.join('\n');
-    var seen = {};
-    var m;
-    CODE_STATE_G.lastIndex = 0;
-    while ((m = CODE_STATE_G.exec(text))) {
-      var code = m[1].toUpperCase();
-      if (seen[code]) continue;
-      seen[code] = 1;
-      codes.push({ code: code, state: m[2].toLowerCase() });
-    }
-
-    var fallback = readNames(lines, codes.length);
+  } else {
+    var fallback = collectStateCodesAndNames(block);
+    codes = fallback.codes;
     names = fallback.names;
     connectors = fallback.connectors;
   }
-
   if (names.length > codes.length) {
     names = names.slice(0, codes.length);
     connectors = connectors.slice(0, Math.max(0, codes.length - 1));
   }
-
   return { codes: codes, names: names, connectors: connectors };
 }
 
@@ -598,6 +615,14 @@ function wrapStatesInNode(node) {
   node.parentNode.replaceChild(frag, node);
 }
 
+function isStateTextNode(node) {
+  var value = node.nodeValue;
+  if (!value) return false;
+  var parent = node.parentElement;
+  if (parent && parent.closest('.roec-btn, .roec-state')) return false;
+  return /^(Yes|No)$/i.test(value.trim()) || /=\s*(Yes|No)/i.test(value);
+}
+
 function highlightBlockStates(block) {
   if (!CFG.highlightStates) return;
   var root = (block.headerEl && block.headerEl.closest('tr')) || block.scope;
@@ -605,16 +630,9 @@ function highlightBlockStates(block) {
 
   var walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, null);
   var nodes = [];
-  var n;
-  while ((n = walker.nextNode())) {
-    var v = n.nodeValue;
-    if (!v) continue;
-    var pe = n.parentElement;
-    if (pe && pe.closest('.roec-btn, .roec-state')) continue;
-    var alone = /^(Yes|No)$/i.test(v.trim());
-    var afterEq = /=\s*(Yes|No)/i.test(v);
-    if (!alone && !afterEq) continue;
-    nodes.push(n);
+  var node;
+  while ((node = walker.nextNode())) {
+    if (isStateTextNode(node)) nodes.push(node);
   }
   nodes.forEach(wrapStatesInNode);
 }
@@ -743,18 +761,19 @@ function isOwnNode(n) {
   );
 }
 
+function isInsideOwnButton(target) {
+  if (!target) return false;
+  var el = target.nodeType === 1 ? target : target.parentElement;
+  return !!(el && el.closest && el.closest('.roec-btn'));
+}
+
 function isOwnMutation(m) {
   if (m.type === 'attributes') return true;
-  var t = m.target;
-  if (t) {
-    var el = t.nodeType === 1 ? t : t.parentElement;
-    if (el && el.closest && el.closest('.roec-btn')) return true;
-  }
+  if (isInsideOwnButton(m.target)) return true;
   var added = Array.prototype.slice.call(m.addedNodes || []);
   var removed = Array.prototype.slice.call(m.removedNodes || []);
   var all = added.concat(removed);
-  if (!all.length) return true;
-  return all.every(isOwnNode);
+  return !all.length || all.every(isOwnNode);
 }
 
 var rebuildTimer = null;

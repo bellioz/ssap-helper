@@ -138,19 +138,24 @@ function extractTableData(table) {
 
 /* ========== Main ========== */
 
+function parseMarketListItem(li) {
+    let child = li.firstChild;
+    while (child && child.nodeType === 3 && !child.textContent.trim()) child = child.nextSibling;
+    const text = child && child.nodeType === 3 ? child.textContent.replace(/\s+/g, ' ').trim() : '';
+    const p = parseEntry(text);
+    if (!p) return null;
+    const a = li.querySelector('a');
+    const link = a ? { href: a.getAttribute('href'), text: a.textContent } : null;
+    return { p, link };
+}
+
 function collectMarketEntries(ul) {
     const usEntries = [];
     const otherEntries = [];
-    const items = ul.querySelectorAll('li');
-    for (const li of items) {
-        let child = li.firstChild;
-        while (child && child.nodeType === 3 && !child.textContent.trim()) child = child.nextSibling;
-        const text = child && child.nodeType === 3 ? child.textContent.replace(/\s+/g, ' ').trim() : '';
-        const p = parseEntry(text);
-        if (!p) continue;
-        const a = li.querySelector('a');
-        const link = a ? { href: a.getAttribute('href'), text: a.textContent } : null;
-        (p.market === US_MARKET ? usEntries : otherEntries).push({ p, link });
+    for (const li of ul.querySelectorAll('li')) {
+        const entry = parseMarketListItem(li);
+        if (!entry) continue;
+        (entry.p.market === US_MARKET ? usEntries : otherEntries).push(entry);
     }
     return { usEntries, otherEntries };
 }

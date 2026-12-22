@@ -112,8 +112,7 @@
       return {
         toggle: toggle,
         init: init,
-        refresh: refresh,
-        isEnabled: function () { return enabled; }
+        refresh: refresh
       };
     }
 
@@ -186,9 +185,7 @@
         croxy: toggleCroxy,
         bidcars: toggleBidcars
       },
-      initPermissions: initPermissions,
-      isCroxyEnabled: function () { return permissionActions.croxy.isEnabled(); },
-      isBidcarsEnabled: function () { return permissionActions.bidcars.isEnabled(); }
+      initPermissions: initPermissions
     };
   }
 
