@@ -145,39 +145,43 @@ function detectSeriesInfo(entries) {
 
 /* ========== Table ========== */
 
-function buildTable(label, entries, showTrans) {
-    if (!entries.length) return '';
-    const isOther = label.startsWith('Other');
-    const cls = isOther ? ' collapsed' : '';
-    const disp = isOther ? ' style="display:none"' : '';
-
-    let h = `<button type="button" class="gh${cls}" data-gh="1" aria-expanded="${isOther ? 'false' : 'true'}">${label} <span class="count">${entries.length}</span></button>`;
-    h += `<div class="gc"${disp}><table>`;
-    h += '<thead><tr>';
+function buildTableHead(showTrans) {
+    let h = '<thead><tr>';
     h += '<th scope="col" data-sort="trim" tabindex="0" aria-sort="none">Trim<span class="sort"></span></th>';
     h += '<th scope="col" data-sort="body" tabindex="0" aria-sort="none">Body<span class="sort"></span></th>';
     h += '<th scope="col" data-sort="engine" tabindex="0" aria-sort="none">Engine<span class="sort"></span></th>';
     if (showTrans) h += '<th scope="col" data-sort="trans" tabindex="0" aria-sort="none">Trans<span class="sort"></span></th>';
     h += '<th scope="col" data-sort="market" tabindex="0" aria-sort="none">Market<span class="sort"></span></th>';
-    h += '<th scope="col">Link</th></tr></thead><tbody>';
+    h += '<th scope="col">Link</th></tr></thead>';
+    return h;
+}
 
-    for (const entry of entries) {
-        const e = entry.p;
-        const link = entry.link;
-        const isUs = e.market === US_MARKET;
-        const rowCls = isUs ? ' class="rgw-us"' : '';
-        const partLink = link && link.href
-            ? `<a href="${escapeHtml(toFullUrl(link.href))}" target="_blank">${escapeHtml(link.text)}</a>`
-            : '';
-        h += `<tr${rowCls}>`;
-        h += `<td class="c-trim">${escapeHtml(e.trim)}</td>`;
-        h += `<td class="c-body">${escapeHtml(e.body)}</td>`;
-        h += `<td class="c-eng">${escapeHtml(e.engine)}</td>`;
-        if (showTrans) h += `<td class="c-trans">${escapeHtml(e.transmission)}</td>`;
-        h += `<td class="c-mkt">${escapeHtml(e.market)}</td>`;
-        h += `<td class="c-link">${partLink}</td>`;
-        h += '</tr>';
-    }
+function buildTableRow(entry, showTrans) {
+    const e = entry.p;
+    const link = entry.link;
+    const rowCls = e.market === US_MARKET ? ' class="rgw-us"' : '';
+    const partLink = link && link.href
+        ? `<a href="${escapeHtml(toFullUrl(link.href))}" target="_blank">${escapeHtml(link.text)}</a>`
+        : '';
+    let h = `<tr${rowCls}>`;
+    h += `<td class="c-trim">${escapeHtml(e.trim)}</td>`;
+    h += `<td class="c-body">${escapeHtml(e.body)}</td>`;
+    h += `<td class="c-eng">${escapeHtml(e.engine)}</td>`;
+    if (showTrans) h += `<td class="c-trans">${escapeHtml(e.transmission)}</td>`;
+    h += `<td class="c-mkt">${escapeHtml(e.market)}</td>`;
+    h += `<td class="c-link">${partLink}</td>`;
+    h += '</tr>';
+    return h;
+}
+
+function buildTable(label, entries, showTrans) {
+    if (!entries.length) return '';
+    const isOther = label.startsWith('Other');
+    const cls = isOther ? ' collapsed' : '';
+    const disp = isOther ? ' style="display:none"' : '';
+    let h = `<button type="button" class="gh${cls}" data-gh="1" aria-expanded="${isOther ? 'false' : 'true'}">${label} <span class="count">${entries.length}</span></button>`;
+    h += `<div class="gc"${disp}><table>` + buildTableHead(showTrans) + '<tbody>';
+    for (const entry of entries) h += buildTableRow(entry, showTrans);
     h += '</tbody></table></div>';
     return h;
 }
@@ -228,15 +232,10 @@ function extractTableData(table) {
 
 /* ========== Main ========== */
 
-function groupMarkets() {
-    const div = document.querySelector('div.partSearchResults');
-    const ul = div && div.querySelector('ul');
-    if (!ul || div.querySelector('.rgw') || !isDetailView(div)) return;
-
+function collectMarketEntries(ul) {
     const usEntries = [];
     const otherEntries = [];
     const items = ul.querySelectorAll('li');
-
     for (const li of items) {
         let child = li.firstChild;
         while (child && child.nodeType === 3 && !child.textContent.trim()) child = child.nextSibling;
@@ -247,39 +246,25 @@ function groupMarkets() {
         const link = a ? { href: a.getAttribute('href'), text: a.textContent } : null;
         (p.market === US_MARKET ? usEntries : otherEntries).push({ p, link });
     }
+    return { usEntries, otherEntries };
+}
 
-    if (!usEntries.length && !otherEntries.length) return;
-
-    const showTrans = [...usEntries, ...otherEntries].some(e => e.p.transmission);
-
-    const info = detectSeriesInfo(usEntries);
-    const usLabel = 'US Models' + (info.label ? ` — ${info.label}` : '') + info.suffix;
-
-    const html = buildTable(usLabel, usEntries, showTrans) + buildTable('Other Markets', otherEntries, showTrans);
-
-    const wrap = document.createElement('div');
-    wrap.className = 'rgw' + (showTrans ? '' : ' no-trans');
-    wrap.innerHTML = html;
-
+function createMarketToolbar(div) {
     const bar = document.createElement('div');
     bar.className = 'rgw-bar';
-
     const orig = document.createElement('button');
     orig.type = 'button';
     orig.textContent = 'show original';
     orig.dataset.og = '1';
     orig.setAttribute('aria-pressed', 'false');
-
     const copyBtn = document.createElement('button');
     copyBtn.type = 'button';
     copyBtn.textContent = 'copy table';
     copyBtn.dataset.copy = '1';
-
     const status = document.createElement('span');
     status.className = 'rgw-status';
     status.setAttribute('role', 'status');
     status.setAttribute('aria-live', 'polite');
-
     orig.addEventListener('click', e => {
         e.preventDefault();
         e.stopPropagation();
@@ -290,9 +275,28 @@ function groupMarkets() {
         e.stopPropagation();
         copyTable(div, copyBtn, status);
     });
-
     bar.append(orig, copyBtn, status);
-    div.insertBefore(bar, ul);
+    return bar;
+}
+
+function groupMarkets() {
+    const div = document.querySelector('div.partSearchResults');
+    const ul = div && div.querySelector('ul');
+    if (!ul || div.querySelector('.rgw') || !isDetailView(div)) return;
+
+    const { usEntries, otherEntries } = collectMarketEntries(ul);
+    if (!usEntries.length && !otherEntries.length) return;
+
+    const showTrans = [...usEntries, ...otherEntries].some(e => e.p.transmission);
+    const info = detectSeriesInfo(usEntries);
+    const usLabel = 'US Models' + (info.label ? ` — ${info.label}` : '') + info.suffix;
+    const html = buildTable(usLabel, usEntries, showTrans) + buildTable('Other Markets', otherEntries, showTrans);
+
+    const wrap = document.createElement('div');
+    wrap.className = 'rgw' + (showTrans ? '' : ' no-trans');
+    wrap.innerHTML = html;
+
+    div.insertBefore(createMarketToolbar(div), ul);
     div.insertBefore(wrap, ul);
     ul.style.display = 'none';
 }
@@ -328,91 +332,88 @@ function copyTable(div, button, status) {
     });
 }
 
+const STYLES = `
+    .rgw{margin:8px 0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;}
+    .rgw .gh{display:block;width:100%;box-sizing:border-box;border:0;text-align:left;font-family:inherit;line-height:1.35;background:#1a73e8;color:#fff;padding:5px 12px;font-weight:700;font-size:15px;border-radius:4px;margin:8px 0 0 0;cursor:pointer;user-select:none;}
+    .rgw .gh:hover{opacity:0.9;}
+    .rgw .gh.collapsed::before{content:"\\25B8 ";}.rgw .gh::before{content:"\\25BE ";}
+    .rgw .gh .count{font-weight:400;font-size:12px;margin-left:6px;opacity:0.8;}
+    .rgw .gc{margin:2px 0 4px 0;overflow-x:auto;}
+    .rgw table{border-collapse:collapse;width:100%;font-size:13px;white-space:nowrap;}
+    .rgw th{background:#e8e8e8;padding:4px 8px;text-align:left;font-weight:600;cursor:pointer;user-select:none;border-bottom:2px solid #ccc;}
+    .rgw th:hover{background:#ddd;}
+    .rgw th .sort{color:#888;font-size:10px;margin-left:3px;}
+    .rgw td{padding:3px 8px;border-bottom:1px solid #eee;vertical-align:top;}
+    .rgw tr:hover td{background:#f0f6ff;}
+    .rgw tr.rgw-us td{background:#f5f8ff;}
+    .rgw tr.rgw-us:hover td{background:#e8f0fe;}
+    .rgw .c-trim{font-weight:600;}
+    .rgw .c-eng{color:#d32f2f;font-weight:600;}
+    .rgw .c-mkt{font-style:italic;color:#888;}
+    .rgw .c-link a{color:#1a73e8;text-decoration:none;}
+    .rgw .c-link a:hover{text-decoration:underline;}
+    .rgw-bar{display:flex;gap:8px;align-items:center;margin:6px 0;}
+    .rgw-bar button{display:inline-block;font-family:inherit;font-size:13px;font-weight:600;color:#1a73e8;text-decoration:none;padding:4px 10px;border:1px solid #1a73e8;border-radius:4px;background:#fff;cursor:pointer;}
+    .rgw-bar button:hover{background:#e8f0fe;}
+    .rgw-bar button[aria-pressed="true"]{background:#e8f0fe;}
+    .rgw .gh:focus-visible,.rgw th:focus-visible,.rgw-bar button:focus-visible{outline:2px solid #1a73e8;outline-offset:2px;}
+    .rgw-status{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0;}
+`;
+
+function toggleMarketGroup(gh) {
+    const gc = gh.nextElementSibling;
+    if (!gc || !gc.classList.contains('gc')) return;
+    const hidden = gc.style.display === 'none';
+    gc.style.display = hidden ? '' : 'none';
+    gh.classList.toggle('collapsed', !hidden);
+    gh.setAttribute('aria-expanded', hidden ? 'true' : 'false');
+}
+
+function onMarketClick(e) {
+    const t = e.target;
+    const div = document.querySelector('div.partSearchResults');
+    if (!div || !t.closest) return;
+    const th = t.closest('th[data-sort]');
+    if (th) {
+        sortByHeader(th);
+        return;
+    }
+    const gh = t.closest('.gh[data-gh]');
+    if (gh) toggleMarketGroup(gh);
+}
+
+function onMarketKeydown(e) {
+    if (e.key !== 'Enter' && e.key !== ' ') return;
+    const t = e.target;
+    const th = t && t.closest ? t.closest('th[data-sort]') : null;
+    if (!th) return;
+    e.preventDefault();
+    sortByHeader(th);
+}
+
+function tryGroupMarkets() {
+    const div = document.querySelector('div.partSearchResults');
+    if (div && div.querySelector('ul li')) {
+        groupMarkets();
+        return true;
+    }
+    return false;
+}
+
+function waitForMarketResults() {
+    const obs = new MutationObserver(() => {
+        if (tryGroupMarkets()) obs.disconnect();
+    });
+    obs.observe(document.body || document.documentElement, { childList: true, subtree: true });
+}
+
 function initMarketGroup() {
-  if (marketGroupInitialized) return;
-  marketGroupInitialized = true;
-
-  const STYLES = `
-      .rgw{margin:8px 0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;}
-      .rgw .gh{display:block;width:100%;box-sizing:border-box;border:0;text-align:left;font-family:inherit;line-height:1.35;background:#1a73e8;color:#fff;padding:5px 12px;font-weight:700;font-size:15px;border-radius:4px;margin:8px 0 0 0;cursor:pointer;user-select:none;}
-      .rgw .gh:hover{opacity:0.9;}
-      .rgw .gh.collapsed::before{content:"\\25B8 ";}.rgw .gh::before{content:"\\25BE ";}
-      .rgw .gh .count{font-weight:400;font-size:12px;margin-left:6px;opacity:0.8;}
-      .rgw .gc{margin:2px 0 4px 0;overflow-x:auto;}
-      .rgw table{border-collapse:collapse;width:100%;font-size:13px;white-space:nowrap;}
-      .rgw th{background:#e8e8e8;padding:4px 8px;text-align:left;font-weight:600;cursor:pointer;user-select:none;border-bottom:2px solid #ccc;}
-      .rgw th:hover{background:#ddd;}
-      .rgw th .sort{color:#888;font-size:10px;margin-left:3px;}
-      .rgw td{padding:3px 8px;border-bottom:1px solid #eee;vertical-align:top;}
-      .rgw tr:hover td{background:#f0f6ff;}
-      .rgw tr.rgw-us td{background:#f5f8ff;}
-      .rgw tr.rgw-us:hover td{background:#e8f0fe;}
-      .rgw .c-trim{font-weight:600;}
-      .rgw .c-eng{color:#d32f2f;font-weight:600;}
-      .rgw .c-mkt{font-style:italic;color:#888;}
-      .rgw .c-link a{color:#1a73e8;text-decoration:none;}
-      .rgw .c-link a:hover{text-decoration:underline;}
-      .rgw-bar{display:flex;gap:8px;align-items:center;margin:6px 0;}
-      .rgw-bar button{display:inline-block;font-family:inherit;font-size:13px;font-weight:600;color:#1a73e8;text-decoration:none;padding:4px 10px;border:1px solid #1a73e8;border-radius:4px;background:#fff;cursor:pointer;}
-      .rgw-bar button:hover{background:#e8f0fe;}
-      .rgw-bar button[aria-pressed="true"]{background:#e8f0fe;}
-      .rgw .gh:focus-visible,.rgw th:focus-visible,.rgw-bar button:focus-visible{outline:2px solid #1a73e8;outline-offset:2px;}
-      .rgw-status{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0;}
-  `;
-
-  /* ========== Helpers ========== */
-
-  addStyle('rgw-style', STYLES);
-
-  /* ========== Events ========== */
-
-  document.addEventListener('click', e => {
-      const t = e.target;
-      const div = document.querySelector('div.partSearchResults');
-      if (!div || !t.closest) return;
-
-      const th = t.closest('th[data-sort]');
-      if (th) {
-          sortByHeader(th);
-          return;
-      }
-
-      const gh = t.closest('.gh[data-gh]');
-      if (!gh) return;
-      const gc = gh.nextElementSibling;
-      if (!gc || !gc.classList.contains('gc')) return;
-      const hidden = gc.style.display === 'none';
-      gc.style.display = hidden ? '' : 'none';
-      gh.classList.toggle('collapsed', !hidden);
-      gh.setAttribute('aria-expanded', hidden ? 'true' : 'false');
-  });
-
-  document.addEventListener('keydown', e => {
-      if (e.key !== 'Enter' && e.key !== ' ') return;
-      const t = e.target;
-      const th = t && t.closest ? t.closest('th[data-sort]') : null;
-      if (!th) return;
-      e.preventDefault();
-      sortByHeader(th);
-  });
-
-  /* ========== Init ========== */
-
-  function tryGroup() {
-      const div = document.querySelector('div.partSearchResults');
-      if (div && div.querySelector('ul li')) {
-          groupMarkets();
-          return true;
-      }
-      return false;
-  }
-
-  if (!tryGroup()) {
-      const obs = new MutationObserver(() => {
-          if (tryGroup()) obs.disconnect();
-      });
-      obs.observe(document.body || document.documentElement, { childList: true, subtree: true });
-  }
+    if (marketGroupInitialized) return;
+    marketGroupInitialized = true;
+    addStyle('rgw-style', STYLES);
+    document.addEventListener('click', onMarketClick);
+    document.addEventListener('keydown', onMarketKeydown);
+    if (!tryGroupMarkets()) waitForMarketResults();
 }
 
 /* ══════════════════════════════════════════════════════════════════════
