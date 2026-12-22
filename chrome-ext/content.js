@@ -98,11 +98,239 @@ function copyToClipboard(text) {
 
 var marketGroupInitialized = false;
 
+const US_MARKET = 'USA';
+
+function escapeHtml(s) {
+    const d = document.createElement('div');
+    d.textContent = s;
+    return d.innerHTML;
+}
+
+function toFullUrl(href) {
+    if (!href) return '';
+    return href.includes('://') ? href : window.location.origin + href;
+}
+
+/* ========== Parsing ========== */
+
+function parseEntry(text) {
+    const parts = text.split(',');
+    if (parts.length < 5) return null;
+    return {
+        chassis: parts[0].replace(/\s+/g, ' ').trim(),
+        trim: parts[1].trim(),
+        body: parts[2].trim(),
+        engine: parts[3].trim(),
+        transmission: parts.length >= 7 ? parts[4].trim() : '',
+        market: parts[parts.length - 2].trim(),
+        code: (parts[parts.length - 1].trim().match(/\(([^)]+)\)/) || [])[1] || ''
+    };
+}
+
+function isDetailView(container) {
+    const li = container && container.querySelector('ul li');
+    return li && li.firstChild && li.firstChild.nodeType === 3;
+}
+
+function detectSeriesInfo(entries) {
+    const seen = {};
+    for (const entry of entries) seen[entry.p.chassis] = true;
+    const names = Object.keys(seen);
+    const hasLCI = names.some(n => /lci/i.test(n));
+    const hasPre = names.some(n => !/lci/i.test(n));
+    const label = names[0] ? names[0].replace(/\s+LCI/i, '').trim() : '';
+    const suffix = hasLCI && hasPre ? ' LCI + Pre-LCI' : hasLCI ? ' LCI' : '';
+    return { label, suffix };
+}
+
+/* ========== Table ========== */
+
+function buildTable(label, entries, showTrans) {
+    if (!entries.length) return '';
+    const isOther = label.startsWith('Other');
+    const cls = isOther ? ' collapsed' : '';
+    const disp = isOther ? ' style="display:none"' : '';
+
+    let h = `<button type="button" class="gh${cls}" data-gh="1" aria-expanded="${isOther ? 'false' : 'true'}">${label} <span class="count">${entries.length}</span></button>`;
+    h += `<div class="gc"${disp}><table>`;
+    h += '<thead><tr>';
+    h += '<th scope="col" data-sort="trim" tabindex="0" aria-sort="none">Trim<span class="sort"></span></th>';
+    h += '<th scope="col" data-sort="body" tabindex="0" aria-sort="none">Body<span class="sort"></span></th>';
+    h += '<th scope="col" data-sort="engine" tabindex="0" aria-sort="none">Engine<span class="sort"></span></th>';
+    if (showTrans) h += '<th scope="col" data-sort="trans" tabindex="0" aria-sort="none">Trans<span class="sort"></span></th>';
+    h += '<th scope="col" data-sort="market" tabindex="0" aria-sort="none">Market<span class="sort"></span></th>';
+    h += '<th scope="col">Link</th></tr></thead><tbody>';
+
+    for (const entry of entries) {
+        const e = entry.p;
+        const link = entry.link;
+        const isUs = e.market === US_MARKET;
+        const rowCls = isUs ? ' class="rgw-us"' : '';
+        const partLink = link && link.href
+            ? `<a href="${escapeHtml(toFullUrl(link.href))}" target="_blank">${escapeHtml(link.text)}</a>`
+            : '';
+        h += `<tr${rowCls}>`;
+        h += `<td class="c-trim">${escapeHtml(e.trim)}</td>`;
+        h += `<td class="c-body">${escapeHtml(e.body)}</td>`;
+        h += `<td class="c-eng">${escapeHtml(e.engine)}</td>`;
+        if (showTrans) h += `<td class="c-trans">${escapeHtml(e.transmission)}</td>`;
+        h += `<td class="c-mkt">${escapeHtml(e.market)}</td>`;
+        h += `<td class="c-link">${partLink}</td>`;
+        h += '</tr>';
+    }
+    h += '</tbody></table></div>';
+    return h;
+}
+
+function sortRows(rows, col, dir) {
+    const items = Array.from(rows, row => {
+        const td = row.cells[col];
+        return { row, val: (td ? td.textContent.trim() : '').toLowerCase() };
+    });
+    items.sort((a, b) => {
+        const va = isNaN(a.val) ? a.val : parseInt(a.val, 10);
+        const vb = isNaN(b.val) ? b.val : parseInt(b.val, 10);
+        if (va < vb) return dir === 'asc' ? -1 : 1;
+        if (va > vb) return dir === 'asc' ? 1 : -1;
+        return 0;
+    });
+    const tbody = rows[0].parentNode;
+    for (const item of items) tbody.appendChild(item.row);
+}
+
+function sortByHeader(th) {
+    const idx = Array.prototype.indexOf.call(th.parentNode.children, th);
+    const table = th.closest('table');
+    if (!table) return;
+    const dir = th.dataset.sortDir === 'asc' ? 'desc' : 'asc';
+    th.dataset.sortDir = dir;
+    table.querySelectorAll('th[data-sort]').forEach(h => {
+        const s = h.querySelector('.sort');
+        if (s) s.textContent = '';
+        h.setAttribute('aria-sort', 'none');
+    });
+    const indicator = th.querySelector('.sort');
+    if (indicator) indicator.textContent = dir === 'asc' ? '▲' : '▼';
+    th.setAttribute('aria-sort', dir === 'asc' ? 'ascending' : 'descending');
+    sortRows(table.querySelectorAll('tbody tr'), idx, dir);
+}
+
+function extractTableData(table) {
+    const rows = table.querySelectorAll('tr');
+    const lines = [];
+    for (const row of rows) {
+        const cells = row.querySelectorAll('th, td');
+        const vals = Array.from(cells, c => c.textContent.trim().replace(/\t/g, ' '));
+        if (vals.length) lines.push(vals.join('\t'));
+    }
+    return lines.join('\n');
+}
+
+/* ========== Main ========== */
+
+function groupMarkets() {
+    const div = document.querySelector('div.partSearchResults');
+    const ul = div && div.querySelector('ul');
+    if (!ul || div.querySelector('.rgw') || !isDetailView(div)) return;
+
+    const usEntries = [];
+    const otherEntries = [];
+    const items = ul.querySelectorAll('li');
+
+    for (const li of items) {
+        let child = li.firstChild;
+        while (child && child.nodeType === 3 && !child.textContent.trim()) child = child.nextSibling;
+        const text = child && child.nodeType === 3 ? child.textContent.replace(/\s+/g, ' ').trim() : '';
+        const p = parseEntry(text);
+        if (!p) continue;
+        const a = li.querySelector('a');
+        const link = a ? { href: a.getAttribute('href'), text: a.textContent } : null;
+        (p.market === US_MARKET ? usEntries : otherEntries).push({ p, link });
+    }
+
+    if (!usEntries.length && !otherEntries.length) return;
+
+    const showTrans = [...usEntries, ...otherEntries].some(e => e.p.transmission);
+
+    const info = detectSeriesInfo(usEntries);
+    const usLabel = 'US Models' + (info.label ? ` — ${info.label}` : '') + info.suffix;
+
+    const html = buildTable(usLabel, usEntries, showTrans) + buildTable('Other Markets', otherEntries, showTrans);
+
+    const wrap = document.createElement('div');
+    wrap.className = 'rgw' + (showTrans ? '' : ' no-trans');
+    wrap.innerHTML = html;
+
+    const bar = document.createElement('div');
+    bar.className = 'rgw-bar';
+
+    const orig = document.createElement('button');
+    orig.type = 'button';
+    orig.textContent = 'show original';
+    orig.dataset.og = '1';
+    orig.setAttribute('aria-pressed', 'false');
+
+    const copyBtn = document.createElement('button');
+    copyBtn.type = 'button';
+    copyBtn.textContent = 'copy table';
+    copyBtn.dataset.copy = '1';
+
+    const status = document.createElement('span');
+    status.className = 'rgw-status';
+    status.setAttribute('role', 'status');
+    status.setAttribute('aria-live', 'polite');
+
+    orig.addEventListener('click', e => {
+        e.preventDefault();
+        e.stopPropagation();
+        toggleOriginalView(div, orig);
+    });
+    copyBtn.addEventListener('click', e => {
+        e.preventDefault();
+        e.stopPropagation();
+        copyTable(div, copyBtn, status);
+    });
+
+    bar.append(orig, copyBtn, status);
+    div.insertBefore(bar, ul);
+    div.insertBefore(wrap, ul);
+    ul.style.display = 'none';
+}
+
+function toggleOriginalView(div, button) {
+    const rgw = div.querySelector('.rgw');
+    const ul = div.querySelector('ul');
+    if (!ul) return;
+    const isHidden = ul.style.display === 'none';
+    ul.style.display = isHidden ? '' : 'none';
+    if (rgw) rgw.style.display = isHidden ? 'none' : '';
+    button.textContent = isHidden ? 'show grouped' : 'show original';
+    button.setAttribute('aria-pressed', isHidden ? 'true' : 'false');
+}
+
+function copyTable(div, button, status) {
+    const table = div.querySelector('.rgw table');
+    if (!table) return;
+    const text = extractTableData(table);
+    const origLabel = button.textContent;
+    const restore = () => setTimeout(() => {
+        button.textContent = origLabel;
+        if (status) status.textContent = '';
+    }, 1500);
+    copyToClipboard(text).then(() => {
+        button.textContent = 'copied!';
+        if (status) status.textContent = 'copied!';
+        restore();
+    }, () => {
+        button.textContent = 'copy failed';
+        if (status) status.textContent = 'copy failed';
+        restore();
+    });
+}
+
 function initMarketGroup() {
   if (marketGroupInitialized) return;
   marketGroupInitialized = true;
-
-  const US_MARKET = 'USA';
 
   const STYLES = `
       .rgw{margin:8px 0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;}
@@ -135,234 +363,6 @@ function initMarketGroup() {
   /* ========== Helpers ========== */
 
   addStyle('rgw-style', STYLES);
-
-  function escapeHtml(s) {
-      const d = document.createElement('div');
-      d.textContent = s;
-      return d.innerHTML;
-  }
-
-  function toFullUrl(href) {
-      if (!href) return '';
-      return href.includes('://') ? href : window.location.origin + href;
-  }
-
-  /* ========== Parsing ========== */
-
-  function parseEntry(text) {
-      const parts = text.split(',');
-      if (parts.length < 5) return null;
-      return {
-          chassis: parts[0].replace(/\s+/g, ' ').trim(),
-          trim: parts[1].trim(),
-          body: parts[2].trim(),
-          engine: parts[3].trim(),
-          transmission: parts.length >= 7 ? parts[4].trim() : '',
-          market: parts[parts.length - 2].trim(),
-          code: (parts[parts.length - 1].trim().match(/\(([^)]+)\)/) || [])[1] || ''
-      };
-  }
-
-  function isDetailView(container) {
-      const li = container && container.querySelector('ul li');
-      return li && li.firstChild && li.firstChild.nodeType === 3;
-  }
-
-  function detectSeriesInfo(entries) {
-      const seen = {};
-      for (const entry of entries) seen[entry.p.chassis] = true;
-      const names = Object.keys(seen);
-      const hasLCI = names.some(n => /lci/i.test(n));
-      const hasPre = names.some(n => !/lci/i.test(n));
-      const label = names[0] ? names[0].replace(/\s+LCI/i, '').trim() : '';
-      const suffix = hasLCI && hasPre ? ' LCI + Pre-LCI' : hasLCI ? ' LCI' : '';
-      return { label, suffix };
-  }
-
-  /* ========== Table ========== */
-
-  function buildTable(label, entries, showTrans) {
-      if (!entries.length) return '';
-      const isOther = label.startsWith('Other');
-      const cls = isOther ? ' collapsed' : '';
-      const disp = isOther ? ' style="display:none"' : '';
-
-      let h = `<button type="button" class="gh${cls}" data-gh="1" aria-expanded="${isOther ? 'false' : 'true'}">${label} <span class="count">${entries.length}</span></button>`;
-      h += `<div class="gc"${disp}><table>`;
-      h += '<thead><tr>';
-      h += '<th scope="col" data-sort="trim" tabindex="0" aria-sort="none">Trim<span class="sort"></span></th>';
-      h += '<th scope="col" data-sort="body" tabindex="0" aria-sort="none">Body<span class="sort"></span></th>';
-      h += '<th scope="col" data-sort="engine" tabindex="0" aria-sort="none">Engine<span class="sort"></span></th>';
-      if (showTrans) h += '<th scope="col" data-sort="trans" tabindex="0" aria-sort="none">Trans<span class="sort"></span></th>';
-      h += '<th scope="col" data-sort="market" tabindex="0" aria-sort="none">Market<span class="sort"></span></th>';
-      h += '<th scope="col">Link</th></tr></thead><tbody>';
-
-      for (const entry of entries) {
-          const e = entry.p;
-          const link = entry.link;
-          const isUs = e.market === US_MARKET;
-          const rowCls = isUs ? ' class="rgw-us"' : '';
-          const partLink = link && link.href
-              ? `<a href="${escapeHtml(toFullUrl(link.href))}" target="_blank">${escapeHtml(link.text)}</a>`
-              : '';
-          h += `<tr${rowCls}>`;
-          h += `<td class="c-trim">${escapeHtml(e.trim)}</td>`;
-          h += `<td class="c-body">${escapeHtml(e.body)}</td>`;
-          h += `<td class="c-eng">${escapeHtml(e.engine)}</td>`;
-          if (showTrans) h += `<td class="c-trans">${escapeHtml(e.transmission)}</td>`;
-          h += `<td class="c-mkt">${escapeHtml(e.market)}</td>`;
-          h += `<td class="c-link">${partLink}</td>`;
-          h += '</tr>';
-      }
-      h += '</tbody></table></div>';
-      return h;
-  }
-
-  function sortRows(rows, col, dir) {
-      const items = Array.from(rows, row => {
-          const td = row.cells[col];
-          return { row, val: (td ? td.textContent.trim() : '').toLowerCase() };
-      });
-      items.sort((a, b) => {
-          const va = isNaN(a.val) ? a.val : parseInt(a.val, 10);
-          const vb = isNaN(b.val) ? b.val : parseInt(b.val, 10);
-          if (va < vb) return dir === 'asc' ? -1 : 1;
-          if (va > vb) return dir === 'asc' ? 1 : -1;
-          return 0;
-      });
-      const tbody = rows[0].parentNode;
-      for (const item of items) tbody.appendChild(item.row);
-  }
-
-  function sortByHeader(th) {
-      const idx = Array.prototype.indexOf.call(th.parentNode.children, th);
-      const table = th.closest('table');
-      if (!table) return;
-      const dir = th.dataset.sortDir === 'asc' ? 'desc' : 'asc';
-      th.dataset.sortDir = dir;
-      table.querySelectorAll('th[data-sort]').forEach(h => {
-          const s = h.querySelector('.sort');
-          if (s) s.textContent = '';
-          h.setAttribute('aria-sort', 'none');
-      });
-      const indicator = th.querySelector('.sort');
-      if (indicator) indicator.textContent = dir === 'asc' ? '▲' : '▼';
-      th.setAttribute('aria-sort', dir === 'asc' ? 'ascending' : 'descending');
-      sortRows(table.querySelectorAll('tbody tr'), idx, dir);
-  }
-
-  function extractTableData(table) {
-      const rows = table.querySelectorAll('tr');
-      const lines = [];
-      for (const row of rows) {
-          const cells = row.querySelectorAll('th, td');
-          const vals = Array.from(cells, c => c.textContent.trim().replace(/\t/g, ' '));
-          if (vals.length) lines.push(vals.join('\t'));
-      }
-      return lines.join('\n');
-  }
-
-  /* ========== Main ========== */
-
-  function groupMarkets() {
-      const div = document.querySelector('div.partSearchResults');
-      const ul = div && div.querySelector('ul');
-      if (!ul || div.querySelector('.rgw') || !isDetailView(div)) return;
-
-      const usEntries = [];
-      const otherEntries = [];
-      const items = ul.querySelectorAll('li');
-
-      for (const li of items) {
-          let child = li.firstChild;
-          while (child && child.nodeType === 3 && !child.textContent.trim()) child = child.nextSibling;
-          const text = child && child.nodeType === 3 ? child.textContent.replace(/\s+/g, ' ').trim() : '';
-          const p = parseEntry(text);
-          if (!p) continue;
-          const a = li.querySelector('a');
-          const link = a ? { href: a.getAttribute('href'), text: a.textContent } : null;
-          (p.market === US_MARKET ? usEntries : otherEntries).push({ p, link });
-      }
-
-      if (!usEntries.length && !otherEntries.length) return;
-
-      const showTrans = [...usEntries, ...otherEntries].some(e => e.p.transmission);
-
-      const info = detectSeriesInfo(usEntries);
-      const usLabel = 'US Models' + (info.label ? ` — ${info.label}` : '') + info.suffix;
-
-      const html = buildTable(usLabel, usEntries, showTrans) + buildTable('Other Markets', otherEntries, showTrans);
-
-      const wrap = document.createElement('div');
-      wrap.className = 'rgw' + (showTrans ? '' : ' no-trans');
-      wrap.innerHTML = html;
-
-      const bar = document.createElement('div');
-      bar.className = 'rgw-bar';
-
-      const orig = document.createElement('button');
-      orig.type = 'button';
-      orig.textContent = 'show original';
-      orig.dataset.og = '1';
-      orig.setAttribute('aria-pressed', 'false');
-
-      const copyBtn = document.createElement('button');
-      copyBtn.type = 'button';
-      copyBtn.textContent = 'copy table';
-      copyBtn.dataset.copy = '1';
-
-      const status = document.createElement('span');
-      status.className = 'rgw-status';
-      status.setAttribute('role', 'status');
-      status.setAttribute('aria-live', 'polite');
-
-      orig.addEventListener('click', e => {
-          e.preventDefault();
-          e.stopPropagation();
-          toggleOriginalView(div, orig);
-      });
-      copyBtn.addEventListener('click', e => {
-          e.preventDefault();
-          e.stopPropagation();
-          copyTable(div, copyBtn, status);
-      });
-
-      bar.append(orig, copyBtn, status);
-      div.insertBefore(bar, ul);
-      div.insertBefore(wrap, ul);
-      ul.style.display = 'none';
-  }
-
-  function toggleOriginalView(div, button) {
-      const rgw = div.querySelector('.rgw');
-      const ul = div.querySelector('ul');
-      if (!ul) return;
-      const isHidden = ul.style.display === 'none';
-      ul.style.display = isHidden ? '' : 'none';
-      if (rgw) rgw.style.display = isHidden ? 'none' : '';
-      button.textContent = isHidden ? 'show grouped' : 'show original';
-      button.setAttribute('aria-pressed', isHidden ? 'true' : 'false');
-  }
-
-  function copyTable(div, button, status) {
-      const table = div.querySelector('.rgw table');
-      if (!table) return;
-      const text = extractTableData(table);
-      const origLabel = button.textContent;
-      const restore = () => setTimeout(() => {
-          button.textContent = origLabel;
-          if (status) status.textContent = '';
-      }, 1500);
-      copyToClipboard(text).then(() => {
-          button.textContent = 'copied!';
-          if (status) status.textContent = 'copied!';
-          restore();
-      }, () => {
-          button.textContent = 'copy failed';
-          if (status) status.textContent = 'copy failed';
-          restore();
-      });
-  }
 
   /* ========== Events ========== */
 
