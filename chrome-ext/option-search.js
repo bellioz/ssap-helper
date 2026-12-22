@@ -72,6 +72,25 @@
   /* ───────────────────────── match highlighting ───────────────────────── */
 
   var MATCH_CLASS = 'roe-dv-match';
+  var HIDDEN_CLASS = 'roe-dv-hidden';
+  var BEST_CLASS = 'roe-dv-best';
+
+  function isEditableTarget(target) {
+    if (!target) return false;
+    var tag = target.tagName ? target.tagName.toUpperCase() : '';
+    return tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' ||
+      target.isContentEditable === true;
+  }
+
+  function isSearchShortcut(event) {
+    if (!event || event.defaultPrevented || event.isComposing || event.altKey) return false;
+    var key = String(event.key || '');
+    var ctrlK = (event.ctrlKey || event.metaKey) && key.toLowerCase() === 'k';
+    var slash = key === '/' && !event.ctrlKey && !event.metaKey;
+    if (!ctrlK && !slash) return false;
+    if (slash && isEditableTarget(event.target)) return false;
+    return true;
+  }
 
   function queryVariants(query) {
     var compact = normalizeOptionText(query).replace(/\s+/g, '');
@@ -207,6 +226,17 @@
     }
   }
 
+  // Restore rows hidden/highlighted by an active option filter.
+  function clearFilterArtifacts(root) {
+    var scope = root || document;
+    clearHighlights(scope);
+    if (!scope.querySelectorAll) return;
+    var hidden = scope.querySelectorAll('.' + HIDDEN_CLASS);
+    for (var i = 0; i < hidden.length; i++) hidden[i].classList.remove(HIDDEN_CLASS);
+    var best = scope.querySelectorAll('.' + BEST_CLASS);
+    for (var j = 0; j < best.length; j++) best[j].classList.remove(BEST_CLASS);
+  }
+
   /* ───────────────────────── shared panel CSS ───────────────────────── */
 
   // Стили повторяют родные блоки dec.vin: .cat-filter (панель и подпись),
@@ -326,13 +356,6 @@
     var autoFocusPending = opts.autoFocus !== false;
     var shortcutHandler = null;
 
-    function isEditableTarget(target) {
-      if (!target) return false;
-      var tag = target.tagName ? target.tagName.toUpperCase() : '';
-      return tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' ||
-        target.isContentEditable === true;
-    }
-
     function removeShortcut() {
       if (!shortcutHandler) return;
       document.removeEventListener('keydown', shortcutHandler, true);
@@ -342,13 +365,8 @@
     function bindShortcut() {
       removeShortcut();
       shortcutHandler = function (event) {
-        if (event.defaultPrevented || event.isComposing || event.altKey) return;
-        var key = String(event.key || '');
-        var ctrlK = (event.ctrlKey || event.metaKey) && key.toLowerCase() === 'k';
-        var slash = key === '/' && !event.ctrlKey && !event.metaKey;
-        if (!ctrlK && !slash) return;
+        if (!isSearchShortcut(event)) return;
         if (!panel || !input || !panel.isConnected) return;
-        if (slash && isEditableTarget(event.target)) return;
         event.preventDefault();
         input.focus();
       };
@@ -454,6 +472,11 @@
     best: hasConsecutiveMatch,
     highlight: highlightMatches,
     clearHighlights: clearHighlights,
+    clearFilterArtifacts: clearFilterArtifacts,
+    isEditableTarget: isEditableTarget,
+    isSearchShortcut: isSearchShortcut,
+    hiddenClass: HIDDEN_CLASS,
+    bestClass: BEST_CLASS,
     panelCss: PANEL_CSS,
     createPanel: createPanel,
     createSearch: createSearch

@@ -117,8 +117,8 @@
   var CLEAN_STYLE_ID = 'roe-dv-clean';
   var AUCTION_STYLE_ID = AUCTION ? AUCTION.GALLERY_STYLE_ID : 'roe-auction-style';
   var CLEAN_CSS = '#mileagePromo,#epicvinPromo{display:none!important;}';
-  var HIDDEN_CLASS = 'roe-dv-hidden';
-  var BEST_CLASS = 'roe-dv-best';
+  var HIDDEN_CLASS = SEARCH.hiddenClass;
+  var BEST_CLASS = SEARCH.bestClass;
 
   var STYLES = SEARCH.panelCss + '\n' +
     '.eq-row.' + BEST_CLASS + '{background:rgba(63,169,245,.14);box-shadow:inset 3px 0 var(--accent,#3FA9F5);}';
@@ -352,12 +352,8 @@
       observer = null;
     }
     search.destroy();
-    SEARCH.clearHighlights(document);
+    SEARCH.clearFilterArtifacts(document);
     rowInfoCache = new WeakMap();
-    var hidden = document.querySelectorAll('.' + HIDDEN_CLASS);
-    for (var i = 0; i < hidden.length; i++) hidden[i].classList.remove(HIDDEN_CLASS);
-    var best = document.querySelectorAll('.' + BEST_CLASS);
-    for (var j = 0; j < best.length; j++) best[j].classList.remove(BEST_CLASS);
   }
 
   /* ───────────────────────── auction photos ───────────────────────── */

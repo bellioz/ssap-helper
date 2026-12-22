@@ -159,6 +159,52 @@
   search2.destroy();
   other2.remove();
 
+  // shared shortcut helpers + filter artifact reset
+  check('shortcut/filter helpers exposed',
+    typeof S.isEditableTarget === 'function' && typeof S.isSearchShortcut === 'function' &&
+    typeof S.clearFilterArtifacts === 'function' &&
+    S.hiddenClass === 'roe-dv-hidden' && S.bestClass === 'roe-dv-best');
+  function keyLike(opts) {
+    return {
+      key: opts.key || '',
+      ctrlKey: !!opts.ctrlKey,
+      metaKey: !!opts.metaKey,
+      altKey: !!opts.altKey,
+      defaultPrevented: !!opts.defaultPrevented,
+      isComposing: !!opts.isComposing,
+      target: opts.target || document.body
+    };
+  }
+  check('editable target: input, textarea, select, contenteditable',
+    S.isEditableTarget({ tagName: 'input' }) === true &&
+    S.isEditableTarget({ tagName: 'TEXTAREA' }) === true &&
+    S.isEditableTarget({ tagName: 'select' }) === true &&
+    S.isEditableTarget({ tagName: 'DIV', isContentEditable: true }) === true &&
+    S.isEditableTarget({ tagName: 'DIV' }) === false &&
+    S.isEditableTarget(null) === false);
+  check('search shortcut: slash on body', S.isSearchShortcut(keyLike({ key: '/' })) === true);
+  check('search shortcut: slash ignored in input', S.isSearchShortcut(keyLike({ key: '/', target: { tagName: 'INPUT' } })) === false);
+  check('search shortcut: ctrl+k works in input', S.isSearchShortcut(keyLike({ key: 'k', ctrlKey: true, target: { tagName: 'INPUT' } })) === true);
+  check('search shortcut: meta+k works', S.isSearchShortcut(keyLike({ key: 'K', metaKey: true })) === true);
+  check('search shortcut: ctrl+slash ignored', S.isSearchShortcut(keyLike({ key: '/', ctrlKey: true })) === false);
+  check('search shortcut: modified/cancelled events ignored',
+    S.isSearchShortcut(keyLike({ key: '/', defaultPrevented: true })) === false &&
+    S.isSearchShortcut(keyLike({ key: '/', isComposing: true })) === false &&
+    S.isSearchShortcut(keyLike({ key: '/', altKey: true })) === false &&
+    S.isSearchShortcut(keyLike({ key: 'Enter' })) === false);
+
+  var artifacts = document.createElement('div');
+  artifacts.innerHTML = '<div class="roe-dv-hidden">one</div><div class="roe-dv-best">two <mark class="roe-dv-match">x</mark></div><div class="keep">three</div>';
+  document.body.appendChild(artifacts);
+  S.clearFilterArtifacts(artifacts);
+  check('clearFilterArtifacts removes hidden, best and marks only',
+    artifacts.querySelectorAll('.roe-dv-hidden').length === 0 &&
+    artifacts.querySelectorAll('.roe-dv-best').length === 0 &&
+    artifacts.querySelectorAll('mark').length === 0 &&
+    artifacts.querySelector('.keep').textContent === 'three' &&
+    artifacts.textContent === 'onetwo xthree');
+  artifacts.remove();
+
   var failed = results.filter(function (r) { return r.indexOf('FAIL') === 0; }).length;
   var pre = document.getElementById('out');
   pre.textContent = results.join('\n') + '\nRESULT ' + (failed ? 'FAIL (' + failed + ')' : 'PASS');

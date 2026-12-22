@@ -50,8 +50,8 @@
   var ENGLISH_STYLE_ID = 'roe-bw-english';
   var LAYOUT_STYLE_ID = 'roe-bw-layout';
   var SEARCH_STYLE_ID = 'roe-bw-search-style';
-  var HIDDEN_CLASS = 'roe-dv-hidden';
-  var BEST_CLASS = 'roe-dv-best';
+  var HIDDEN_CLASS = SEARCH.hiddenClass;
+  var BEST_CLASS = SEARCH.bestClass;
   var CLEAN_CSS = '#epic_report,tr:has(#epic_report),' +
     'tr:has(a[href*="paypal.com/donate"]),' +
     'tr:has(a[href*="epicvin.com"]),' +
@@ -236,11 +236,7 @@
 
   function detachPanel() {
     search.destroy();
-    SEARCH.clearHighlights(document);
-    var hidden = document.querySelectorAll('.' + HIDDEN_CLASS);
-    for (var i = 0; i < hidden.length; i++) hidden[i].classList.remove(HIDDEN_CLASS);
-    var best = document.querySelectorAll('.' + BEST_CLASS);
-    for (var j = 0; j < best.length; j++) best[j].classList.remove(BEST_CLASS);
+    SEARCH.clearFilterArtifacts(document);
   }
 
   function setSearch(on) {
