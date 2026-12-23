@@ -115,7 +115,7 @@
   var FEATURE_AUCTION = 'decvin_auction';
   var SITE_KEY = (self.__ROE_SITE_KEYS || {}).decvin || '';
 
-  var VERSION = '6.3.18';
+  var VERSION = '6.3.19';
   var STYLE_ID = 'roe-dv-style';
   var CLEAN_STYLE_ID = 'roe-dv-clean';
   var AUCTION_STYLE_ID = AUCTION ? AUCTION.GALLERY_STYLE_ID : 'roe-auction-style';
@@ -287,6 +287,7 @@
     if (node === panel) return true;
     if (panel && panel.contains(node)) return true;
     if (auctionEl && (node === auctionEl || auctionEl.contains(node))) return true;
+    if (node.classList && node.classList.contains('roe-lot-link')) return true;
     return false;
   }
 
@@ -409,9 +410,29 @@
     return true;
   }
 
+  function vinTextOf(node) {
+    var text = '';
+    for (var child = node.firstChild; child; child = child.nextSibling) {
+      if (child.nodeType === 3) text += child.nodeValue || '';
+    }
+    return AUCTION.normalizeVin(text);
+  }
+
+  function refreshVinLotLinks(vin, car) {
+    if (!AUCTION) return;
+    AUCTION.clearVinLotLinks(document);
+    if (!auctionEnabled || !vin) return;
+    var nodes = document.querySelectorAll('.vehicle-head .top-btns .mono, .kv-row .c.mono');
+    for (var i = 0; i < nodes.length; i++) {
+      if (vinTextOf(nodes[i]) !== vin) continue;
+      AUCTION.syncVinLotLink(nodes[i], null, vin, car, { light: false });
+    }
+  }
+
   function refreshAuction() {
     if (!auctionEnabled || !AUCTION) {
       removeAuction();
+      if (AUCTION) AUCTION.clearVinLotLinks(document);
       return;
     }
     if (typeof chrome === 'undefined' || !chrome.storage ||
@@ -421,11 +442,13 @@
     var vin = AUCTION.findVin(document, location.href);
     if (!vin) {
       removeAuction();
+      AUCTION.clearVinLotLinks(document);
       return;
     }
     var seq = ++auctionSeq;
     AUCTION.getByVin(vin, function (car) {
       if (seq !== auctionSeq || !auctionEnabled) return;
+      refreshVinLotLinks(vin, car);
       if (!car || !car.photos || !car.photos.length) {
         removeAuction();
         return;
@@ -495,6 +518,7 @@
       stopAuctionObserver();
       STYLE.remove(AUCTION_STYLE_ID);
       removeAuction();
+      if (AUCTION) AUCTION.clearVinLotLinks(document);
     }
   }
 

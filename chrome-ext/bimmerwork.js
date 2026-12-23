@@ -315,9 +315,26 @@
     return true;
   }
 
+  function refreshVinLotLinks(vin, car) {
+    if (!AUCTION) return;
+    AUCTION.clearVinLotLinks(document);
+    if (!auctionEnabled || !vin) return;
+    var table = findVehicleTable();
+    if (!table) return;
+    var rows = table.rows || table.querySelectorAll('tr');
+    for (var i = 0; i < rows.length; i++) {
+      var head = rows[i].querySelector('th, td');
+      if (!head || !/^\s*VIN:?\s*$/i.test(head.textContent || '')) continue;
+      var cell = rows[i].querySelector('td');
+      if (cell) AUCTION.syncVinLotLink(cell, cell.querySelector('code'), vin, car, { light: true });
+      return;
+    }
+  }
+
   function refreshAuction() {
     if (!auctionEnabled || !AUCTION) {
       removeAuction();
+      if (AUCTION) AUCTION.clearVinLotLinks(document);
       return;
     }
     if (typeof chrome === 'undefined' || !chrome.storage ||
@@ -328,11 +345,13 @@
     var anchor = findAuctionAnchor();
     if (!vin || !anchor || !anchor.parentNode) {
       removeAuction();
+      AUCTION.clearVinLotLinks(document);
       return;
     }
     var seq = ++auctionSeq;
     AUCTION.getByVin(vin, function (car) {
       if (seq !== auctionSeq || !auctionEnabled) return;
+      refreshVinLotLinks(vin, car);
       if (!car || !car.photos || !car.photos.length) {
         removeAuction();
         return;
@@ -370,15 +389,21 @@
     });
   }
 
+  function isOwnActionNode(node) {
+    if (!node) return false;
+    if (auctionEl && (node === auctionEl || auctionEl.contains(node))) return true;
+    return !!(node.classList && node.classList.contains('roe-lot-link'));
+  }
+
   function isOwnAuctionMutation(mutation) {
-    if (!auctionEl) return false;
-    if (mutation.target === auctionEl || auctionEl.contains(mutation.target)) return true;
+    if (!auctionEl && !mutation.target.classList) return false;
+    if (isOwnActionNode(mutation.target)) return true;
     if (mutation.type !== 'childList') return false;
     var nodes = Array.prototype.slice.call(mutation.addedNodes || [])
       .concat(Array.prototype.slice.call(mutation.removedNodes || []));
     if (!nodes.length) return false;
     for (var i = 0; i < nodes.length; i++) {
-      if (nodes[i] !== auctionEl && !auctionEl.contains(nodes[i])) return false;
+      if (!isOwnActionNode(nodes[i])) return false;
     }
     return true;
   }
@@ -429,6 +454,7 @@
       stopAuctionObserver();
       STYLE.remove(AUCTION_STYLE_ID);
       removeAuction();
+      if (AUCTION) AUCTION.clearVinLotLinks(document);
     }
   }
 

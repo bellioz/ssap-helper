@@ -86,6 +86,11 @@
 <body>
 <div id="mileagePromo"><div class="promo"><div class="promo-title">BMW / MINI manufacturer service history</div></div></div>
 <div id="epicvinPromo"><section class="epicvin-card"><h3>EPICVIN VEHICLE HISTORY</h3></section></div>
+<div class="vehicle-head">
+  <div><h2>1999 BMW 550i</h2><div class="chassis">F10</div></div>
+  <div class="top-btns"><div class="mono">WBAFR9C55BC757373</div><div><button type="button">PDF</button></div></div>
+</div>
+<div class="kv"><div class="kv-row"><div class="c">VIN</div><div class="c mono">WBAFR9C55BC757373</div></div></div>
 <div id="content">
 <div class="section" id="vehiclePhotosSection"><div class="section-head"><h3>Vehicle photos</h3></div><div class="photo-row"></div></div>
 <div class="section" id="paintSection"><div class="section-head"><h3>Paint &amp; interior</h3></div></div>
@@ -202,6 +207,12 @@
       document.getElementById('roe-auction').parentNode === document.getElementById('content') &&
       document.getElementById('roe-auction').previousElementSibling === document.getElementById('vehiclePhotosSection') &&
       document.getElementById('roe-auction').nextElementSibling === document.getElementById('paintSection'));
+    var headerLotLink = document.querySelector('.vehicle-head .top-btns .mono .roe-lot-link');
+    var kvLotLink = document.querySelector('.kv-row .c.mono .roe-lot-link');
+    check('VIN lot link appears next to header and identification VIN', !!headerLotLink && !!kvLotLink &&
+      headerLotLink.href === window.__auctionRecord.lotUrl &&
+      kvLotLink.href === window.__auctionRecord.lotUrl &&
+      headerLotLink.textContent === 'Лот на bid.cars ↗' && kvLotLink.textContent === 'Лот на bid.cars ↗');
     check('panel opens with search focused', document.activeElement === panelInput());
     panelInput().blur();
     var slashShortcut = new KeyboardEvent('keydown', { key: '/', bubbles: true, cancelable: true });
@@ -360,12 +371,15 @@
     await sleep(120);
     check('auction toggle off -> gallery removed', !document.getElementById('roe-auction') &&
       !document.getElementById('roe-auction-style'));
+    check('auction toggle off -> VIN lot links removed', !document.querySelector('.roe-lot-link'));
     check('auction toggle off -> search panel still attached', !!panelInput());
 
     applySettings({ decvin_auction: true });
     await sleep(160);
     check('auction toggle on -> gallery restored', !!document.getElementById('roe-auction') &&
       document.querySelectorAll('#roe-auction .roe-auction-item').length === 2);
+    check('auction toggle on -> VIN lot links restored', !!document.querySelector('.vehicle-head .roe-lot-link') &&
+      !!document.querySelector('.kv-row .roe-lot-link'));
 
     var removeButton = document.querySelector('#roe-auction .roe-auction-remove');
     check('auction gallery has remove button', !!removeButton);
@@ -373,19 +387,30 @@
     await sleep(80);
     check('auction remove -> local record deleted and gallery closed',
       !window.__local.auction_cars[window.__auctionVin] && !document.getElementById('roe-auction'));
+    window.__onChanged({ auction_cars: { oldValue: {}, newValue: {} } }, 'local');
+    await sleep(120);
+    var searchLotLinks = document.querySelectorAll('.vehicle-head .top-btns .mono .roe-lot-link');
+    check('auction remove -> VIN lot link falls back to bid.cars search', searchLotLinks.length === 1 &&
+      searchLotLinks[0].href === 'https://bid.cars/en/search/results?search-type=typing&query=' + window.__auctionVin &&
+      searchLotLinks[0].textContent === 'Найти на bid.cars ↗' &&
+      !!document.querySelector('.kv-row .c.mono .roe-lot-link'));
 
     window.__local.auction_cars[window.__auctionVin] = window.__auctionRecord;
     window.__onChanged({ auction_cars: { oldValue: {}, newValue: {} } }, 'local');
     await sleep(150);
     check('auction local storage change -> gallery restored', !!document.getElementById('roe-auction'));
+    check('auction local storage change -> VIN lot links restored',
+      document.querySelector('.vehicle-head .top-btns .mono .roe-lot-link').href === window.__auctionRecord.lotUrl);
 
     applySettings({ master: false });
     await sleep(100);
     check('master off -> auction gallery and style removed', !document.getElementById('roe-auction') &&
       !document.getElementById('roe-auction-style'));
+    check('master off -> VIN lot links removed', !document.querySelector('.roe-lot-link'));
     applySettings({ master: true });
     await sleep(160);
     check('master back on -> auction gallery restored', !!document.getElementById('roe-auction'));
+    check('master back on -> VIN lot links restored', !!document.querySelector('.vehicle-head .roe-lot-link'));
 
     window.__allowPhotoFallback = true;
     window.__photoFallbackMessages = [];

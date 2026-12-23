@@ -214,6 +214,16 @@ interior; если секции нет — первым в `#contentBottom`) п�
 `chrome.storage.local` и скрывается при выключении `decvin_auction`,
 мастер-переключателя dec.vin или общего мастера.
 
+Рядом с VIN в декодерах появляется кнопка на bid.cars: на dec.vin — возле VIN
+в шапке (`.vehicle-head .top-btns .mono`) и в строке «Identification»
+(`.kv-row .c.mono`), на bimmer.work — в строке `VIN` таблицы автомобиля.
+Если для VIN сохранён лот, кнопка называется **«Лот на bid.cars ↗»** и ведёт на
+`lotUrl` из локальной записи; если лота в базе нет — **«Найти на bid.cars ↗»**
+со ссылкой на поиск bid.cars по VIN
+(`https://bid.cars/en/search/results?search-type=typing&query=<VIN>`). Кнопка
+обновляется при изменении `auction_cars` (удалили запись — станет поиском) и
+скрывается вместе с выключением переключателя фото/мастера.
+
 Напрямую на dec.vin фото грузятся с `mercury.bid.cars` обычными `<img>` с
 `referrerpolicy="no-referrer"`. На страницах, открытых через CroxyProxy и
 подобные веб-прокси, сервис-воркер прокси перехватывает запросы картинок и
@@ -391,7 +401,8 @@ powershell -ExecutionPolicy Bypass -File chrome-ext/tests/run.ps1
   работают по отсутствующим атрибутам (для включённого и выключенного каталога);
 - `tests/decvin.test.html` — поиск опций, счётчик, очистка, перерисовка,
   промо-блоки, мастер-переключатели, галерея фото с аукциона (вставка,
-  перерисовка, удаление записи, переключатель `decvin_auction`);
+  перерисовка, удаление записи, переключатель `decvin_auction`), кнопка лота
+  рядом с VIN (лот / поиск / скрытие);
 - `tests/auction.test.html` — `auction.js`: нормализация VIN, извлечение VIN из
   URL/JSON-LD/таблицы/поля ввода/текста, фото bid.cars (pluto → mercury, фильтр
   по VIN, сортировка), сохранение/чтение/удаление в `chrome.storage.local`,
@@ -405,8 +416,8 @@ powershell -ExecutionPolicy Bypass -File chrome-ext/tests/run.ps1
   регистрация `bidcars` только при выданном разрешении `bid.cars`;
 - `tests/bimmerwork.test.html` — поиск опций, светлая тема панели, чистка промо
   и баннеров, компактный вид, галерея фото с аукциона (вставка перед таблицей
-  автомобиля, lightbox, удаление записи, переключатели), обратимость
-  переключателей;
+  автомобиля, lightbox, удаление записи, переключатели), кнопка лота рядом с
+  VIN в строке таблицы, обратимость переключателей;
 - `tests/storage-delay-decvin.test.html` и
   `tests/storage-delay-bimmerwork.test.html` — отложенный `chrome.storage`
   (350 мс, после `DOMContentLoaded`/`onReady`): до ответа ничего не скрывается и
@@ -530,7 +541,7 @@ dist/                    zip/crx/store zip (не коммитится)
 Репозиторий публичный: [`bellioz/ssap-helper`](https://github.com/bellioz/ssap-helper).
 Сайт расширения на GitHub Pages: <https://bellioz.github.io/ssap-helper/>
 (исходник — `index.html` и `site/`). Релизы публикуются на GitHub Releases
-(актуальный — `v6.3.18`): в каждом лежат
+(актуальный — `v6.3.19`): в каждом лежат
 ZIP, подписанный CRX и `updates.xml` для self-hosted автообновления. Workflow
 `.github/workflows/release.yml` собирает релиз по тегу `vX.Y.Z` и требует
 секрет `CRX_KEY_PEM`; workflow `.github/workflows/tests.yml` запускает тесты на

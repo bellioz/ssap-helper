@@ -240,6 +240,30 @@
       window.__loaderMessages.length === 1 && loaderImg2.getAttribute('src') === 'data:image/jpeg;base64,AQID');
     loaderHost.remove();
 
+    check('VIN lot link helpers exposed',
+      typeof A.syncVinLotLink === 'function' && typeof A.clearVinLotLinks === 'function');
+    var linkHost = document.createElement('td');
+    var linkCode = document.createElement('code');
+    linkCode.textContent = VIN;
+    linkHost.appendChild(linkCode);
+    document.body.appendChild(linkHost);
+    var lotLink = A.syncVinLotLink(linkHost, linkCode, VIN, { lotUrl: LOT_URL, title: car.title }, { light: true });
+    check('VIN lot link uses saved lot url next to VIN', !!lotLink &&
+      lotLink === lotHostLink() && lotLink.getAttribute('href') === LOT_URL &&
+      lotLink.textContent === 'Лот на bid.cars ↗' && lotLink.target === '_blank' &&
+      lotLink.rel.indexOf('noopener') !== -1 && lotLink.rel.indexOf('noreferrer') !== -1 &&
+      lotLink.classList.contains('roe-lot-link') && lotLink.classList.contains('roe-lot-link-light') &&
+      linkHost.firstElementChild === linkCode && linkHost.children[1] === lotLink);
+    var sameLink = A.syncVinLotLink(linkHost, linkCode, VIN, null, { light: true });
+    check('VIN lot link falls back to bid.cars VIN search', sameLink === lotLink &&
+      lotLink.getAttribute('href') === 'https://bid.cars/en/search/results?search-type=typing&query=' + VIN &&
+      lotLink.textContent === 'Найти на bid.cars ↗');
+    A.clearVinLotLinks(linkHost);
+    check('clearVinLotLinks removes the VIN lot link', !linkHost.querySelector('.roe-lot-link'));
+    linkHost.remove();
+
+    function lotHostLink() { return linkHost.querySelector('.roe-lot-link'); }
+
     var failed = results.filter(function (r) { return r.indexOf('FAIL') === 0; }).length;
     document.getElementById('out').textContent =
       results.join('\n') + '\nRESULT ' + (failed ? 'FAIL (' + failed + ')' : 'PASS');

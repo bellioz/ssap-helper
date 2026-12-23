@@ -179,6 +179,12 @@
       !!auctionGallery && auctionGallery.classList.contains('roe-auction-light') &&
       auctionGallery.querySelectorAll('.roe-auction-item').length === 2);
     check('auction gallery style injected', !!document.getElementById('roe-auction-style'));
+    var vinLotLink = document.querySelector('.table-responsive td .roe-lot-link');
+    check('VIN lot link appears next to VIN in vehicle table', !!vinLotLink &&
+      vinLotLink.href === window.__auctionRecord.lotUrl &&
+      vinLotLink.textContent === 'Лот на bid.cars ↗' &&
+      vinLotLink.classList.contains('roe-lot-link-light') &&
+      !!vinLotLink.previousElementSibling && vinLotLink.previousElementSibling.tagName === 'CODE');
     var auctionFirst = auctionGallery && auctionGallery.querySelector('.roe-auction-item');
     if (auctionFirst) auctionFirst.click();
     await sleep(20);
@@ -355,12 +361,14 @@
     check('site master off -> german option name visible', !hidden(germanWrap));
     check('site master off -> stacked layout restored', getComputedStyle(firstBr).display !== 'none');
     check('site master off -> search panel removed', !document.querySelector('.roe-dv-panel'));
-    check('site master off -> auction gallery removed', !document.getElementById('roe-auction'));
+    check('site master off -> auction gallery and VIN lot link removed',
+      !document.getElementById('roe-auction') && !document.querySelector('.roe-lot-link'));
 
     applySettings({ bimmerwork_master: true });
     await waitFor(function () { return !!document.getElementById('roe-auction'); });
     check('site master on -> auction gallery restored', !!document.getElementById('roe-auction') &&
       document.getElementById('roe-auction').nextElementSibling === document.getElementById('vehicleWrap'));
+    check('site master on -> VIN lot link restored', !!document.querySelector('.table-responsive td .roe-lot-link'));
     check('site master on -> report hidden', hidden(report) && !!document.getElementById('roe-bw-clean'));
     check('site master on -> compact restored',
       hidden(optionPhotoCell) && hidden(germanWrap) &&
@@ -380,11 +388,13 @@
     check('global master off -> german option name visible', !hidden(germanWrap));
     check('global master off -> stacked layout restored', getComputedStyle(firstBr).display !== 'none');
     check('global master off -> search panel removed', !document.querySelector('.roe-dv-panel'));
-    check('global master off -> auction gallery removed', !document.getElementById('roe-auction'));
+    check('global master off -> auction gallery and VIN lot link removed',
+      !document.getElementById('roe-auction') && !document.querySelector('.roe-lot-link'));
 
     applySettings({ master: true });
     await waitFor(function () { return !!document.getElementById('roe-auction'); });
     check('global master on -> auction gallery restored', !!document.getElementById('roe-auction'));
+    check('global master on -> VIN lot link restored', !!document.querySelector('.table-responsive td .roe-lot-link'));
     check('global master on -> report hidden', hidden(report) && !!document.getElementById('roe-bw-clean'));
     check('global master on -> compact restored',
       hidden(optionPhotoCell) && hidden(germanWrap) &&
@@ -396,12 +406,14 @@
     await sleep(40);
     check('auction switch off -> gallery and style removed', !document.getElementById('roe-auction') &&
       !document.getElementById('roe-auction-style'));
+    check('auction switch off -> VIN lot link removed', !document.querySelector('.roe-lot-link'));
     check('auction switch off -> search panel remains', !!document.querySelector('.roe-dv-panel'));
 
     applySettings({ bimmerwork_auction: true });
     await waitFor(function () { return !!document.getElementById('roe-auction'); });
     check('auction switch on -> gallery restored', !!document.getElementById('roe-auction') &&
       document.getElementById('roe-auction').querySelectorAll('.roe-auction-item').length === 2);
+    check('auction switch on -> VIN lot link restored', !!document.querySelector('.table-responsive td .roe-lot-link'));
 
     var auctionRemove = document.querySelector('#roe-auction .roe-auction-remove');
     check('auction gallery has remove button', !!auctionRemove);
@@ -409,11 +421,19 @@
     await sleep(60);
     check('auction remove -> local record deleted and gallery closed',
       !window.__local.auction_cars[window.__auctionVin] && !document.getElementById('roe-auction'));
+    window.__onChanged({ auction_cars: { oldValue: {}, newValue: {} } }, 'local');
+    await sleep(100);
+    var searchVinLink = document.querySelector('.table-responsive td .roe-lot-link');
+    check('auction remove -> VIN lot link falls back to bid.cars search', !!searchVinLink &&
+      searchVinLink.href === 'https://bid.cars/en/search/results?search-type=typing&query=' + window.__auctionVin &&
+      searchVinLink.textContent === 'Найти на bid.cars ↗');
 
     window.__local.auction_cars[window.__auctionVin] = window.__auctionRecord;
     window.__onChanged({ auction_cars: { oldValue: {}, newValue: {} } }, 'local');
     await waitFor(function () { return !!document.getElementById('roe-auction'); });
     check('auction local storage change -> gallery restored', !!document.getElementById('roe-auction'));
+    check('auction local storage change -> VIN lot link restored',
+      document.querySelector('.table-responsive td .roe-lot-link').href === window.__auctionRecord.lotUrl);
 
     var galleryRef = document.getElementById('roe-auction');
     var noise = document.createElement('div');

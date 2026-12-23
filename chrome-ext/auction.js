@@ -485,6 +485,76 @@
     return { resolve: resolve, apply: apply };
   }
 
+  /* ───────────────────────── VIN → bid.cars lot link ───────────────────────── */
+
+  function bidCarsSearchUrl(vin) {
+    var value = normalizeVin(vin);
+    if (!value) return '';
+    return 'https://bid.cars/en/search/results?search-type=typing&query=' + encodeURIComponent(value);
+  }
+
+  function savedLotUrl(car) {
+    var url = String(car && car.lotUrl || '');
+    return LOT_URL_RE.test(url) ? url : '';
+  }
+
+  function createVinLotLink(vin, car, opts) {
+    var value = normalizeVin(vin);
+    if (!value) return null;
+    var lotUrl = savedLotUrl(car);
+    var link = document.createElement('a');
+    link.className = 'roe-lot-link' + (opts && opts.light ? ' roe-lot-link-light' : '');
+    link.href = lotUrl || bidCarsSearchUrl(value);
+    link.target = '_blank';
+    link.rel = 'noopener noreferrer';
+    link.setAttribute('data-roe-lot-link', '1');
+    link.setAttribute('data-vin', value);
+    if (lotUrl) {
+      link.textContent = 'Лот на bid.cars ↗';
+      link.title = 'Открыть лот ' + value + ' на bid.cars';
+    } else {
+      link.textContent = 'Найти на bid.cars ↗';
+      link.title = 'Найти ' + value + ' на bid.cars';
+    }
+    return link;
+  }
+
+  function syncVinLotLink(container, afterEl, vin, car, opts) {
+    var value = normalizeVin(vin);
+    if (!container || !value) return null;
+    var existing = null;
+    var children = container.children || [];
+    for (var i = 0; i < children.length; i++) {
+      if (children[i].classList && children[i].classList.contains('roe-lot-link')) {
+        existing = children[i];
+        break;
+      }
+    }
+    var fresh = createVinLotLink(value, car, opts);
+    if (!existing) {
+      if (afterEl && afterEl.parentNode === container) {
+        container.insertBefore(fresh, afterEl.nextSibling);
+      } else {
+        container.appendChild(fresh);
+      }
+      return fresh;
+    }
+    existing.href = fresh.href;
+    existing.textContent = fresh.textContent;
+    existing.title = fresh.title;
+    existing.className = fresh.className;
+    existing.setAttribute('data-vin', value);
+    return existing;
+  }
+
+  function clearVinLotLinks(root) {
+    var scope = root || document;
+    var links = scope.querySelectorAll ? scope.querySelectorAll('.roe-lot-link') : [];
+    for (var i = 0; i < links.length; i++) {
+      if (links[i].parentNode) links[i].parentNode.removeChild(links[i]);
+    }
+  }
+
   /* ───────────────────────── gallery DOM ───────────────────────── */
 
   var GALLERY_CSS = [
@@ -499,6 +569,9 @@
     '.roe-auction-remove:hover{color:var(--accent-b,#F2A93B);border-color:var(--accent-b,#F2A93B);}',
     '.roe-auction-remove:disabled{opacity:.6;cursor:default;}',
     '.roe-auction.roe-auction-light{--line:#dee2e6;--panel:#f8f9fa;--text:#212529;--muted:#6c757d;--muted-2:#6c757d;--accent:#2f6fd6;--accent-b:#c0392b;border-color:#dee2e6;border-radius:.5rem;background:#f8f9fa;color:#212529;}',
+    '.roe-lot-link{display:inline-flex;align-items:center;margin-left:.6rem;padding:.2rem .6rem;border:.0625rem solid var(--line,#262B32);border-radius:999px;background:var(--panel-2,#12151A);color:var(--accent,#3FA9F5);font-family:"IBM Plex Sans",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;font-size:.75rem;font-weight:600;line-height:1.3;text-decoration:none;vertical-align:middle;white-space:nowrap;cursor:pointer;}',
+    '.roe-lot-link:hover{border-color:var(--accent,#3FA9F5);color:var(--accent,#3FA9F5);text-decoration:none;}',
+    '.roe-lot-link.roe-lot-link-light{--line:#adb5bd;--panel-2:#fff;--accent:#2f6fd6;color:#2f6fd6;background:#fff;border-color:#adb5bd;font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;font-size:.8rem;}',
     '.roe-auction-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(9rem,1fr));gap:.5rem;}',
     '.roe-auction-item{display:block;aspect-ratio:4/3;overflow:hidden;background:#0d1014;border:.0625rem solid var(--line,#262B32);cursor:zoom-in;}',
     '.roe-auction-item img{display:block;width:100%;height:100%;object-fit:cover;}',
@@ -911,6 +984,10 @@
     saveCar: saveCar,
     removeCar: removeCar,
     createPhotoLoader: createPhotoLoader,
+    bidCarsSearchUrl: bidCarsSearchUrl,
+    createVinLotLink: createVinLotLink,
+    syncVinLotLink: syncVinLotLink,
+    clearVinLotLinks: clearVinLotLinks,
     createGallery: createGallery
   };
 })(self);
