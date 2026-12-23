@@ -364,6 +364,7 @@ def main() -> int:
         "--disable-gpu",
         "--no-first-run",
         "--no-default-browser-check",
+        "--disable-sync",
         "--remote-debugging-port=0",
         "--remote-allow-origins=*",
         f"--user-data-dir={profile}",

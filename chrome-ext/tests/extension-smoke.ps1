@@ -104,7 +104,7 @@ function Start-SmokeBrowser {
   $profile = Join-Path $temp 'profile'
   $out = Join-Path $temp 'out.txt'
   $err = Join-Path $temp 'err.txt'
-  $argLine = "--headless=new --disable-gpu --no-first-run --no-default-browser-check" +
+  $argLine = "--headless=new --disable-gpu --no-first-run --no-default-browser-check --disable-sync" +
     " --user-data-dir=`"$profile`"" +
     " --disable-extensions-except=`"$root`"" +
     " --load-extension=`"$root`"" +
