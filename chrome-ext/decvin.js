@@ -115,7 +115,7 @@
   var FEATURE_AUCTION = 'decvin_auction';
   var SITE_KEY = (self.__ROE_SITE_KEYS || {}).decvin || '';
 
-  var VERSION = '6.3.22';
+  var VERSION = '6.3.23';
   var STYLE_ID = 'roe-dv-style';
   var CLEAN_STYLE_ID = 'roe-dv-clean';
   var AUCTION_STYLE_ID = AUCTION ? AUCTION.GALLERY_STYLE_ID : 'roe-auction-style';
@@ -124,14 +124,11 @@
   var BEST_CLASS = SEARCH.bestClass;
 
   var STYLES = SEARCH.panelCss + '\n' +
-    '.eq-row.' + BEST_CLASS + '{background:rgba(63,169,245,.14);box-shadow:inset 3px 0 var(--accent,#3FA9F5);}\n' +
-    '.roe-dv-vin{display:flex;align-items:center;flex:0 0 auto;gap:.625rem;}\n' +
-    '.roe-dv-vin[hidden]{display:none;}\n' +
-    '.roe-dv-vin .roe-dv-field{flex:0 0 auto;width:8.5rem;}\n' +
-    '.roe-dv-vin-input{flex:1;min-width:0;height:100%;padding:0 .75rem;border:0;outline:0;background:transparent;color:var(--text,#EDEFF2);font-family:"IBM Plex Mono",ui-monospace,monospace;font-size:.9375rem;letter-spacing:.08em;text-align:center;cursor:text;}';
+    '.eq-row.' + BEST_CLASS + '{background:rgba(63,169,245,.14);box-shadow:inset 3px 0 var(--accent,#3FA9F5);}';
 
   var enabled = false;
   var cleanEnabled = false;
+  var identityEnabled = false;
   var auction = null;
   var observer = null;
   var search = SEARCH.createSearch({
@@ -265,62 +262,88 @@
 
   /* ───────────────────────── panel lifecycle ───────────────────────── */
 
-  function ensureVinSuffixField(panel) {
-    if (!panel) return null;
-    var row = panel.querySelector('.roe-dv-row');
-    if (!row) return null;
-    var box = row.querySelector('.roe-dv-vin');
-    if (!box) {
-      box = document.createElement('div');
-      box.className = 'roe-dv-vin';
-      box.setAttribute('data-roe-vin-suffix', '');
-      var label = document.createElement('span');
-      label.className = 'roe-dv-label';
-      label.textContent = 'Последние 7 символов VIN';
-      var field = document.createElement('div');
-      field.className = 'roe-dv-field';
-      var input = document.createElement('input');
-      input.type = 'text';
-      input.readOnly = true;
-      input.className = 'roe-dv-vin-input';
-      input.setAttribute('aria-label', 'Последние 7 символов VIN');
-      field.appendChild(input);
-      box.appendChild(label);
-      box.appendChild(field);
-      row.appendChild(box);
-    }
-    return box;
+  function isVinSuffixNode(node) {
+    if (!node) return false;
+    var el = node.nodeType === 1 ? node : node.parentElement;
+    return !!(el && el.closest && el.closest('[data-roe-vin-suffix]'));
   }
 
-  function refreshVinSuffix(panel) {
-    var currentPanel = panel || search.panel();
-    if (!currentPanel) return;
-    var box = ensureVinSuffixField(currentPanel);
-    if (!box) return;
-    var vin = AUCTION ? AUCTION.findVin(document, location.href) : '';
-    var suffix = vin ? vin.slice(-7) : '';
-    var input = box.querySelector('.roe-dv-vin-input');
-    if (input) {
-      input.value = suffix;
-      input.title = suffix ? 'Полный VIN: ' + vin : '';
+  function removeVinSuffixRows() {
+    var rows = document.querySelectorAll('[data-roe-vin-suffix]');
+    for (var i = 0; i < rows.length; i++) {
+      if (rows[i].parentNode) rows[i].parentNode.removeChild(rows[i]);
     }
-    box.hidden = !suffix;
+  }
+
+  function findIdentificationVinRow() {
+    var rows = document.querySelectorAll('.kv-row');
+    for (var i = 0; i < rows.length; i++) {
+      var cells = rows[i].querySelectorAll('.c');
+      if (cells.length < 2) continue;
+      if (!/^\s*VIN\s*$/i.test(cells[0].textContent || '')) continue;
+      var vin = AUCTION ? AUCTION.normalizeVin(cells[1].textContent) : '';
+      if (vin) return { row: rows[i], vin: vin };
+    }
+    return null;
+  }
+
+  function syncVinSuffixRow() {
+    if (!identityEnabled) {
+      removeVinSuffixRows();
+      return;
+    }
+    var found = findIdentificationVinRow();
+    if (!found) {
+      removeVinSuffixRows();
+      return;
+    }
+    var existing = document.querySelectorAll('[data-roe-vin-suffix]');
+    var row = existing.length ? existing[0] : null;
+    for (var i = 1; i < existing.length; i++) {
+      if (existing[i].parentNode) existing[i].parentNode.removeChild(existing[i]);
+    }
+    if (!row) {
+      row = document.createElement('div');
+      row.className = 'kv-row';
+      row.setAttribute('data-roe-vin-suffix', '');
+      var label = document.createElement('div');
+      label.className = 'c';
+      label.textContent = 'Последние 7 символов VIN';
+      var value = document.createElement('div');
+      value.className = 'c mono roe-vin-suffix-value';
+      row.appendChild(label);
+      row.appendChild(value);
+    }
+    if (row.parentNode !== found.row.parentNode || row.previousElementSibling !== found.row) {
+      found.row.parentNode.insertBefore(row, found.row.nextSibling);
+    }
+    var cells = row.querySelectorAll('.c');
+    var suffix = found.vin.slice(-7);
+    if (cells[0] && cells[0].textContent !== 'Последние 7 символов VIN') {
+      cells[0].textContent = 'Последние 7 символов VIN';
+    }
+    if (cells[1] && cells[1].textContent !== suffix) cells[1].textContent = suffix;
+  }
+
+  function setIdentity(on) {
+    identityEnabled = !!on;
+    if (identityEnabled) syncVinSuffixRow();
+    else removeVinSuffixRows();
+    syncObserver();
   }
 
   function attach() {
     if (!enabled) return;
+    syncVinSuffixRow();
     var host = findHost();
     if (!host) return;
     var panel = search.panel();
     if (panel && panel.parentNode === host) {
-      refreshVinSuffix(panel);
       applyFilter();
       return;
     }
     if (panel && panel.parentNode) panel.parentNode.removeChild(panel);
-    var freshPanel = search.buildPanel();
-    refreshVinSuffix(freshPanel);
-    host.insertBefore(freshPanel, host.firstChild);
+    host.insertBefore(search.buildPanel(), host.firstChild);
     search.focusInitial();
     applyFilter();
     refreshAuction();
@@ -336,7 +359,7 @@
 
   function isOwnNode(node) {
     if (!node) return false;
-    if (isPanelNode(node)) return true;
+    if (isPanelNode(node) || isVinSuffixNode(node)) return true;
     return !!(auction && auction.contains(node));
   }
 
@@ -359,7 +382,7 @@
   function startObserver() {
     if (observer) return;
     observer = new MutationObserver(function (mutations) {
-      if (!enabled) return;
+      if (!enabled && !identityEnabled) return;
       var relevant = false;
       for (var i = 0; i < mutations.length; i++) {
         if (!isOwnMutation(mutations[i])) {
@@ -368,8 +391,12 @@
         }
       }
       if (!relevant) return;
-      rowInfoCache = new WeakMap();
-      attach();
+      if (enabled) {
+        rowInfoCache = new WeakMap();
+        attach();
+      } else {
+        syncVinSuffixRow();
+      }
       // Собственные правки панели не должны запускать наблюдатель заново.
       if (observer) observer.takeRecords();
     });
@@ -379,16 +406,27 @@
     });
   }
 
+  function stopObserver() {
+    if (!observer) return;
+    observer.disconnect();
+    observer = null;
+  }
+
+  function syncObserver() {
+    if (enabled || identityEnabled) startObserver();
+    else stopObserver();
+  }
+
   function enable() {
     if (enabled) return;
     enabled = true;
+    syncObserver();
     if (document.body || document.documentElement) {
-      startObserver();
       attach();
     } else {
       document.addEventListener('DOMContentLoaded', function () {
         if (!enabled) return;
-        startObserver();
+        syncObserver();
         attach();
       }, { once: true });
     }
@@ -397,10 +435,7 @@
   function disable() {
     if (!enabled) return;
     enabled = false;
-    if (observer) {
-      observer.disconnect();
-      observer = null;
-    }
+    syncObserver();
     search.destroy();
     SEARCH.clearFilterArtifacts(document);
     rowInfoCache = new WeakMap();
@@ -473,7 +508,7 @@
       },
       updateLotLinks: refreshVinLotLinks,
       clearLotLinks: function () { AUCTION.clearVinLotLinks(document); },
-      isOwnNode: isPanelNode,
+      isOwnNode: function (node) { return isPanelNode(node) || isVinSuffixNode(node); },
       onRecords: function () {
         if (observer) observer.takeRecords();
       },
@@ -508,6 +543,7 @@
   function applySettings(settings) {
     var master = !!(settings && settings.master) &&
       (!SITE_KEY || !!settings[SITE_KEY]);
+    setIdentity(master);
     if (master && settings[FEATURE_SEARCH]) enable();
     else disable();
     setClean(master && !!settings[FEATURE_CLEAN]);

@@ -91,7 +91,13 @@
   <div><h2>1999 BMW 550i</h2><div class="chassis">F10</div></div>
   <div class="top-btns"><div class="mono">WBAFR9C55BC757373</div><div><button type="button">PDF</button></div></div>
 </div>
-<div class="kv"><div class="kv-row"><div class="c">VIN</div><div class="c mono">WBAFR9C55BC757373</div></div></div>
+<div class="section" id="identificationSection">
+  <div class="section-head"><h3>Identification</h3></div>
+  <div class="kv">
+    <div class="kv-row"><div class="c">VIN</div><div class="c mono">WBAFR9C55BC757373</div></div>
+    <div class="kv-row"><div class="c">Production date</div><div class="c">15 окт. 2010 г.</div></div>
+  </div>
+</div>
 <div id="content">
 <div class="section" id="vehiclePhotosSection"><div class="section-head"><h3>Vehicle photos</h3></div><div class="photo-row"></div></div>
 <div class="section" id="paintSection"><div class="section-head"><h3>Paint &amp; interior</h3></div></div>
@@ -224,12 +230,15 @@
     var label = document.querySelector('.roe-dv-panel .roe-dv-label');
     check('native label rendered', !!label && label.textContent === 'Поиск по опциям');
     check('native field wrapper', !!document.querySelector('.roe-dv-panel .roe-dv-field .roe-dv-input'));
-    var vinSuffixBox = document.querySelector('.roe-dv-panel .roe-dv-vin');
-    var vinSuffixInput = document.querySelector('.roe-dv-panel .roe-dv-vin .roe-dv-vin-input');
-    check('VIN suffix field shows last 7 VIN characters', !!vinSuffixBox && !!vinSuffixInput &&
-      vinSuffixBox.hidden === false && vinSuffixInput.readOnly === true &&
-      vinSuffixInput.value === window.__auctionVin.slice(-7) &&
-      vinSuffixBox.querySelector('.roe-dv-label').textContent === 'Последние 7 символов VIN');
+    var identRow = document.querySelector('#identificationSection [data-roe-vin-suffix]');
+    var identCells = identRow ? identRow.querySelectorAll('.c') : [];
+    var vinIdentRow = document.querySelector('#identificationSection .kv-row');
+    check('Identification shows last 7 VIN characters right after VIN', !!identRow &&
+      identRow.parentNode === vinIdentRow.parentNode && vinIdentRow.nextElementSibling === identRow &&
+      identCells.length === 2 && identCells[0].textContent === 'Последние 7 символов VIN' &&
+      identCells[1].textContent === window.__auctionVin.slice(-7) &&
+      identCells[1].classList.contains('mono'));
+    check('no VIN suffix field inside search panel', !document.querySelector('.roe-dv-panel .roe-dv-vin'));
     check('no best highlight initially', bestCount() === 0);
     check('promo cleanup style injected', !!document.getElementById('roe-dv-clean'));
     check('promo blocks hidden initially', isHiddenEl('mileagePromo') && isHiddenEl('epicvinPromo'));
@@ -301,13 +310,17 @@
     setQuery('xenon');
     var bottom = document.getElementById('contentBottom');
     bottom.innerHTML = COMPARE_HTML;
+    document.querySelector('#identificationSection .kv').innerHTML =
+      '<div class="kv-row"><div class="c">VIN</div><div class="c mono">' + window.__auctionVin + '</div></div>';
     await sleep(250);
     check('rerender -> auction gallery reattached under Vehicle photos', !!document.getElementById('roe-auction') &&
       document.getElementById('roe-auction').parentNode === document.getElementById('content') &&
       document.getElementById('roe-auction').previousElementSibling === document.getElementById('vehiclePhotosSection'));
     check('rerender -> panel reattached', !!panelInput() && document.querySelector('.roe-dv-panel').parentNode === bottom);
-    check('rerender -> VIN suffix field restored',
-      document.querySelector('.roe-dv-vin .roe-dv-vin-input').value === window.__auctionVin.slice(-7));
+    var restoredIdent = document.querySelectorAll('#identificationSection [data-roe-vin-suffix]');
+    check('rerender -> Identification VIN suffix restored', restoredIdent.length === 1 &&
+      restoredIdent[0].querySelectorAll('.c')[1].textContent === window.__auctionVin.slice(-7) &&
+      document.querySelector('#identificationSection .kv-row').nextElementSibling === restoredIdent[0]);
     check('rerender -> query preserved', panelInput().value === 'xenon');
     check('rerender -> count 1 of 2', panelCount() === 'Показано: 1 из 2');
     var rowsAfter = visibleOptionRows();
@@ -347,11 +360,13 @@
     check('disabled -> match marks removed', document.querySelectorAll('.roe-dv-match').length === 0);
     check('disabled -> rows visible', visibleOptionRows().length === 2);
     check('search off -> promos still hidden', isHiddenEl('mileagePromo') && isHiddenEl('epicvinPromo'));
+    check('search off -> Identification VIN suffix stays', !!document.querySelector('#identificationSection [data-roe-vin-suffix]'));
 
     applySettings({ decvin_search: true, master: false });
     await sleep(150);
     check('master off -> still disabled', !document.querySelector('.roe-dv-panel'));
     check('master off -> promo cleanup off', !isHiddenEl('mileagePromo') && !isHiddenEl('epicvinPromo') && !document.getElementById('roe-dv-clean'));
+    check('master off -> Identification VIN suffix removed', !document.querySelector('[data-roe-vin-suffix]'));
 
     applySettings({ decvin_search: true, master: true });
     await sleep(150);
@@ -359,6 +374,7 @@
     check('enabled again -> count 2 of 2', panelCount() === 'Показано: 2 из 2');
     check('enabled again -> input empty', panelInput().value === '');
     check('enabled again -> promos hidden', isHiddenEl('mileagePromo') && isHiddenEl('epicvinPromo'));
+    check('enabled again -> Identification VIN suffix restored', !!document.querySelector('#identificationSection [data-roe-vin-suffix]'));
 
     applySettings({ decvin_master: false });
     await sleep(150);
@@ -368,6 +384,7 @@
     check('site master off -> no highlights left', bestCount() === 0);
     check('site master off -> rows visible', visibleOptionRows().length === 2);
     check('site master off -> promo cleanup off', !isHiddenEl('mileagePromo') && !isHiddenEl('epicvinPromo') && !document.getElementById('roe-dv-clean'));
+    check('site master off -> Identification VIN suffix removed', !document.querySelector('[data-roe-vin-suffix]'));
 
     applySettings({ decvin_master: true });
     await sleep(150);
@@ -375,6 +392,7 @@
     check('site master on again -> count 2 of 2', panelCount() === 'Показано: 2 из 2');
     check('site master on again -> promos hidden', isHiddenEl('mileagePromo') && isHiddenEl('epicvinPromo'));
     check('site master on again -> auction gallery attached', !!document.getElementById('roe-auction'));
+    check('site master on again -> Identification VIN suffix restored', !!document.querySelector('#identificationSection [data-roe-vin-suffix]'));
 
     applySettings({ decvin_auction: false });
     await sleep(120);
@@ -416,10 +434,13 @@
     check('master off -> auction gallery and style removed', !document.getElementById('roe-auction') &&
       !document.getElementById('roe-auction-style'));
     check('master off -> VIN lot links removed', !document.querySelector('.roe-lot-link'));
+    check('master off -> Identification VIN suffix removed', !document.querySelector('[data-roe-vin-suffix]'));
     applySettings({ master: true });
     await sleep(160);
     check('master back on -> auction gallery restored', !!document.getElementById('roe-auction'));
     check('master back on -> VIN lot links restored', !!document.querySelector('.vehicle-head .roe-lot-link'));
+    check('master back on -> Identification VIN suffix restored',
+      !!document.querySelector('#identificationSection [data-roe-vin-suffix]'));
 
     window.__allowPhotoFallback = true;
     window.__photoFallbackMessages = [];

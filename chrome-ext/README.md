@@ -439,11 +439,13 @@ script `bidcars` (`settings.js`, `content-style.js`, `auction.js`, `bidcars.js`)
   seq-защиту от гонок хранилища, удаление/переиспользование блока, наблюдатель
   DOM с дебаунсом и игнорированием собственных правок (галерея и
   `.roe-lot-link`) и синхронизацию лот-ссылок.
-- Поле последних 7 символов VIN (`ensureVinSuffixField` / `refreshVinSuffix`):
-  `decvin.js` добавляет в `.roe-dv-row` панели поиска read-only поле
-  `.roe-dv-vin-input` с подписью «Последние 7 символов VIN»; значение —
-  `AUCTION.findVin(...).slice(-7)`, обновляется при `attach()`/перерисовке,
-  при отсутствии VIN блок скрыт.
+- Строка последних 7 символов VIN (`syncVinSuffixRow` / `setIdentity`):
+  `decvin.js` добавляет в `.kv` блока Identification после строки `VIN` элемент
+  `.kv-row[data-roe-vin-suffix]` с ячейками `.c`: «Последние 7 символов VIN» и
+  значением `.c.mono` (последние 7 символов, например `C757373`). Строка
+  идемпотентно обновляется/восстанавливается наблюдателем DOM, игнорируется
+  наблюдателями как собственная правка и удаляется при выключении мастера
+  dec.vin или общего мастера (переключатели поиска/фото её не скрывают).
 - Кнопка лота рядом с VIN (`AUCTION.syncVinLotLink` / `clearVinLotLinks`):
   `decvin.js` добавляет её в `.vehicle-head .top-btns .mono` и
   `.kv-row .c.mono`, `bimmerwork.js` — в `<td>` строки `VIN` (светлый вариант
