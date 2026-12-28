@@ -128,11 +128,7 @@
 
   var enabled = false;
   var cleanEnabled = false;
-  var auctionEnabled = false;
-  var auctionEl = null;
-  var auctionObserver = null;
-  var auctionTimer = null;
-  var auctionSeq = 0;
+  var auction = null;
   var observer = null;
   var search = SEARCH.createSearch({
     styleId: STYLE_ID,
@@ -281,14 +277,18 @@
     refreshAuction();
   }
 
-  function isOwnNode(node) {
+  function isPanelNode(node) {
     if (!node) return false;
     var panel = search.panel();
     if (node === panel) return true;
     if (panel && panel.contains(node)) return true;
-    if (auctionEl && (node === auctionEl || auctionEl.contains(node))) return true;
-    if (node.classList && node.classList.contains('roe-lot-link')) return true;
     return false;
+  }
+
+  function isOwnNode(node) {
+    if (!node) return false;
+    if (isPanelNode(node)) return true;
+    return !!(auction && auction.contains(node));
   }
 
   function isOwnMutation(mutation) {
@@ -377,24 +377,8 @@
     return null;
   }
 
-  function cleanupAuctionEl() {
-    if (auctionEl && typeof auctionEl._roeGalleryCleanup === 'function') {
-      try { auctionEl._roeGalleryCleanup(); } catch (e) { /* ignore */ }
-    }
-  }
-
-  function removeAuction() {
-    auctionSeq++;
-    cleanupAuctionEl();
-    if (auctionEl && auctionEl.parentNode) auctionEl.parentNode.removeChild(auctionEl);
-    auctionEl = null;
-    if (observer) observer.takeRecords();
-    if (auctionObserver) auctionObserver.takeRecords();
-  }
-
-  function placeAuction(gallery) {
+  function placeAuction(gallery, old) {
     var anchor = findVehiclePhotosSection();
-    var old = auctionEl;
     if (anchor && anchor.parentNode) {
       anchor.parentNode.insertBefore(gallery, anchor.nextSibling);
       if (old && old !== gallery && old.parentNode) old.parentNode.removeChild(old);
@@ -419,9 +403,7 @@
   }
 
   function refreshVinLotLinks(vin, car) {
-    if (!AUCTION) return;
     AUCTION.clearVinLotLinks(document);
-    if (!auctionEnabled || !vin) return;
     var nodes = document.querySelectorAll('.vehicle-head .top-btns .mono, .kv-row .c.mono');
     for (var i = 0; i < nodes.length; i++) {
       if (vinTextOf(nodes[i]) !== vin) continue;
@@ -429,98 +411,41 @@
     }
   }
 
+  function createAuctionHost() {
+    if (!AUCTION || typeof AUCTION.createAuctionController !== 'function') return null;
+    return AUCTION.createAuctionController({
+      getVin: function () { return AUCTION.findVin(document, location.href); },
+      place: placeAuction,
+      galleryOptions: function () {
+        return {
+          preloadPhotos: isProxyPage(),
+          fallback: AUCTION_LOADER ? AUCTION_LOADER.resolve : null
+        };
+      },
+      updateLotLinks: refreshVinLotLinks,
+      clearLotLinks: function () { AUCTION.clearVinLotLinks(document); },
+      isOwnNode: isPanelNode,
+      onRecords: function () {
+        if (observer) observer.takeRecords();
+      },
+      onEnable: function () {
+        STYLE.ensure(AUCTION_STYLE_ID, AUCTION.GALLERY_CSS);
+      },
+      onDisable: function () {
+        STYLE.remove(AUCTION_STYLE_ID);
+      }
+    });
+  }
+
   function refreshAuction() {
-    if (!auctionEnabled || !AUCTION) {
-      removeAuction();
-      if (AUCTION) AUCTION.clearVinLotLinks(document);
-      return;
-    }
-    if (typeof chrome === 'undefined' || !chrome.storage ||
-        !chrome.storage.local || typeof chrome.storage.local.get !== 'function') {
-      return;
-    }
-    var vin = AUCTION.findVin(document, location.href);
-    if (!vin) {
-      removeAuction();
-      AUCTION.clearVinLotLinks(document);
-      return;
-    }
-    var seq = ++auctionSeq;
-    AUCTION.getByVin(vin, function (car) {
-      if (seq !== auctionSeq || !auctionEnabled) return;
-      refreshVinLotLinks(vin, car);
-      if (!car || !car.photos || !car.photos.length) {
-        removeAuction();
-        return;
-      }
-      cleanupAuctionEl();
-      var gallery = AUCTION.createGallery(car, {
-        preloadPhotos: isProxyPage(),
-        fallback: AUCTION_LOADER ? AUCTION_LOADER.resolve : null,
-        onRemoved: function () {
-          if (auctionEl === gallery) {
-            auctionEl = null;
-            if (observer) observer.takeRecords();
-            if (auctionObserver) auctionObserver.takeRecords();
-          }
-        }
-      });
-      gallery.setAttribute('data-vin', vin);
-      if (!placeAuction(gallery)) return;
-      auctionEl = gallery;
-      if (observer) observer.takeRecords();
-      if (auctionObserver) auctionObserver.takeRecords();
-    });
-  }
-
-  function startAuctionObserver() {
-    if (auctionObserver) return;
-    auctionObserver = new MutationObserver(function (mutations) {
-      if (!auctionEnabled) return;
-      if (auctionEl && auctionEl.querySelector && auctionEl.querySelector('.roe-lightbox:not([hidden])')) return;
-      var relevant = false;
-      for (var i = 0; i < mutations.length; i++) {
-        if (!isOwnMutation(mutations[i])) {
-          relevant = true;
-          break;
-        }
-      }
-      if (!relevant || auctionTimer) return;
-      auctionTimer = setTimeout(function () {
-        auctionTimer = null;
-        if (auctionEnabled) refreshAuction();
-      }, 100);
-    });
-    auctionObserver.observe(document.body || document.documentElement, {
-      childList: true,
-      subtree: true
-    });
-  }
-
-  function stopAuctionObserver() {
-    if (auctionObserver) {
-      auctionObserver.disconnect();
-      auctionObserver = null;
-    }
-    if (auctionTimer) {
-      clearTimeout(auctionTimer);
-      auctionTimer = null;
-    }
+    if (auction) auction.refresh();
   }
 
   function setAuction(on) {
-    auctionEnabled = !!on && !!AUCTION;
-    if (auctionEnabled) {
-      STYLE.ensure(AUCTION_STYLE_ID, AUCTION.GALLERY_CSS);
-      startAuctionObserver();
-      refreshAuction();
-    } else {
-      stopAuctionObserver();
-      STYLE.remove(AUCTION_STYLE_ID);
-      removeAuction();
-      if (AUCTION) AUCTION.clearVinLotLinks(document);
-    }
+    if (auction) auction.setEnabled(!!on && !!AUCTION);
   }
+
+  auction = createAuctionHost();
 
   /* ───────────────────────── promo cleanup ───────────────────────── */
 
@@ -566,7 +491,7 @@
     setClean: setClean,
     isEnabled: function () { return enabled; },
     isCleanEnabled: function () { return cleanEnabled; },
-    isAuctionEnabled: function () { return auctionEnabled; },
+    isAuctionEnabled: function () { return !!(auction && auction.isEnabled()); },
     refreshAuction: refreshAuction,
     isProxyPage: isProxyPage,
     query: function () { return search.query(); }
