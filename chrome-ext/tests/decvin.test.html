@@ -224,6 +224,12 @@
     var label = document.querySelector('.roe-dv-panel .roe-dv-label');
     check('native label rendered', !!label && label.textContent === 'Поиск по опциям');
     check('native field wrapper', !!document.querySelector('.roe-dv-panel .roe-dv-field .roe-dv-input'));
+    var vinSuffixBox = document.querySelector('.roe-dv-panel .roe-dv-vin');
+    var vinSuffixInput = document.querySelector('.roe-dv-panel .roe-dv-vin .roe-dv-vin-input');
+    check('VIN suffix field shows last 7 VIN characters', !!vinSuffixBox && !!vinSuffixInput &&
+      vinSuffixBox.hidden === false && vinSuffixInput.readOnly === true &&
+      vinSuffixInput.value === window.__auctionVin.slice(-7) &&
+      vinSuffixBox.querySelector('.roe-dv-label').textContent === 'Последние 7 символов VIN');
     check('no best highlight initially', bestCount() === 0);
     check('promo cleanup style injected', !!document.getElementById('roe-dv-clean'));
     check('promo blocks hidden initially', isHiddenEl('mileagePromo') && isHiddenEl('epicvinPromo'));
@@ -300,6 +306,8 @@
       document.getElementById('roe-auction').parentNode === document.getElementById('content') &&
       document.getElementById('roe-auction').previousElementSibling === document.getElementById('vehiclePhotosSection'));
     check('rerender -> panel reattached', !!panelInput() && document.querySelector('.roe-dv-panel').parentNode === bottom);
+    check('rerender -> VIN suffix field restored',
+      document.querySelector('.roe-dv-vin .roe-dv-vin-input').value === window.__auctionVin.slice(-7));
     check('rerender -> query preserved', panelInput().value === 'xenon');
     check('rerender -> count 1 of 2', panelCount() === 'Показано: 1 из 2');
     var rowsAfter = visibleOptionRows();

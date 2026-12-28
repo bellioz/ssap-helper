@@ -214,6 +214,11 @@ interior; если секции нет — первым в `#contentBottom`) п�
 `chrome.storage.local` и скрывается при выключении `decvin_auction`,
 мастер-переключателя dec.vin или общего мастера.
 
+В панели поиска опций на dec.vin рядом с полем поиска выводится поле
+**«Последние 7 символов VIN»** — read-only значение (например, `C757373` для
+`WBAFR9C55BC757373`) с полным VIN в подсказке; поле обновляется при
+перерисовке панели вместе с найденным VIN.
+
 Рядом с VIN в декодерах появляется кнопка на bid.cars: на dec.vin — возле VIN
 в шапке (`.vehicle-head .top-btns .mono`) и в строке «Identification»
 (`.kv-row .c.mono`), на bimmer.work — в строке `VIN` таблицы автомобиля.
@@ -401,8 +406,8 @@ powershell -ExecutionPolicy Bypass -File chrome-ext/tests/run.ps1
   работают по отсутствующим атрибутам (для включённого и выключенного каталога);
 - `tests/decvin.test.html` — поиск опций, счётчик, очистка, перерисовка,
   промо-блоки, мастер-переключатели, галерея фото с аукциона (вставка,
-  перерисовка, удаление записи, переключатель `decvin_auction`), кнопка лота
-  рядом с VIN (лот / поиск / скрытие);
+  перерисовка, удаление записи, переключатель `decvin_auction`), поле последних
+  7 символов VIN в панели поиска, кнопка лота рядом с VIN (лот / поиск / скрытие);
 - `tests/auction.test.html` — `auction.js`: нормализация VIN, извлечение VIN из
   URL/JSON-LD/таблицы/поля ввода/текста, фото bid.cars (pluto → mercury, фильтр
   по VIN, сортировка), сохранение/чтение/удаление в `chrome.storage.local`,
@@ -543,7 +548,7 @@ dist/                    zip/crx/store zip (не коммитится)
 Репозиторий публичный: [`bellioz/ssap-helper`](https://github.com/bellioz/ssap-helper).
 Сайт расширения на GitHub Pages: <https://bellioz.github.io/ssap-helper/>
 (исходник — `index.html` и `site/`). Релизы публикуются на GitHub Releases
-(актуальный — `v6.3.21`): в каждом лежат
+(актуальный — `v6.3.22`): в каждом лежат
 ZIP, подписанный CRX и `updates.xml` для self-hosted автообновления. Workflow
 `.github/workflows/release.yml` собирает релиз по тегу `vX.Y.Z` и требует
 секрет `CRX_KEY_PEM`; workflow `.github/workflows/tests.yml` запускает тесты на
