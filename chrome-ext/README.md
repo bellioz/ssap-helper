@@ -85,7 +85,7 @@ sweep использует запасной `setTimeout`), флаги катал
 счётчик, очистка, перерисовка списка, скрытие промо-блоков и его независимое
 выключение, выключение мастер-переключателем, вставка/удаление/возврат
 галереи), `auction.js` (`tests/auction.test.html`: VIN, фото bid.cars,
-`chrome.storage.local`, разметка галереи), кнопка bid.cars
+`chrome.storage.local`, разметка галереи, общий контроллер галереи), кнопка bid.cars
 (`tests/bidcars.test.html`: сохранение по клику, состояния, перерисовка,
 мастер-переключатели), страница настроек с
 вкладками по сайтам (`tests/options.test.html`: вкладки `realoem.com` /
@@ -433,6 +433,12 @@ script `bidcars` (`settings.js`, `content-style.js`, `auction.js`, `bidcars.js`)
   `MutationObserver`, обновляется по `chrome.storage.onChanged`
   (`auction_cars`) и скрывается при выключении `bimmerwork_auction`, мастера
   bimmer.work или общего мастера.
+- Общий жизненный цикл галереи на обеих страницах — `AUCTION.createAuctionController`:
+  `decvin.js` и `bimmerwork.js` передают только выбор VIN/якоря/места вставки,
+  опции галереи, обновление лот-ссылок и колбэки стилей; контроллер ведёт
+  seq-защиту от гонок хранилища, удаление/переиспользование блока, наблюдатель
+  DOM с дебаунсом и игнорированием собственных правок (галерея и
+  `.roe-lot-link`) и синхронизацию лот-ссылок.
 - Кнопка лота рядом с VIN (`AUCTION.syncVinLotLink` / `clearVinLotLinks`):
   `decvin.js` добавляет её в `.vehicle-head .top-btns .mono` и
   `.kv-row .c.mono`, `bimmerwork.js` — в `<td>` строки `VIN` (светлый вариант
@@ -458,7 +464,8 @@ script `bidcars` (`settings.js`, `content-style.js`, `auction.js`, `bidcars.js`)
   кэшируются в памяти страницы, одинаковые URL запрашиваются один раз.
 - `auction.js` — общий модуль: `normalizeVin`, `extractVins`, `vinFromUrl`,
   `findVin`, `extractBidCars`, `normalizePhotoUrl`, `getAll/getByVin/saveCar/removeCar`,
-  `createPhotoLoader`, `createGallery` (тема `light` для bimmer.work).
+  `createPhotoLoader`, `createAuctionController`, `createGallery` (тема `light`
+  для bimmer.work).
 
 ## Блокировка рекламы
 

@@ -406,7 +406,9 @@ powershell -ExecutionPolicy Bypass -File chrome-ext/tests/run.ps1
 - `tests/auction.test.html` — `auction.js`: нормализация VIN, извлечение VIN из
   URL/JSON-LD/таблицы/поля ввода/текста, фото bid.cars (pluto → mercury, фильтр
   по VIN, сортировка), сохранение/чтение/удаление в `chrome.storage.local`,
-  загрузчик фото с кэшем, разметка галереи и lightbox;
+  загрузчик фото с кэшем, разметка галереи и lightbox, общий контроллер
+  галереи (`createAuctionController`: включение/выключение, переиспользование,
+  лот-ссылки);
 - `tests/bidcars.test.html` — кнопка «Сохранить фото в SSAP Helper» на странице лота
   bid.cars, сохранение VIN и фото по клику, состояния кнопки, возврат после
   перерисовки, выключение мастер-переключателями;
@@ -504,7 +506,7 @@ chrome-ext/
   gate.js                настройки -> CSS, data-roe-* атрибуты, отчёт о рекламе
   decvin.js              dec.vin: поиск по опциям, промо-блоки, web-proxy, галерея фото
   option-search.js       общие логика, панель и стили поиска (dec.vin, bimmer.work)
-  auction.js             bid.cars: VIN/фото, chrome.storage.local, галерея для dec.vin
+  auction.js             bid.cars: VIN/фото, chrome.storage.local, общий контроллер галереи
   bidcars.js             bid.cars: кнопка «Сохранить фото в SSAP Helper» (динамический скрипт)
   bimmerwork.js          bimmer.work: поиск, чистка промо, компактный вид
   generations.html/.css/.js   страница справочника поколений BMW
@@ -541,7 +543,7 @@ dist/                    zip/crx/store zip (не коммитится)
 Репозиторий публичный: [`bellioz/ssap-helper`](https://github.com/bellioz/ssap-helper).
 Сайт расширения на GitHub Pages: <https://bellioz.github.io/ssap-helper/>
 (исходник — `index.html` и `site/`). Релизы публикуются на GitHub Releases
-(актуальный — `v6.3.20`): в каждом лежат
+(актуальный — `v6.3.21`): в каждом лежат
 ZIP, подписанный CRX и `updates.xml` для self-hosted автообновления. Workflow
 `.github/workflows/release.yml` собирает релиз по тегу `vX.Y.Z` и требует
 секрет `CRX_KEY_PEM`; workflow `.github/workflows/tests.yml` запускает тесты на
