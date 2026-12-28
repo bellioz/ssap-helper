@@ -555,6 +555,187 @@
     }
   }
 
+  /* ───────────────────────── gallery host controller ───────────────────────── */
+
+  // Shared lifecycle for decoder pages: fetch the saved car, mount or reuse the
+  // gallery, sync the VIN lot links and keep both in step with DOM mutations.
+  function createAuctionController(opts) {
+    opts = opts || {};
+    var enabled = false;
+    var galleryEl = null;
+    var galleryObserver = null;
+    var timer = null;
+    var seq = 0;
+
+    function contains(node) {
+      if (!node) return false;
+      if (galleryEl && (node === galleryEl || galleryEl.contains(node))) return true;
+      return !!(node.classList && node.classList.contains('roe-lot-link'));
+    }
+
+    function isOwnNode(node) {
+      return contains(node) || (typeof opts.isOwnNode === 'function' && !!opts.isOwnNode(node));
+    }
+
+    function isOwnMutation(mutation) {
+      if (isOwnNode(mutation.target)) return true;
+      if (mutation.type !== 'childList') return false;
+      var nodes = [];
+      var added = mutation.addedNodes || [];
+      var removed = mutation.removedNodes || [];
+      var i;
+      for (i = 0; i < added.length; i++) nodes.push(added[i]);
+      for (i = 0; i < removed.length; i++) nodes.push(removed[i]);
+      if (!nodes.length) return false;
+      for (i = 0; i < nodes.length; i++) {
+        if (!isOwnNode(nodes[i])) return false;
+      }
+      return true;
+    }
+
+    function takeRecords() {
+      if (typeof opts.onRecords === 'function') opts.onRecords();
+      if (galleryObserver) galleryObserver.takeRecords();
+    }
+
+    function notifyRemoved() {
+      if (typeof opts.onGalleryRemoved === 'function') opts.onGalleryRemoved();
+    }
+
+    function cleanupGallery() {
+      if (galleryEl && typeof galleryEl._roeGalleryCleanup === 'function') {
+        try { galleryEl._roeGalleryCleanup(); } catch (e) { /* ignore */ }
+      }
+    }
+
+    function clearLotLinks() {
+      if (typeof opts.clearLotLinks === 'function') opts.clearLotLinks();
+    }
+
+    function remove() {
+      seq++;
+      cleanupGallery();
+      if (galleryEl && galleryEl.parentNode) galleryEl.parentNode.removeChild(galleryEl);
+      galleryEl = null;
+      notifyRemoved();
+      takeRecords();
+    }
+
+    function canRender() {
+      return typeof opts.canRender !== 'function' || !!opts.canRender();
+    }
+
+    function refresh() {
+      if (!enabled) {
+        remove();
+        clearLotLinks();
+        return;
+      }
+      if (typeof chrome === 'undefined' || !chrome.storage ||
+          !chrome.storage.local || typeof chrome.storage.local.get !== 'function') {
+        return;
+      }
+      var vin = opts.getVin();
+      if (!vin || !canRender()) {
+        remove();
+        clearLotLinks();
+        return;
+      }
+      var currentSeq = ++seq;
+      getByVin(vin, function (car) {
+        if (currentSeq !== seq || !enabled) return;
+        if (typeof opts.updateLotLinks === 'function') opts.updateLotLinks(vin, car);
+        if (!car || !car.photos || !car.photos.length) {
+          remove();
+          return;
+        }
+        if (!canRender()) {
+          remove();
+          return;
+        }
+        if (galleryEl && galleryEl.parentNode &&
+            typeof opts.shouldReuse === 'function' &&
+            opts.shouldReuse(galleryEl, vin, car)) {
+          takeRecords();
+          return;
+        }
+        cleanupGallery();
+        var gallery = null;
+        var galleryOpts = opts.galleryOptions ? (opts.galleryOptions(car) || {}) : {};
+        galleryOpts.onRemoved = function () {
+          if (galleryEl === gallery) {
+            galleryEl = null;
+            notifyRemoved();
+            takeRecords();
+          }
+        };
+        gallery = createGallery(car, galleryOpts);
+        gallery.setAttribute('data-vin', vin);
+        if (typeof opts.place !== 'function' || !opts.place(gallery, galleryEl)) return;
+        galleryEl = gallery;
+        if (typeof opts.onShown === 'function') opts.onShown(car);
+        takeRecords();
+      });
+    }
+
+    function startObserver() {
+      if (galleryObserver) return;
+      galleryObserver = new MutationObserver(function (mutations) {
+        if (!enabled) return;
+        if (galleryEl && galleryEl.querySelector &&
+            galleryEl.querySelector('.roe-lightbox:not([hidden])')) return;
+        var relevant = false;
+        for (var i = 0; i < mutations.length; i++) {
+          if (!isOwnMutation(mutations[i])) {
+            relevant = true;
+            break;
+          }
+        }
+        if (!relevant || timer) return;
+        timer = setTimeout(function () {
+          timer = null;
+          if (enabled) refresh();
+        }, 100);
+      });
+      galleryObserver.observe(document.body || document.documentElement, {
+        childList: true,
+        subtree: true
+      });
+    }
+
+    function stopObserver() {
+      if (galleryObserver) {
+        galleryObserver.disconnect();
+        galleryObserver = null;
+      }
+      if (timer) {
+        clearTimeout(timer);
+        timer = null;
+      }
+    }
+
+    function setEnabled(on) {
+      enabled = !!on;
+      if (enabled) {
+        if (typeof opts.onEnable === 'function') opts.onEnable();
+        startObserver();
+        refresh();
+      } else {
+        stopObserver();
+        if (typeof opts.onDisable === 'function') opts.onDisable();
+        remove();
+        clearLotLinks();
+      }
+    }
+
+    return {
+      contains: contains,
+      isEnabled: function () { return enabled; },
+      refresh: refresh,
+      setEnabled: setEnabled
+    };
+  }
+
   /* ───────────────────────── gallery DOM ───────────────────────── */
 
   var GALLERY_CSS = [
@@ -988,6 +1169,7 @@
     createVinLotLink: createVinLotLink,
     syncVinLotLink: syncVinLotLink,
     clearVinLotLinks: clearVinLotLinks,
+    createAuctionController: createAuctionController,
     createGallery: createGallery
   };
 })(self);

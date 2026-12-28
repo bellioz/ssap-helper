@@ -265,6 +265,65 @@
 
     function lotHostLink() { return linkHost.querySelector('.roe-lot-link'); }
 
+    check('auction controller API exposed', typeof A.createAuctionController === 'function');
+    if (typeof A.createAuctionController === 'function') {
+      await new Promise(function (res) { A.saveCar(car, res); });
+      var controllerHost = document.createElement('div');
+      var controllerAnchor = document.createElement('div');
+      controllerHost.appendChild(controllerAnchor);
+      document.body.appendChild(controllerHost);
+      var calls = { enabled: 0, disabled: 0, cleared: 0, links: [], shown: 0, removed: 0 };
+      var reuse = true;
+      var controller = A.createAuctionController({
+        getVin: function () { return VIN; },
+        place: function (galleryEl, old) {
+          controllerHost.insertBefore(galleryEl, controllerAnchor);
+          if (old && old !== galleryEl && old.parentNode) old.parentNode.removeChild(old);
+          return true;
+        },
+        galleryOptions: function () { return { light: true }; },
+        updateLotLinks: function (vin, record) { calls.links.push([vin, !!record]); },
+        clearLotLinks: function () { calls.cleared++; },
+        onEnable: function () { calls.enabled++; },
+        onDisable: function () { calls.disabled++; },
+        shouldReuse: function () { return reuse; },
+        onShown: function () { calls.shown++; },
+        onGalleryRemoved: function () { calls.removed++; }
+      });
+      check('controller: starts disabled without a gallery',
+        controller.isEnabled() === false && !controllerHost.querySelector('.roe-auction'));
+      controller.setEnabled(true);
+      await sleep(60);
+      var firstGallery = controllerHost.querySelector('.roe-auction');
+      check('controller: enabling mounts gallery and updates lot links',
+        controller.isEnabled() && !!firstGallery && firstGallery.getAttribute('data-vin') === VIN &&
+        calls.enabled === 1 && calls.links.length === 1 &&
+        calls.links[0][0] === VIN && calls.links[0][1] === true && calls.shown === 1);
+      controller.refresh();
+      await sleep(60);
+      check('controller: reuse keeps the mounted gallery',
+        controllerHost.querySelector('.roe-auction') === firstGallery &&
+        calls.shown === 1 && calls.links.length === 2 && calls.cleared === 0);
+      reuse = false;
+      controller.refresh();
+      await sleep(60);
+      var secondGallery = controllerHost.querySelector('.roe-auction');
+      check('controller: refresh rebuilds gallery when reuse is declined',
+        !!secondGallery && secondGallery !== firstGallery && calls.shown === 2 &&
+        !firstGallery.parentNode);
+      var lotTrigger = document.createElement('a');
+      lotTrigger.className = 'roe-lot-link';
+      check('controller: contains own gallery and VIN lot links',
+        controller.contains(secondGallery.querySelector('.roe-auction-title')) &&
+        controller.contains(lotTrigger) && !controller.contains(controllerAnchor));
+      controller.setEnabled(false);
+      check('controller: disabling removes gallery, clears lot links and styles',
+        !controller.isEnabled() && !controllerHost.querySelector('.roe-auction') &&
+        calls.disabled === 1 && calls.cleared === 1 && calls.removed >= 1);
+      controllerHost.remove();
+      await new Promise(function (res) { A.removeCar(VIN, res); });
+    }
+
     var failed = results.filter(function (r) { return r.indexOf('FAIL') === 0; }).length;
     document.getElementById('out').textContent =
       results.join('\n') + '\nRESULT ' + (failed ? 'FAIL (' + failed + ')' : 'PASS');
