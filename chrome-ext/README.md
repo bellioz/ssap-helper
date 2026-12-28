@@ -437,7 +437,7 @@ script `bidcars` (`settings.js`, `content-style.js`, `auction.js`, `bidcars.js`)
   `decvin.js` добавляет её в `.vehicle-head .top-btns .mono` и
   `.kv-row .c.mono`, `bimmerwork.js` — в `<td>` строки `VIN` (светлый вариант
   `.roe-lot-link-light`). Если в записи есть `lotUrl` — «Лот на bid.cars ↗»,
-  иначе «Найти на bid.cars ↗» (поиск bid.cars по VIN). Ссылки обновляются по
+  иначе «Найти в архиве bid.cars ↗» (поиск по архивным лотам bid.cars). Ссылки обновляются по
   `chrome.storage.onChanged` и удаляются при выключении переключателя/мастера.
 - Клик по миниатюре открывает встроенный lightbox (`.roe-lightbox` внутри
   блока): полноэкранный просмотр с кнопками ‹ ›, стрелками ← →, свайпом,

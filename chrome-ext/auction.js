@@ -490,7 +490,7 @@
   function bidCarsSearchUrl(vin) {
     var value = normalizeVin(vin);
     if (!value) return '';
-    return 'https://bid.cars/en/search/results?search-type=typing&query=' + encodeURIComponent(value);
+    return 'https://bid.cars/en/search/archived/results?search-type=typing&query=' + encodeURIComponent(value);
   }
 
   function savedLotUrl(car) {
@@ -513,8 +513,8 @@
       link.textContent = 'Лот на bid.cars ↗';
       link.title = 'Открыть лот ' + value + ' на bid.cars';
     } else {
-      link.textContent = 'Найти на bid.cars ↗';
-      link.title = 'Найти ' + value + ' на bid.cars';
+      link.textContent = 'Найти в архиве bid.cars ↗';
+      link.title = 'Найти ' + value + ' в архиве bid.cars';
     }
     return link;
   }

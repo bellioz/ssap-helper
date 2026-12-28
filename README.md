@@ -218,9 +218,9 @@ interior; если секции нет — первым в `#contentBottom`) п�
 в шапке (`.vehicle-head .top-btns .mono`) и в строке «Identification»
 (`.kv-row .c.mono`), на bimmer.work — в строке `VIN` таблицы автомобиля.
 Если для VIN сохранён лот, кнопка называется **«Лот на bid.cars ↗»** и ведёт на
-`lotUrl` из локальной записи; если лота в базе нет — **«Найти на bid.cars ↗»**
-со ссылкой на поиск bid.cars по VIN
-(`https://bid.cars/en/search/results?search-type=typing&query=<VIN>`). Кнопка
+`lotUrl` из локальной записи; если лота в базе нет — **«Найти в архиве bid.cars ↗»**
+со ссылкой на поиск по архиву bid.cars
+(`https://bid.cars/en/search/archived/results?search-type=typing&query=<VIN>`). Кнопка
 обновляется при изменении `auction_cars` (удалили запись — станет поиском) и
 скрывается вместе с выключением переключателя фото/мастера.
 
@@ -541,7 +541,7 @@ dist/                    zip/crx/store zip (не коммитится)
 Репозиторий публичный: [`bellioz/ssap-helper`](https://github.com/bellioz/ssap-helper).
 Сайт расширения на GitHub Pages: <https://bellioz.github.io/ssap-helper/>
 (исходник — `index.html` и `site/`). Релизы публикуются на GitHub Releases
-(актуальный — `v6.3.19`): в каждом лежат
+(актуальный — `v6.3.20`): в каждом лежат
 ZIP, подписанный CRX и `updates.xml` для self-hosted автообновления. Workflow
 `.github/workflows/release.yml` собирает релиз по тегу `vX.Y.Z` и требует
 секрет `CRX_KEY_PEM`; workflow `.github/workflows/tests.yml` запускает тесты на

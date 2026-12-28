@@ -255,9 +255,9 @@
       lotLink.classList.contains('roe-lot-link') && lotLink.classList.contains('roe-lot-link-light') &&
       linkHost.firstElementChild === linkCode && linkHost.children[1] === lotLink);
     var sameLink = A.syncVinLotLink(linkHost, linkCode, VIN, null, { light: true });
-    check('VIN lot link falls back to bid.cars VIN search', sameLink === lotLink &&
-      lotLink.getAttribute('href') === 'https://bid.cars/en/search/results?search-type=typing&query=' + VIN &&
-      lotLink.textContent === 'Найти на bid.cars ↗');
+    check('VIN lot link falls back to archived bid.cars VIN search', sameLink === lotLink &&
+      lotLink.getAttribute('href') === 'https://bid.cars/en/search/archived/results?search-type=typing&query=' + VIN &&
+      lotLink.textContent === 'Найти в архиве bid.cars ↗');
     A.clearVinLotLinks(linkHost);
     check('clearVinLotLinks removes the VIN lot link', !linkHost.querySelector('.roe-lot-link'));
     linkHost.remove();

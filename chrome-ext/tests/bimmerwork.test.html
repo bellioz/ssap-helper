@@ -424,9 +424,9 @@
     window.__onChanged({ auction_cars: { oldValue: {}, newValue: {} } }, 'local');
     await sleep(100);
     var searchVinLink = document.querySelector('.table-responsive td .roe-lot-link');
-    check('auction remove -> VIN lot link falls back to bid.cars search', !!searchVinLink &&
-      searchVinLink.href === 'https://bid.cars/en/search/results?search-type=typing&query=' + window.__auctionVin &&
-      searchVinLink.textContent === 'Найти на bid.cars ↗');
+    check('auction remove -> VIN lot link falls back to archived bid.cars search', !!searchVinLink &&
+      searchVinLink.href === 'https://bid.cars/en/search/archived/results?search-type=typing&query=' + window.__auctionVin &&
+      searchVinLink.textContent === 'Найти в архиве bid.cars ↗');
 
     window.__local.auction_cars[window.__auctionVin] = window.__auctionRecord;
     window.__onChanged({ auction_cars: { oldValue: {}, newValue: {} } }, 'local');
