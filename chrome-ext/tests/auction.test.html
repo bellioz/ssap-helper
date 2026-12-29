@@ -356,6 +356,48 @@
     fullGallery._roeGalleryCleanup();
     fullGallery.remove();
 
+    var zoomGallery = A.createGallery(car, {});
+    document.body.appendChild(zoomGallery);
+    zoomGallery.querySelector('.roe-auction-item').click();
+    var zoomImg = zoomGallery.querySelector('.roe-lightbox-img');
+    var zoomStage = zoomGallery.querySelector('.roe-lightbox-stage');
+    var zoomRect = zoomStage.getBoundingClientRect();
+    function wheelZoom(deltaY) {
+      var event = new WheelEvent('wheel', {
+        deltaY: deltaY,
+        clientX: zoomRect.left + zoomRect.width / 2,
+        clientY: zoomRect.top + zoomRect.height / 2,
+        bubbles: true,
+        cancelable: true
+      });
+      zoomStage.dispatchEvent(event);
+      return event;
+    }
+    var wheelIn = wheelZoom(-120);
+    check('lightbox wheel zooms in', wheelIn.defaultPrevented &&
+      /scale\(1\.25\)/.test(zoomImg.style.transform) && zoomImg.style.cursor === 'grab');
+    for (var z = 0; z < 12; z++) wheelZoom(-120);
+    check('lightbox zoom is capped at 5x', /scale\(5\)/.test(zoomImg.style.transform) &&
+      !/scale\(6\./.test(zoomImg.style.transform));
+    var dragStart = new MouseEvent('mousedown', {
+      bubbles: true, cancelable: true, button: 0, clientX: 100, clientY: 100
+    });
+    zoomImg.dispatchEvent(dragStart);
+    window.dispatchEvent(new MouseEvent('mousemove', { clientX: 130, clientY: 120 }));
+    check('lightbox zoomed image can be dragged to pan', dragStart.defaultPrevented &&
+      zoomImg.style.cursor === 'grabbing');
+    window.dispatchEvent(new MouseEvent('mouseup', { clientX: 130, clientY: 120 }));
+    check('lightbox drag pan ends on mouseup', zoomImg.style.cursor === 'grab');
+    for (var z2 = 0; z2 < 20; z2++) wheelZoom(120);
+    check('lightbox wheel zooms out back to original', zoomImg.style.transform === '' &&
+      zoomImg.style.cursor === '');
+    wheelZoom(-120);
+    zoomGallery.querySelector('.roe-lightbox-next').click();
+    check('lightbox zoom resets on photo change', zoomImg.style.transform === '' &&
+      zoomGallery.querySelector('.roe-lightbox-count').textContent === '2 / 3');
+    zoomGallery._roeGalleryCleanup();
+    zoomGallery.remove();
+
     var failed = results.filter(function (r) { return r.indexOf('FAIL') === 0; }).length;
     document.getElementById('out').textContent =
       results.join('\n') + '\nRESULT ' + (failed ? 'FAIL (' + failed + ')' : 'PASS');

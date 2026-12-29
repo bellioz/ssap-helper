@@ -770,8 +770,8 @@
     '.roe-lightbox-title{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:.875rem;font-weight:600;}',
     '.roe-lightbox-close{width:2.25rem;height:2.25rem;flex:0 0 auto;border:.0625rem solid #2c3644;background:#181d24;color:#EDEFF2;font-size:1.4rem;line-height:1;cursor:pointer;border-radius:6px;}',
     '.roe-lightbox-close:hover{border-color:#3FA9F5;color:#fff;}',
-    '.roe-lightbox-stage{position:relative;flex:1 1 auto;min-height:0;display:flex;align-items:center;justify-content:center;padding:1rem 4.75rem;}',
-    '.roe-lightbox-img{max-width:100%;max-height:100%;object-fit:contain;background:#0d1014;border:.0625rem solid #262B32;box-shadow:0 18px 50px rgba(0,0,0,.45);}',
+    '.roe-lightbox-stage{position:relative;flex:1 1 auto;min-height:0;display:flex;align-items:center;justify-content:center;padding:1rem 4.75rem;overflow:hidden;}',
+    '.roe-lightbox-img{max-width:100%;max-height:100%;object-fit:contain;background:#0d1014;border:.0625rem solid #262B32;box-shadow:0 18px 50px rgba(0,0,0,.45);user-select:none;-webkit-user-drag:none;}',
     '.roe-lightbox-nav{position:absolute;top:50%;transform:translateY(-50%);width:3rem;height:3.5rem;border:.0625rem solid #2c3644;background:rgba(17,20,24,.88);color:#EDEFF2;font-size:2rem;line-height:1;cursor:pointer;border-radius:8px;z-index:2;}',
     '.roe-lightbox-nav:hover{background:#1c2532;border-color:#3FA9F5;color:#fff;}',
     '.roe-lightbox-prev{left:1rem;}',
@@ -821,6 +821,15 @@
     var lightboxOpen = false;
     var lastFocus = null;
     var thumbButtons = [];
+    var zoom = 1;
+    var ZOOM_MIN = 1;
+    var ZOOM_MAX = 5;
+    var ZOOM_STEP = 1.25;
+    var zoomX = 0;
+    var zoomY = 0;
+    var dragging = false;
+    var dragX = 0;
+    var dragY = 0;
 
     function requestFallback(img, url) {
       if (!fallback || !url || img.getAttribute('data-photo-fallback') === '1') return;
@@ -864,6 +873,7 @@
     var mainImg = document.createElement('img');
     mainImg.className = 'roe-lightbox-img';
     mainImg.alt = '';
+    mainImg.draggable = false;
     mainImg.setAttribute('referrerpolicy', 'no-referrer');
     mainImg.referrerPolicy = 'no-referrer';
     mainImg.addEventListener('error', function () {
@@ -886,9 +896,86 @@
     thumbs.className = 'roe-lightbox-thumbs';
     lightbox.appendChild(thumbs);
 
+    function applyZoom() {
+      if (zoom === 1 && zoomX === 0 && zoomY === 0) {
+        mainImg.style.transform = '';
+        mainImg.style.cursor = '';
+        return;
+      }
+      mainImg.style.transform = 'translate(' + zoomX + 'px,' + zoomY + 'px) scale(' + zoom + ')';
+      mainImg.style.cursor = dragging ? 'grabbing' : (zoom > 1 ? 'grab' : '');
+    }
+
+    function clampZoom() {
+      if (zoom <= 1) {
+        zoom = 1;
+        zoomX = 0;
+        zoomY = 0;
+        return;
+      }
+      var maxX = Math.max(0, (mainImg.offsetWidth * zoom - stage.clientWidth) / 2);
+      var maxY = Math.max(0, (mainImg.offsetHeight * zoom - stage.clientHeight) / 2);
+      zoomX = Math.max(-maxX, Math.min(maxX, zoomX));
+      zoomY = Math.max(-maxY, Math.min(maxY, zoomY));
+    }
+
+    function resetZoom() {
+      zoom = 1;
+      zoomX = 0;
+      zoomY = 0;
+      dragging = false;
+      applyZoom();
+    }
+
+    function onWheel(event) {
+      if (!lightboxOpen) return;
+      event.preventDefault();
+      var delta = event.deltaY || 0;
+      if (!delta) return;
+      var factor = delta < 0 ? ZOOM_STEP : 1 / ZOOM_STEP;
+      var nextZoom = Math.max(ZOOM_MIN, Math.min(ZOOM_MAX, zoom * factor));
+      if (nextZoom !== zoom) {
+        var rect = stage.getBoundingClientRect();
+        var pointX = event.clientX - (rect.left + rect.width / 2);
+        var pointY = event.clientY - (rect.top + rect.height / 2);
+        var ratio = nextZoom / zoom;
+        zoomX = pointX - (pointX - zoomX) * ratio;
+        zoomY = pointY - (pointY - zoomY) * ratio;
+      }
+      zoom = nextZoom;
+      clampZoom();
+      applyZoom();
+    }
+
+    function onDragMove(event) {
+      if (!dragging || zoom <= 1) return;
+      zoomX += event.clientX - dragX;
+      zoomY += event.clientY - dragY;
+      dragX = event.clientX;
+      dragY = event.clientY;
+      clampZoom();
+      applyZoom();
+    }
+
+    function onDragEnd() {
+      if (!dragging) return;
+      dragging = false;
+      applyZoom();
+    }
+
+    mainImg.addEventListener('mousedown', function (event) {
+      if (!lightboxOpen || zoom <= 1 || event.button !== 0) return;
+      event.preventDefault();
+      dragging = true;
+      dragX = event.clientX;
+      dragY = event.clientY;
+      applyZoom();
+    });
+
     function showIndex(next) {
       if (!photos.length) return;
       currentIndex = ((next % photos.length) + photos.length) % photos.length;
+      resetZoom();
       var url = photos[currentIndex];
       var fullUrl = fullPhotos[currentIndex] || '';
       var gridImg = gridImageAt(currentIndex);
@@ -1003,6 +1090,8 @@
       lightbox.hidden = false;
       document.documentElement.classList.add('roe-auction-lock');
       window.addEventListener('keydown', onKeyDown, true);
+      window.addEventListener('mousemove', onDragMove);
+      window.addEventListener('mouseup', onDragEnd);
       showIndex(index);
       try { closeButton.focus(); } catch (e) { /* ignore */ }
     }
@@ -1013,6 +1102,9 @@
       lightbox.hidden = true;
       document.documentElement.classList.remove('roe-auction-lock');
       window.removeEventListener('keydown', onKeyDown, true);
+      window.removeEventListener('mousemove', onDragMove);
+      window.removeEventListener('mouseup', onDragEnd);
+      resetZoom();
       if (lastFocus && lastFocus.isConnected && typeof lastFocus.focus === 'function') {
         try { lastFocus.focus(); } catch (e) { /* ignore */ }
       }
@@ -1046,6 +1138,7 @@
       touchX = null;
       if (Math.abs(dx) > 40) showIndex(currentIndex + (dx < 0 ? 1 : -1));
     }, { passive: true });
+    stage.addEventListener('wheel', onWheel, { passive: false });
 
     return { el: lightbox, open: open, close: close };
   }
