@@ -7,8 +7,10 @@
 <script>
   window.__perms = {
     '*://*/*': true,
-    '*://*.bid.cars/*': false
+    '*://*.bid.cars/*': false,
+    'https://pluto.bid.car/*': false
   };
+  window.__dnr = { rules: [], updates: [] };
   window.__state = {
     scripts: [{
       id: 'decvin-proxy',
@@ -75,6 +77,19 @@
       },
       onAdded: { addListener: function (fn) { window.__listeners.added.push(fn); } },
       onRemoved: { addListener: function (fn) { window.__listeners.removed.push(fn); } }
+    },
+    declarativeNetRequest: {
+      updateDynamicRules: function (opts, cb) {
+        window.__dnr.updates.push(opts);
+        var removeIds = opts.removeRuleIds || [];
+        var byId = {};
+        window.__dnr.rules.forEach(function (rule) {
+          if (removeIds.indexOf(rule.id) === -1) byId[rule.id] = rule;
+        });
+        (opts.addRules || []).forEach(function (rule) { byId[rule.id] = rule; });
+        window.__dnr.rules = Object.keys(byId).map(function (id) { return byId[id]; });
+        setTimeout(function () { if (cb) cb(); }, 0);
+      }
     }
   };
 </script>
@@ -183,6 +198,26 @@
     check('image fallback normalizes url to origin + path', window.__fetchCalls.length === 2 &&
       window.__fetchCalls[1].url === 'https://mercury.bid.cars/0-46385353/2011-BMW-5-Series-WBAFR9C55BC757373-1.jpg' &&
       window.__fetchCalls[1].opts.credentials === 'omit' && window.__fetchCalls[1].opts.referrerPolicy === 'no-referrer');
+    var plutoFull = await sendResponse({ type: 'roe:fetch-image', url: 'https://pluto.bid.car/0-46385353/2011-BMW-5-Series-WBAFR9C55BC757373-1.jpg?y=1' });
+    check('image fallback fetches full-size pluto photo', !!plutoFull && plutoFull.ok === true &&
+      plutoFull.dataUrl === 'data:image/jpeg;base64,AQID' &&
+      window.__fetchCalls.length === 3 &&
+      window.__fetchCalls[2].url === 'https://pluto.bid.car/0-46385353/2011-BMW-5-Series-WBAFR9C55BC757373-1.jpg');
+    window.__perms['https://pluto.bid.car/*'] = true;
+    fire(window.__listeners.added, null);
+    await waitUntil(function () { return window.__dnr.rules.length === 1; });
+    var photoRule = window.__dnr.rules[0];
+    check('pluto permission adds bid.cars Referer rule for full-size photos', !!photoRule &&
+      photoRule.condition.urlFilter === '||pluto.bid.car/' &&
+      photoRule.condition.resourceTypes.indexOf('xmlhttprequest') !== -1 &&
+      photoRule.action.type === 'modifyHeaders' &&
+      photoRule.action.requestHeaders.some(function (h) {
+        return h.header === 'Referer' && h.operation === 'set' && h.value === 'https://bid.cars/';
+      }));
+    window.__perms['https://pluto.bid.car/*'] = false;
+    fire(window.__listeners.removed, null);
+    await waitUntil(function () { return window.__dnr.rules.length === 0; });
+    check('revoked pluto permission removes full-size photo rule', window.__dnr.rules.length === 0);
     var ignored = onMessage({ type: 'other' }, {}, function () {});
     check('image fallback ignores other messages', ignored === false);
 

@@ -23,7 +23,8 @@
     granted: {
       '*://*/*': false,
       '*://*.bid.cars/*': false,
-      'https://mercury.bid.cars/*': false
+      'https://mercury.bid.cars/*': false,
+      'https://pluto.bid.car/*': false
     },
     allow: true,
     requests: [],
@@ -298,6 +299,7 @@
 
     var ALL_SITES = '*://*/*';
     var BIDCARS_ORIGIN = '*://*.bid.cars/*';
+    var PLUTO_ORIGIN = 'https://pluto.bid.car/*';
     var MERCURY_ORIGIN = 'https://mercury.bid.cars/*';
     var croxy = q('[data-action="croxy"]');
     croxy.click();
@@ -334,10 +336,11 @@
     var bidcarsRequestsBefore = window.__perm.requests.length;
     bidcars.click();
     await sleep(40);
-    check('bidcars requests only bid.cars wildcard (covers mercury CDN)',
+    check('bidcars requests bid.cars and full-size pluto origins',
       window.__perm.requests.length === bidcarsRequestsBefore + 1 &&
-      window.__perm.requests[bidcarsRequestsBefore].origins.join('|') === BIDCARS_ORIGIN);
+      window.__perm.requests[bidcarsRequestsBefore].origins.join('|') === [BIDCARS_ORIGIN, PLUTO_ORIGIN].join('|'));
     check('bidcars enables after grant', window.__perm.granted[BIDCARS_ORIGIN] === true &&
+      window.__perm.granted[PLUTO_ORIGIN] === true &&
       window.__perm.granted[MERCURY_ORIGIN] === false &&
       bidcars.classList.contains('is-on') && bidcars.getAttribute('aria-pressed') === 'true');
     check('bidcars does not grant all-sites', window.__perm.granted[ALL_SITES] === false);
@@ -347,11 +350,13 @@
     var bidcarsRemovesBefore = window.__perm.removes.length;
     bidcars.click();
     await sleep(80);
-    check('bidcars removes legacy mercury and bid.cars permissions one by one',
-      window.__perm.removes.length === bidcarsRemovesBefore + 2 &&
+    check('bidcars removes legacy mercury, bid.cars and pluto permissions one by one',
+      window.__perm.removes.length === bidcarsRemovesBefore + 3 &&
       window.__perm.removes[bidcarsRemovesBefore].origins.join('|') === MERCURY_ORIGIN &&
-      window.__perm.removes[bidcarsRemovesBefore + 1].origins.join('|') === BIDCARS_ORIGIN);
+      window.__perm.removes[bidcarsRemovesBefore + 1].origins.join('|') === BIDCARS_ORIGIN &&
+      window.__perm.removes[bidcarsRemovesBefore + 2].origins.join('|') === PLUTO_ORIGIN);
     check('bidcars disables after remove', window.__perm.granted[BIDCARS_ORIGIN] === false &&
+      window.__perm.granted[PLUTO_ORIGIN] === false &&
       window.__perm.granted[MERCURY_ORIGIN] === false &&
       !bidcars.classList.contains('is-on') && bidcars.getAttribute('aria-pressed') === 'false');
     check('bidcars label back to on', bidcars.textContent === 'Включить сохранение фото с bid.cars');
@@ -360,16 +365,19 @@
     window.__perm.allow = false;
     bidcars.click();
     await sleep(40);
-    check('bidcars stays off when denied', window.__perm.granted[BIDCARS_ORIGIN] === false && !bidcars.classList.contains('is-on'));
+    check('bidcars stays off when denied', window.__perm.granted[BIDCARS_ORIGIN] === false &&
+      window.__perm.granted[PLUTO_ORIGIN] === false && !bidcars.classList.contains('is-on'));
     check('bidcars denied hint', q('#hint').textContent === 'Разрешение не выдано');
     window.__perm.allow = true;
 
     window.__perm.granted[BIDCARS_ORIGIN] = true;
+    window.__perm.granted[PLUTO_ORIGIN] = true;
     window.__permListeners.added.forEach(function (fn) { fn(); });
     await sleep(40);
     check('bidcars external grant updates button', bidcars.classList.contains('is-on') && bidcars.textContent === 'Выключить сохранение фото с bid.cars');
     check('bidcars external grant leaves croxy off', !croxy.classList.contains('is-on'));
     window.__perm.granted[BIDCARS_ORIGIN] = false;
+    window.__perm.granted[PLUTO_ORIGIN] = false;
     window.__permListeners.removed.forEach(function (fn) { fn(); });
     await sleep(40);
     check('bidcars external revoke updates button', !bidcars.classList.contains('is-on') && bidcars.textContent === 'Включить сохранение фото с bid.cars');
@@ -387,6 +395,7 @@
       q('#hint').textContent === 'Сначала выключите работу через web-proxy — он открывает доступ ко всем сайтам');
     window.__perm.granted[ALL_SITES] = false;
     window.__perm.granted[BIDCARS_ORIGIN] = false;
+    window.__perm.granted[PLUTO_ORIGIN] = false;
     window.__permListeners.removed.forEach(function (fn) { fn(); });
     await sleep(40);
     check('bidcars turns off after all-sites permission is removed',

@@ -39,6 +39,25 @@
     persistAcrossSessions: true
   };
 
+  // pluto.bid.car serves the full-size originals only for bid.cars requests:
+  // the extension fetch sends the bid.cars Referer via this dynamic rule.
+  var PLUTO_ORIGINS = ['https://pluto.bid.car/*'];
+  var PHOTO_HEADER_RULE_ID = 9001;
+  var PHOTO_HEADER_RULE = {
+    id: PHOTO_HEADER_RULE_ID,
+    priority: 1,
+    action: {
+      type: 'modifyHeaders',
+      requestHeaders: [
+        { header: 'Referer', operation: 'set', value: 'https://bid.cars/' }
+      ]
+    },
+    condition: {
+      urlFilter: '||pluto.bid.car/',
+      resourceTypes: ['xmlhttprequest', 'other']
+    }
+  };
+
   function findRegistered(id, done) {
     chrome.scripting.getRegisteredContentScripts(function (scripts) {
       if (chrome.runtime.lastError) {
@@ -118,9 +137,27 @@
     });
   }
 
+  function syncPhotoHeaderRule() {
+    if (!chrome.declarativeNetRequest ||
+        typeof chrome.declarativeNetRequest.updateDynamicRules !== 'function' ||
+        !chrome.permissions || typeof chrome.permissions.contains !== 'function') {
+      return;
+    }
+    chrome.permissions.contains({ origins: PLUTO_ORIGINS }, function (granted) {
+      if (chrome.runtime.lastError) granted = false;
+      chrome.declarativeNetRequest.updateDynamicRules({
+        removeRuleIds: [PHOTO_HEADER_RULE_ID],
+        addRules: granted ? [PHOTO_HEADER_RULE] : []
+      }, function () {
+        void chrome.runtime.lastError;
+      });
+    });
+  }
+
   function sync() {
     syncScript(DESCRIPTION, ORIGINS);
     syncScript(BIDCARS_DESCRIPTION, BIDCARS_ORIGINS);
+    syncPhotoHeaderRule();
   }
 
   function allowedPhotoUrl(raw) {
@@ -130,7 +167,9 @@
     } catch (e) {
       return '';
     }
-    if (url.protocol !== 'https:' || url.hostname.toLowerCase() !== 'mercury.bid.cars') return '';
+    var host = url.hostname.toLowerCase();
+    if (url.protocol !== 'https:') return '';
+    if (host !== 'mercury.bid.cars' && host !== 'pluto.bid.car') return '';
     if (url.username || url.password || url.port) return '';
     if (url.pathname.indexOf('..') !== -1) return '';
     if (!/\.(jpe?g|png|webp)$/i.test(url.pathname)) return '';

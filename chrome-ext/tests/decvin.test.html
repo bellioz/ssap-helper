@@ -467,6 +467,10 @@
     check('auction lightbox opens and uses resolved proxy photo', !!lb && lb.hidden === false &&
       !!lbImg && lbImg.getAttribute('src').indexOf('data:image/jpeg;base64,AQID') === 0 &&
       document.querySelector('#roe-auction .roe-lightbox-count').textContent === '1 / 2');
+    check('auction lightbox requests full-size pluto photo', window.__photoFallbackMessages.some(function (m) {
+      return m && m.type === 'roe:fetch-image' &&
+        m.url === 'https://pluto.bid.car/0-46385353/2011-BMW-5-Series-' + window.__auctionVin + '-1.jpg';
+    }));
     window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
     check('auction lightbox closes on Escape', !!lb && lb.hidden === true &&
       !document.documentElement.classList.contains('roe-auction-lock'));

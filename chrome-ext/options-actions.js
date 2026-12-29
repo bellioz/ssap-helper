@@ -19,9 +19,10 @@
       failOffHint: 'Не удалось отключить работу через web-proxy'
     },
     bidcars: {
-      // *://*.bid.cars/* already covers mercury.bid.cars; the explicit mercury
+      // *://*.bid.cars/* covers bid.cars and the mercury.bid.cars thumbnails;
+      // pluto.bid.car is needed for the full-size photos. The explicit mercury
       // origin is kept only to clean up grants made by older versions.
-      origins: ['*://*.bid.cars/*'],
+      origins: ['*://*.bid.cars/*', 'https://pluto.bid.car/*'],
       legacyOrigins: ['https://mercury.bid.cars/*'],
       onHint: 'Сохранение фото с bid.cars включено',
       offHint: 'Сохранение фото с bid.cars отключено',

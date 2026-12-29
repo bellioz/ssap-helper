@@ -173,22 +173,26 @@ lightbox и `AUCTION.createPhotoLoader()` для фоновой загрузки
 ### bid.cars и фото на dec.vin и bimmer.work
 
 На вкладке **bid.cars** в настройках действие **«Включить сохранение фото с
-bid.cars»** запрашивает одно опциональное разрешение `*://*.bid.cars/*`
-(оно покрывает и поддомен `mercury.bid.cars` с фото). Пока оно выдано,
-`background.js` регистрирует динамический content script `bidcars`
-(`settings.js`, `content-style.js`, `auction.js`, `bidcars.js`) для
-`*://*.bid.cars/*`; при отзыве разрешения скрипт снимается. Доступ к
-`mercury.bid.cars` нужен только для фоновой загрузки фото, если прямой запрос с
-CDN не удался (например, на проксированных страницах dec.vin — см. ниже).
+bid.cars»** запрашивает опциональные разрешения `*://*.bid.cars/*` (покрывает
+сайт и поддомен `mercury.bid.cars` с превью) и `https://pluto.bid.car/*`
+(полноразмерные оригиналы). Пока разрешение на bid.cars выдано, `background.js`
+регистрирует динамический content script `bidcars` (`settings.js`,
+`content-style.js`, `auction.js`, `bidcars.js`) для `*://*.bid.cars/*`; при
+отзыве разрешения скрипт снимается. Пока выдано разрешение на `pluto.bid.car`,
+`background.js` держит динамическое правило `declarativeNetRequest`, которое
+добавляет `Referer: https://bid.cars/` к запросам `pluto.bid.car` из
+service worker — без него CDN отдаёт 403. Доступ к `mercury.bid.cars` нужен для
+фоновой загрузки превью, если прямой запрос не удался (например, на
+проксированных страницах dec.vin — см. ниже).
 
 На странице лота bid.cars над галереей появляется кнопка **«Сохранить фото в
 SSAP»** (`bidcars.js`):
 
 - `auction.js` разбирает страницу лота: VIN (URL, JSON-LD `vehicleIdentificationNumber`,
   `<title>`, поля с `vin` в классе/id), название, аукцион (IAAI / Copart /
-  Manheim), дату, номер лота, канонический URL лота и фото с `mercury.bid.cars`.
-  Полноразмерные ссылки `pluto.bid.car` заменяются на зеркало `mercury.bid.cars`
-  (вне bid.cars pluto не открывается), query отбрасывается, фото похожих лотов
+  Manheim), дату, номер лота, канонический URL лота и фото с `mercury.bid.cars`
+  (превью 640 px). Полноразмерные ссылки `pluto.bid.car` заменяются на зеркало
+  `mercury.bid.cars` для хранения, query отбрасывается, фото похожих лотов
   отфильтровываются по VIN, дубликаты убираются, сортировка по номеру фото,
   не больше 60 фото;
 - запись `VIN → { source: 'bid.cars', lotUrl, lotId, title, auction, date,
@@ -209,7 +213,11 @@ interior; если секции нет — первым в `#contentBottom`) п�
 «Удалить» (удаляет запись из локальной базы). Клик по миниатюре открывает
 просмотр на весь экран: стрелки ‹ ›, клавиши ← →, свайп на телефоне, полоса
 миниатюр, счётчик «N / M», закрытие по Esc, клику по фону или кнопке ×; при
-открытии блокируется прокрутка страницы. Блок переживает перерисовку
+открытии блокируется прокрутка страницы. В полноэкранном просмотре показывается
+превью, а затем подгружается полноразмерный оригинал `pluto.bid.car`
+(2576×1879 у типового лота) через `background.js`; если разрешение на
+`pluto.bid.car` не выдано или загрузка не удалась, остаётся превью. Блок
+переживает перерисовку
 `#contentBottom`, обновляется при изменении `auction_cars` в
 `chrome.storage.local` и скрывается при выключении `decvin_auction`,
 мастер-переключателя dec.vin или общего мастера.
@@ -236,12 +244,14 @@ interior; если секции нет — первым в `#contentBottom`) п�
 Для этого общий загрузчик `AUCTION.createPhotoLoader()` (его используют
 `decvin.js` и `bimmerwork.js`) при `isProxyPage()` или ошибке загрузки фото
 просит `background.js` сообщением `roe:fetch-image` скачать картинку напрямую:
-service worker проверяет, что URL — `https://mercury.bid.cars/...` с
-расширением jpg/jpeg/png/webp, скачивает её с `credentials: 'omit'` и
-`referrerPolicy: 'no-referrer'` (лимит 4 МБ, таймаут 15 с) и возвращает
-`data:`-URL. Загрузчик подменяет `src` картинки на data-URL, а ссылку на
-фото — на `blob:`-URL (кэш в памяти страницы), чтобы клик по фото тоже
-открывал изображение.
+service worker проверяет, что URL — `https://mercury.bid.cars/...` или
+`https://pluto.bid.car/...` с расширением jpg/jpeg/png/webp, скачивает её с
+`credentials: 'omit'` и `referrerPolicy: 'no-referrer'` (лимит 4 МБ, таймаут
+15 с) и возвращает `data:`-URL; для pluto действует DNR-правило с
+`Referer: https://bid.cars/`. Загрузчик подменяет `src` картинки на data-URL, а
+ссылку на фото — на `blob:`-URL (кэш в памяти страницы), чтобы клик по фото
+тоже открывал изображение. Этим же путём lightbox получает полноразмерные
+оригиналы.
 
 ### Поколения BMW — справочник версий для рынка США
 
@@ -411,8 +421,9 @@ powershell -ExecutionPolicy Bypass -File chrome-ext/tests/run.ps1
 - `tests/auction.test.html` — `auction.js`: нормализация VIN, извлечение VIN из
   URL/JSON-LD/таблицы/поля ввода/текста, фото bid.cars (pluto → mercury, фильтр
   по VIN, сортировка), сохранение/чтение/удаление в `chrome.storage.local`,
-  загрузчик фото с кэшем, разметка галереи и lightbox, общий контроллер
-  галереи (`createAuctionController`: включение/выключение, переиспользование,
+  загрузчик фото с кэшем (включая полноразмерные `pluto.bid.car`), разметка
+  галереи и lightbox с загрузкой оригинала, общий контроллер галереи
+  (`createAuctionController`: включение/выключение, переиспользование,
   лот-ссылки);
 - `tests/bidcars.test.html` — кнопка «Сохранить фото в SSAP Helper» на странице лота
   bid.cars, сохранение VIN и фото по клику, состояния кнопки, возврат после
@@ -420,7 +431,9 @@ powershell -ExecutionPolicy Bypass -File chrome-ext/tests/run.ps1
 - `tests/background.test.html` — service worker: замена устаревшей регистрации
   `decvin-proxy` (старый список без `option-search.js`/`auction.js`), пропуск
   актуальной регистрации, снятие/регистрация по разрешению web-proxy, отдельная
-  регистрация `bidcars` только при выданном разрешении `bid.cars`;
+  регистрация `bidcars` только при выданном разрешении `bid.cars`, приём
+  `pluto.bid.car` в `roe:fetch-image` и динамическое DNR-правило с `Referer`
+  для полноразмерных фото (добавляется/снимается по разрешению pluto);
 - `tests/bimmerwork.test.html` — поиск опций, светлая тема панели, чистка промо
   и баннеров, компактный вид, галерея фото с аукциона (вставка перед таблицей
   автомобиля, lightbox, удаление записи, переключатели), кнопка лота рядом с
@@ -432,8 +445,8 @@ powershell -ExecutionPolicy Bypass -File chrome-ext/tests/run.ps1
   применяются, а выключенный мастер-переключатель не подключает стили/панель
   и не скрывает блоки;
 - `tests/options.test.html` и `tests/options-tab.test.html` — вкладки, мастер-
-  переключатели, тема, web-proxy, сохранение фото с bid.cars, отчёт, переход по
-  `?tab=decvin`;
+  переключатели, тема, web-proxy, сохранение фото с bid.cars (запрос и отзыв
+  bid.cars + pluto.bid.car), отчёт, переход по `?tab=decvin`;
 - `tests/popup.test.html` — маршрутизация «Настройки» по активной вкладке
   (`realoem.com`, `dec.vin`, `bimmer.work`, `bid.cars`) и кнопка «Поколения BMW»;
 - `tests/run.ps1` также проверяет `python chrome-ext/tools/generate_generations.py --check`,
@@ -548,7 +561,7 @@ dist/                    zip/crx/store zip (не коммитится)
 Репозиторий публичный: [`bellioz/ssap-helper`](https://github.com/bellioz/ssap-helper).
 Сайт расширения на GitHub Pages: <https://bellioz.github.io/ssap-helper/>
 (исходник — `index.html` и `site/`). Релизы публикуются на GitHub Releases
-(актуальный — `v6.3.23`): в каждом лежат
+(актуальный — `v6.3.24`): в каждом лежат
 ZIP, подписанный CRX и `updates.xml` для self-hosted автообновления. Workflow
 `.github/workflows/release.yml` собирает релиз по тегу `vX.Y.Z` и требует
 секрет `CRX_KEY_PEM`; workflow `.github/workflows/tests.yml` запускает тесты на
@@ -583,12 +596,16 @@ Chrome Web Store используйте `chrome-ext/pack.ps1 -Store` — отд�
   страницах сразу выходит, если не опознана проксированная страница dec.vin.
   Другие сайты не затрагиваются.
 - Фото bid.cars хранятся как ссылки на `mercury.bid.cars` (не файлы). Если
-  аукцион удалит лот или CDN изменит защиту, фото перестанут открываться;
-  полноразмерные `pluto.bid.car` вне bid.cars недоступны. Для сохранения фото
-  нужно один раз включить действие на вкладке bid.cars и выдать опциональное
-  разрешение `*://*.bid.cars/*` (поддомен `mercury.bid.cars` покрывается им же).
-  Если рядом включён web-proxy (`*://*/*`), он тоже даёт доступ к bid.cars,
-  поэтому сначала выключите web-proxy.
+  аукцион удалит лот или CDN изменит защиту, фото перестанут открываться.
+  Превью грузятся напрямую с `mercury.bid.cars`; полноразмерные оригиналы
+  `pluto.bid.car` вне bid.cars отдают 403 без `Referer`, поэтому их забирает
+  `background.js` (DNR-правило с `Referer: https://bid.cars/` + разрешение
+  `https://pluto.bid.car/*`). Для сохранения фото нужно один раз включить
+  действие на вкладке bid.cars и выдать опциональные разрешения
+  `*://*.bid.cars/*` и `https://pluto.bid.car/*`. Если рядом включён web-proxy
+  (`*://*/*`), он тоже даёт доступ к bid.cars и pluto, поэтому сначала
+  выключите web-proxy. Без разрешения на pluto галерея и просмотр работают на
+  превью.
 - Версия расширения задаётся вручную в `manifest.json` и поднимается при каждом
   релизе; в Chrome Web Store обновления идут через Store, а для self-hosted CRX —
   через `update_url` и `updates.xml` из GitHub Releases.

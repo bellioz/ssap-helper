@@ -182,6 +182,12 @@
     }
   }
 
+  // Full-size originals mirror the mercury thumbnail paths.
+  function fullPhotoUrl(url) {
+    var match = /^https:\/\/mercury\.bid\.cars\/(.+)$/i.exec(String(url || ''));
+    return match ? 'https://pluto.bid.car/' + match[1] : '';
+  }
+
   function photoNumber(url) {
     var match = /-(\d+)\.(?:jpe?g|png|webp)$/i.exec(String(url || ''));
     return match ? parseInt(match[1], 10) : 999999;
@@ -455,7 +461,7 @@
 
     function resolve(url, img) {
       if (!url || !img) return;
-      if (!/^https:\/\/mercury\.bid\.cars\//i.test(url)) return;
+      if (!/^https:\/\/(?:mercury\.bid\.cars|pluto\.bid\.car)\//i.test(url)) return;
       if (img.getAttribute('data-photo-fallback') === '1') return;
       if (cache[url]) {
         apply(url, img, cache[url]);
@@ -804,6 +810,8 @@
 
   function createLightbox(opts) {
     var photos = opts.photos || [];
+    var fullPhotos = [];
+    for (var f = 0; f < photos.length; f++) fullPhotos.push(fullPhotoUrl(photos[f]));
     var titleText = String(opts.title || '');
     var photoAlt = opts.photoAlt || function (index) { return 'фото ' + (index + 1); };
     var fallback = opts.fallback || null;
@@ -882,10 +890,17 @@
       if (!photos.length) return;
       currentIndex = ((next % photos.length) + photos.length) % photos.length;
       var url = photos[currentIndex];
+      var fullUrl = fullPhotos[currentIndex] || '';
       var gridImg = gridImageAt(currentIndex);
       var src = gridImg ? (gridImg.getAttribute('src') || url) : url;
-      mainImg.setAttribute('data-photo-url', url);
-      if (src.indexOf('data:') === 0 || src.indexOf('blob:') === 0) {
+      var useFull = !!(fullUrl && fallback);
+      mainImg.setAttribute('data-photo-url', useFull ? fullUrl : url);
+      if (useFull) {
+        // Show the thumbnail immediately, then swap in the full-size original
+        // fetched through the service worker.
+        mainImg.removeAttribute('data-photo-fallback');
+        mainImg.removeAttribute('referrerpolicy');
+      } else if (src.indexOf('data:') === 0 || src.indexOf('blob:') === 0) {
         mainImg.setAttribute('data-photo-fallback', '1');
         mainImg.removeAttribute('referrerpolicy');
       } else {
@@ -895,7 +910,8 @@
       }
       mainImg.src = src;
       mainImg.alt = photoAlt(currentIndex);
-      if (src.indexOf('https://') === 0 && preloadPhotos) requestFallback(mainImg, url);
+      if (useFull) requestFallback(mainImg, fullUrl);
+      else if (src.indexOf('https://') === 0 && preloadPhotos) requestFallback(mainImg, url);
       lbCount.textContent = (currentIndex + 1) + ' / ' + photos.length;
       for (var t = 0; t < thumbButtons.length; t++) {
         var active = t === currentIndex;
@@ -1160,6 +1176,7 @@
     findVin: findVin,
     extractBidCars: extractBidCars,
     normalizePhotoUrl: normalizePhotoUrl,
+    fullPhotoUrl: fullPhotoUrl,
     getAll: getAll,
     getByVin: getByVin,
     saveCar: saveCar,

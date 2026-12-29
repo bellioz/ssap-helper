@@ -240,6 +240,20 @@
     check('photo loader uses cache for repeated URL',
       window.__loaderMessages.length === 1 && loaderImg2.getAttribute('src') === 'data:image/jpeg;base64,AQID');
     loaderHost.remove();
+    var FULL4 = 'https://pluto.bid.car/0-46385353/2011-BMW-5-Series-' + VIN + '-4.jpg';
+    var fullHost = document.createElement('section');
+    fullHost.className = 'roe-auction';
+    var fullImg = document.createElement('img');
+    fullImg.setAttribute('data-photo-url', FULL4);
+    fullHost.appendChild(fullImg);
+    document.body.appendChild(fullHost);
+    loader.resolve(FULL4, fullImg);
+    await sleep(40);
+    check('photo loader fetches full-size pluto photo through background',
+      window.__loaderMessages.length === 2 && window.__loaderMessages[1].url === FULL4 &&
+      fullImg.getAttribute('src') === 'data:image/jpeg;base64,AQID' &&
+      fullImg.getAttribute('data-photo-fallback') === '1');
+    fullHost.remove();
 
     check('VIN lot link helpers exposed',
       typeof A.syncVinLotLink === 'function' && typeof A.clearVinLotLinks === 'function');
@@ -323,6 +337,24 @@
       controllerHost.remove();
       await new Promise(function (res) { A.removeCar(VIN, res); });
     }
+
+    var fullLoader = A.createPhotoLoader();
+    var fullGallery = A.createGallery(car, { fallback: fullLoader.resolve });
+    document.body.appendChild(fullGallery);
+    window.__loaderMessages = [];
+    fullGallery.querySelector('.roe-auction-item').click();
+    await sleep(60);
+    var lbMain = fullGallery.querySelector('.roe-lightbox-img');
+    var expectedFull = 'https://pluto.bid.car/0-46385353/2011-BMW-5-Series-' + VIN + '-1.jpg';
+    check('lightbox loads full-size pluto photo through fallback', !!lbMain &&
+      lbMain.getAttribute('data-photo-url') === expectedFull &&
+      lbMain.getAttribute('data-photo-fallback') === '1' &&
+      lbMain.getAttribute('src').indexOf('data:image/jpeg;base64,AQID') === 0 &&
+      window.__loaderMessages.some(function (m) {
+        return m.type === 'roe:fetch-image' && m.url === expectedFull;
+      }));
+    fullGallery._roeGalleryCleanup();
+    fullGallery.remove();
 
     var failed = results.filter(function (r) { return r.indexOf('FAIL') === 0; }).length;
     document.getElementById('out').textContent =

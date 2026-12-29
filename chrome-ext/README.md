@@ -390,23 +390,28 @@ CroxyProxy открывает dec.vin не под доменом `dec.vin` и н
 ## Фото с bid.cars и галерея на dec.vin / bimmer.work
 
 Действие **«Включить сохранение фото с bid.cars»** на вкладке bid.cars
-запрашивает одно опциональное разрешение `*://*.bid.cars/*` (покрывает и
-поддомен `mercury.bid.cars`); `background.js` регистрирует динамический content
-script `bidcars` (`settings.js`, `content-style.js`, `auction.js`, `bidcars.js`)
-для `*://*.bid.cars/*` и снимает его при отзыве разрешения `bid.cars`. Без
-разрешения скрипт на bid.cars не работает. Доступ к `mercury.bid.cars` нужен
-только для фоновой загрузки фото, если прямой запрос с CDN не удался (например,
-на проксированных страницах dec.vin). При отключении разрешения снимаются по
-одному; старое отдельное разрешение `https://mercury.bid.cars/*` тоже
-отзывается. Если включён web-proxy (`*://*/*`), он перекрывает bid.cars — сначала
-выключите web-proxy.
+запрашивает опциональные разрешения `*://*.bid.cars/*` (сайт и превью
+`mercury.bid.cars`) и `https://pluto.bid.car/*` (полноразмерные оригиналы);
+`background.js` регистрирует динамический content script `bidcars`
+(`settings.js`, `content-style.js`, `auction.js`, `bidcars.js`) для
+`*://*.bid.cars/*` и снимает его при отзыве разрешения `bid.cars`. Без
+разрешения скрипт на bid.cars не работает. Пока выдано разрешение на pluto,
+`background.js` держит динамическое DNR-правило `9001` (modifyHeaders:
+`Referer: https://bid.cars/` для `||pluto.bid.car/`, resourceTypes
+`xmlhttprequest`, `other`); без него CDN отвечает 403. Доступ к
+`mercury.bid.cars` нужен для фоновой загрузки превью, если прямой запрос с CDN
+не удался (например, на проксированных страницах dec.vin). При отключении
+разрешения снимаются по одному; старое отдельное разрешение
+`https://mercury.bid.cars/*` тоже отзывается. Если включён web-proxy
+(`*://*/*`), он перекрывает bid.cars и pluto — сначала выключите web-proxy.
 
 - `bidcars.js` вставляет кнопку **«Сохранить фото в SSAP Helper»** в начало
   `#productContainer` на страницах `/lot/...` (переживает перерисовку галереи
   через `MutationObserver`). По клику `auction.js` берёт
   VIN (URL/JSON-LD/title/поля `vin`), название, аукцион, дату, номер и URL лота,
-  а также фото с `mercury.bid.cars`; `pluto.bid.car` заменяется на
-  `mercury.bid.cars`, query отбрасывается, фото похожих лотов отсекаются по
+  а также превью с `mercury.bid.cars`; `pluto.bid.car` заменяется на
+  `mercury.bid.cars` для хранения (`fullPhotoUrl` восстанавливает оригинал по
+  тому же пути), query отбрасывается, фото похожих лотов отсекаются по
   VIN, дубликаты убираются, сортировка по номеру, не больше 60 фото. Запись
   `VIN → { source: 'bid.cars', lotUrl, lotId, title, auction, date, photos,
   savedAt }` пишется в `chrome.storage.local` под ключом `auction_cars`
@@ -454,7 +459,12 @@ script `bidcars` (`settings.js`, `content-style.js`, `auction.js`, `bidcars.js`)
   `chrome.storage.onChanged` и удаляются при выключении переключателя/мастера.
 - Клик по миниатюре открывает встроенный lightbox (`.roe-lightbox` внутри
   блока): полноэкранный просмотр с кнопками ‹ ›, стрелками ← →, свайпом,
-  полосой миниатюр, счётчиком «N / M» и закрытием по Esc / фону / ×.
+  полосой миниатюр, счётчиком «N / M» и закрытием по Esc / фону / ×. В
+  `showIndex` главный `<img>` сначала показывает превью из сетки, а при наличии
+  `fallback` просит `fullPhotoUrl(превью)` (`https://pluto.bid.car/...`) через
+  `AUCTION_LOADER.resolve`; загрузчик шлёт `roe:fetch-image`, `background.js`
+  отдаёт data-URL оригинала, и картинка подменяется, пока превью видно как
+  заглушка. Если оригинала нет/запрос не удался, остаётся превью.
   Клавиатурный обработчик висит на `window` в capture-фазе, чтобы не срабатывали
   горячие клавиши страницы; фокус замыкается внутри окна, прокрутка страницы
   блокируется классом `roe-auction-lock`; `section._roeGalleryCleanup` снимает
@@ -464,15 +474,17 @@ script `bidcars` (`settings.js`, `content-style.js`, `auction.js`, `bidcars.js`)
   (403). Поэтому общий загрузчик `AUCTION.createPhotoLoader()` (его создают
   `decvin.js` и `bimmerwork.js`) при `isProxyPage()` или ошибке загрузки фото
   шлёт `background.js` сообщение `roe:fetch-image`; service worker проверяет URL
-  (`https://mercury.bid.cars/...jpg|jpeg|png|webp`, без query/порта/учётных
-  данных), скачивает файл с `credentials: 'omit'` и `referrerPolicy:
-  'no-referrer'` (лимит 4 МБ, таймаут 15 с) и возвращает `data:`-URL. Загрузчик
+  (`https://mercury.bid.cars/...` или `https://pluto.bid.car/...` с расширением
+  jpg/jpeg/png/webp, без query/порта/учётных данных), скачивает файл с
+  `credentials: 'omit'` и `referrerPolicy: 'no-referrer'` (лимит 4 МБ, таймаут
+  15 с) и возвращает `data:`-URL. Для pluto DNR-правило подставляет Referer
+  bid.cars. Загрузчик
   подменяет `src` на data-URL, а `href` ссылки — на `blob:`-URL; результаты
   кэшируются в памяти страницы, одинаковые URL запрашиваются один раз.
 - `auction.js` — общий модуль: `normalizeVin`, `extractVins`, `vinFromUrl`,
-  `findVin`, `extractBidCars`, `normalizePhotoUrl`, `getAll/getByVin/saveCar/removeCar`,
-  `createPhotoLoader`, `createAuctionController`, `createGallery` (тема `light`
-  для bimmer.work).
+  `findVin`, `extractBidCars`, `normalizePhotoUrl`, `fullPhotoUrl`,
+  `getAll/getByVin/saveCar/removeCar`, `createPhotoLoader`,
+  `createAuctionController`, `createGallery` (тема `light` для bimmer.work).
 
 ## Блокировка рекламы
 
